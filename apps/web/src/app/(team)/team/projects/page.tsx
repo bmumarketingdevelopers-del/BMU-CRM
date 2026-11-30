@@ -20,13 +20,13 @@ export default function ProjectsPage() {
   const strip = useLoad(() => api.flows.gateStrip());
   const sla = useLoad(() => api.deliver.sla());
   const [view, setView] = useState<"board" | "list">("board");
-  // Filters: client, Client Manager, and start date (the project's start, RCD) by calendar range.
+  // Filters: client, Client Manager, and the start date (the project's start, RCD) picked on a calendar.
   const [client, setClient] = useState("");
   const [cm, setCm] = useState("");
   const [started, setStarted] = useState<DateFilterValue>(ANY_DATE);
   const everything = rows.data ?? [];
   const data = everything.filter((e) => (!client || e.client.id === client) && (!cm || (cm === "none" ? !e.am : e.am?.id === cm)) && matchesDate(e.rcdAt, started));
-  const active = (client ? 1 : 0) + (cm ? 1 : 0) + (started.range !== "any" ? 1 : 0);
+  const active = (client ? 1 : 0) + (cm ? 1 : 0) + (started ? 1 : 0);
   const clearFilters = () => {
     setClient("");
     setCm("");
@@ -67,7 +67,7 @@ export default function ProjectsPage() {
         <FilterBar active={active} onClear={clearFilters} shown={data.length} total={everything.length} noun="project" testId="project-filters">
           <FilterSelect label="Client" value={client} onChange={setClient} all="All clients" items={choices(everything, (e) => e.client)} />
           <FilterSelect label="Client Manager" value={cm} onChange={setCm} all="All Client Managers" items={[...choices(everything, (e) => e.am), ...(everything.some((e) => !e.am) ? [["none", "Unassigned"] as [string, string]] : [])]} />
-          <DateFilter label="Start date" value={started} onChange={setStarted} noneLabel="Not started yet" />
+          <DateFilter label="Start date" value={started} onChange={setStarted} />
         </FilterBar>
       )}
       {!rows.data && <LoadState loading={rows.loading} error={rows.error} />}

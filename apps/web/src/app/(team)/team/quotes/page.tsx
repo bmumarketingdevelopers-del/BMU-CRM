@@ -19,7 +19,7 @@ export default function QuotesPage() {
   // v65: search (number, client, project, who made it) and a client filter, beside the status filter.
   const [q, setQ] = useState("");
   const [client, setClient] = useState("");
-  // Quotation date: quick ranges or a custom from/to.
+  // Quotation date: pick a day on the calendar.
   const [date, setDate] = useState<DateFilterValue>(ANY_DATE);
   const list = useLoad(() => api.quotes.list(), { live: ["Quotation"] });
   const clients = useMemo(() => [...new Map((list.data ?? []).map((r) => [r.client.id, r.client.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [list.data]);
@@ -27,7 +27,7 @@ export default function QuotesPage() {
   const rows = (list.data ?? []).filter(
     (r) => (!status || r.status === status) && (!client || r.client.id === client) && matchesDate(r.date, date) && (!needle || [r.number, r.client.name, r.title, r.createdBy].some((x) => x?.toLowerCase().includes(needle))),
   );
-  const filtered = !!(status || client || needle || date.range !== "any");
+  const filtered = !!(status || client || needle || date);
   // A click anywhere on a row opens the quotation (not on its link).
   const open = (e: React.MouseEvent, id: string) => {
     if ((e.target as HTMLElement).closest("a, button")) return;

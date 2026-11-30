@@ -44,12 +44,12 @@ export function TeamDocs() {
   const [kind, setKind] = useState<DocKind>("brief");
   const [clientOrgId, setClientOrgId] = useState("");
   const [error, setError] = useState<string>();
-  // Filters: client (or internal documents), and when it was last changed.
+  // Filters: client (or internal documents), and the day it was last changed.
   const [fClient, setFClient] = useState("");
   const [updated, setUpdated] = useState<DateFilterValue>(ANY_DATE);
   const all = list.data ?? [];
   const shown = all.filter((d) => (!fClient || (fClient === "internal" ? !d.client : d.client?.id === fClient)) && matchesDate(d.updatedAt, updated));
-  const active = (fClient ? 1 : 0) + (updated.range !== "any" ? 1 : 0);
+  const active = (fClient ? 1 : 0) + (updated ? 1 : 0);
   return (
     <>
       <PageTitle title="Documents" subtitle="Briefs, proposal drafts and notes that several people can edit at the same time. Share one with the client to work on it together." />

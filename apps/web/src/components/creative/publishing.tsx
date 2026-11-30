@@ -10,10 +10,14 @@ import { useLoad } from "@/lib/use-load";
 const num = (n: number) => new Intl.NumberFormat("en-IN").format(n);
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const defaultRange = () => ({ from: isoDay(new Date(Date.now() - 30 * 86_400_000)), to: isoDay(new Date(Date.now() + 86_400_000)) });
+/** One picked day → that day only (to the next day, exclusive); no day → the last 30 days. */
+const rangeFor = (day: string) => (day ? { from: day, to: isoDay(new Date(new Date(`${day}T00:00:00Z`).getTime() + 86_400_000)) } : defaultRange());
 
 /** Post results over a date range: totals, by client (team) and the best posts. Numbers are typed in from each platform. */
 export function ResultsSummary({ mode }: { mode: "team" | "client" }) {
-  const [range, setRange] = useState(defaultRange);
+  // Pick a day on the calendar to see that day's posts; empty shows the last 30 days.
+  const [day, setDay] = useState("");
+  const range = rangeFor(day);
   // Team: narrow the results to one client (the clients this person may see).
   const [clientId, setClientId] = useState("");
   const clients = useLoad(() => (mode === "team" ? api.clients.list().catch(() => []) : Promise.resolve([])), { live: false });
@@ -36,9 +40,14 @@ export function ResultsSummary({ mode }: { mode: "team" | "client" }) {
                 ))}
             </Select>
           )}
-          <Input type="date" className="py-1 text-xs" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} aria-label="From" />
-          to
-          <Input type="date" className="py-1 text-xs" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} aria-label="To" />
+          <Input type="date" className="py-1 text-xs" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Date" title="Pick a day; empty shows the last 30 days" />
+          {day ? (
+            <button type="button" className="px-1 text-base leading-none text-ink-muted hover:text-ink" onClick={() => setDay("")} aria-label="Clear date" title="Last 30 days">
+              ×
+            </button>
+          ) : (
+            <span className="text-ink-muted">Last 30 days</span>
+          )}
         </span>
       }
     >
@@ -51,7 +60,7 @@ function Results({ mode, from, to, clientId }: { mode: "team" | "client"; from: 
   const r = useLoad<PostResultsSummary>(() => (mode === "team" ? api.creative.results(`${from}T00:00:00+05:30`, `${to}T00:00:00+05:30`, clientId) : api.creative.clientResults(`${from}T00:00:00+05:30`, `${to}T00:00:00+05:30`)), { live: ["PostMetric", "Deliverable"] });
   if (!r.data) return <LoadState loading={r.loading} error={r.error} />;
   const s = r.data;
-  if (!s.posts) return <Empty>{clientId ? "No posts for this client went live in these dates." : "No posts went live in these dates."}</Empty>;
+  if (!s.posts) return <Empty>{clientId ? "No posts for this client went live on these dates." : "No posts went live on these dates."}</Empty>;
   return (
     <div data-testid="results-summary">
       <StatRow cols={5}>
