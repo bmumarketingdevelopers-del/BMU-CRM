@@ -181,7 +181,8 @@ export type TaskView = {
   dependsOn: string[];
   /** True when every task this one depends on is done. */
   ready: boolean;
-  deliverable: { id: string; title: string; type: string; status: string } | null;
+  /** dueAt: the deliverable's due date (Review Studio filters and shows it). */
+  deliverable: { id: string; title: string; type: string; status: string; dueAt?: string | null } | null;
   client: { id: string; name: string } | null;
   engagementId: string | null;
 };

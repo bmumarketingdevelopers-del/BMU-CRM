@@ -219,7 +219,7 @@ export class TasksActionsService implements OnModuleInit {
         timeLoggedMin: t.timeLoggedMin,
         dependsOn: t.dependsOn,
         ready: waitingOn.length === 0,
-        deliverable: t.deliverable ? { id: t.deliverable.id, title: t.deliverable.title, type: t.deliverable.type, status: t.deliverable.status } : null,
+        deliverable: t.deliverable ? { id: t.deliverable.id, title: t.deliverable.title, type: t.deliverable.type, status: t.deliverable.status, dueAt: t.deliverable.dueAt?.toISOString() ?? null } : null,
         client: eng?.clientOrg ? { id: eng.clientOrg.id, name: eng.clientOrg.name } : null,
         engagementId: this.engId(t),
         priority: t.priority,

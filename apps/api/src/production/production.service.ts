@@ -61,6 +61,7 @@ const taskInclude = {
       title: true,
       type: true,
       status: true,
+      dueAt: true,
       cycle: { select: { engagementId: true, engagement: { select: { clientOrg: { select: { id: true, name: true } } } } } },
     },
   },
@@ -180,7 +181,7 @@ export class ProductionService {
       timeLoggedMin: t.timeLoggedMin,
       dependsOn: t.dependsOn,
       ready: t.dependsOn.every((id) => deps.find((d) => d.id === id)?.status === 'done'),
-      deliverable: t.deliverable ? { id: t.deliverable.id, title: t.deliverable.title, type: t.deliverable.type, status: t.deliverable.status } : null,
+      deliverable: t.deliverable ? { id: t.deliverable.id, title: t.deliverable.title, type: t.deliverable.type, status: t.deliverable.status, dueAt: t.deliverable.dueAt?.toISOString() ?? null } : null,
       client: t.deliverable?.cycle.engagement.clientOrg ?? null,
       engagementId: t.engagementId ?? t.deliverable?.cycle.engagementId ?? null,
     }));
