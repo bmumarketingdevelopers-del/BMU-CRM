@@ -113,3 +113,25 @@ describe("custom working hours", () => {
     expect(workingMinutesBetween(new Date("2026-10-02T17:00:00+05:30"), due, c)).toBe(120);
   });
 });
+
+import { personRoleTitle, roleDisplayName } from "./index.js";
+
+describe("role names", () => {
+  it("built-in roles show today's name even if the database has an old one", () => {
+    expect(roleDisplayName({ name: "Admin / Director", baseRole: "admin" })).toBe("Branch Manager");
+    expect(roleDisplayName({ name: "Admin / Director", baseRole: "admin", isCustom: false })).toBe("Branch Manager");
+    expect(roleDisplayName({ name: "Account Manager", baseRole: "account_manager" })).toBe("Client Manager");
+    expect(roleDisplayName({ name: "Account Management Lead", baseRole: "am_lead" })).toBe("Client Manager Lead");
+    expect(roleDisplayName({ name: "Branch Manager", baseRole: "admin" })).toBe("Branch Manager");
+  });
+
+  it("custom roles keep their own name", () => {
+    expect(roleDisplayName({ name: "SEO Executive", baseRole: "producer", isCustom: true })).toBe("SEO Executive");
+    expect(roleDisplayName({ name: "Regional Admin", baseRole: "admin", isCustom: true })).toBe("Regional Admin");
+  });
+
+  it("the line under a person's name uses today's names", () => {
+    expect(personRoleTitle([{ name: "Admin / Director", baseRole: "admin" }])).toBe("Branch Manager");
+    expect(personRoleTitle(["admin"])).toBe("Branch Manager");
+  });
+});

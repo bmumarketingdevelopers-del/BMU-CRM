@@ -764,7 +764,7 @@ function DiscussionInfo({ t, meId, onClose, onChanged }: { t: OpsThreadView; meI
             })}
           </ul>
           {error && <p className="mt-2 text-sm text-red">{error}</p>}
-          {!canManage && <p className="mt-3 text-xs text-ink-muted">Only the person who started this discussion, the Founder or an Admin can change the title or the people.</p>}
+          {!canManage && <p className="mt-3 text-xs text-ink-muted">Only the person who started this discussion, the Founder or a Branch Manager can change the title or the people.</p>}
         </div>
       </div>
     </aside>

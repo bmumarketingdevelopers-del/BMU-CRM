@@ -2,8 +2,7 @@
 // departments and teams, custom roles, bulk actions, the hierarchy tree and the people list. Approvals per the
 // approval_matrix go through ApprovalsService (handlers registered in onModuleInit).
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import {
-  CAPABILITIES,
+import { CAPABILITIES,
   istDate,
   normaliseIdentifier,
   PEOPLE_CAPABILITY_LABELS,
@@ -36,8 +35,7 @@ import {
   type PeoplePersonRow,
   type PeopleRolePreview,
   type PeopleTree,
-  type TeamProcessItem,
-} from '@bmu/shared';
+  type TeamProcessItem, roleDisplayName } from '@bmu/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { ApprovalsService } from '../actions/approvals.service.js';
 import { PeopleDirectory } from '../actions/people.js';
@@ -168,7 +166,7 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
         phone: u.phone,
         photoUrl: u.photoUrl,
         status: u.status,
-        roles: u.roles.map((r) => ({ id: r.role.id, name: r.role.name, baseRole: r.role.baseRole })).sort((a, b) => peopleRoleRank(a.baseRole) - peopleRoleRank(b.baseRole)),
+        roles: u.roles.map((r) => ({ id: r.role.id, name: roleDisplayName(r.role), baseRole: r.role.baseRole })).sort((a, b) => peopleRoleRank(a.baseRole) - peopleRoleRank(b.baseRole)),
         department: ref(u.department),
         team: ref(u.team),
         manager: ref(u.manager),
@@ -209,7 +207,7 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
     return {
       roles: roles.map((r) => {
         const p = rolePolicy(me, r.baseRole, can.changeRole ? 'change' : 'add');
-        return { id: r.id, name: r.name, baseRole: r.baseRole, isCustom: r.isCustom, rank: peopleRoleRank(r.baseRole), assignable: p.ok, needsApproval: p.needsFounder, whyNot: p.whyNot, permissions: CAPABILITIES.map((c) => ({ capability: c, scope: (r.permissions.find((x) => x.capability === c)?.scope ?? 'none') as AccessScope })) };
+        return { id: r.id, name: roleDisplayName(r), baseRole: r.baseRole, isCustom: r.isCustom, rank: peopleRoleRank(r.baseRole), assignable: p.ok, needsApproval: p.needsFounder, whyNot: p.whyNot, permissions: CAPABILITIES.map((c) => ({ capability: c, scope: (r.permissions.find((x) => x.capability === c)?.scope ?? 'none') as AccessScope })) };
       }),
       branches: branches.map((b) => ({ id: b.id, name: b.name, city: b.city, workStart: b.workStart, workEnd: b.workEnd, workDays: b.workDays })),
       departments: departments.map((d) => ({ id: d.id, name: d.name, branchId: d.branchId, headId: d.headUserId, teams: d.teams.map((t) => ({ id: t.id, name: t.name, leadId: t.leadUserId })) })),
@@ -334,8 +332,8 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
 
   private async describeChange(kind: string, p: Record<string, unknown>) {
     if (kind === 'role') {
-      const roles = await this.prisma.role.findMany({ where: { id: { in: (p.roleIds as string[]) ?? [] } }, select: { id: true, name: true } });
-      return `Role becomes ${((p.roleIds as string[]) ?? []).map((id) => roles.find((r) => r.id === id)?.name ?? 'a role').join(' + ')}`;
+      const roles = await this.prisma.role.findMany({ where: { id: { in: (p.roleIds as string[]) ?? [] } }, select: { id: true, name: true, baseRole: true, isCustom: true } });
+      return `Role becomes ${((p.roleIds as string[]) ?? []).map((id) => { const r = roles.find((x) => x.id === id); return r ? roleDisplayName(r) : 'a role'; }).join(' + ')}`;
     }
     const [d, t, m] = await Promise.all([
       p.departmentId ? this.prisma.department.findUnique({ where: { id: p.departmentId as string }, select: { name: true } }) : null,
@@ -373,7 +371,8 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
       include: { roles: { select: { role: { select: { baseRole: true } } } } },
     });
     if (!manager) throw new BadRequestException('Pick who they report to (an active team member)');
-    const roles = await this.prisma.role.findMany({ where: { id: { in: input.roleIds }, orgId: me.orgId } });
+    // Names for the summary, approval and notification: built-in roles by today's name.
+    const roles = (await this.prisma.role.findMany({ where: { id: { in: input.roleIds }, orgId: me.orgId } })).map((r) => ({ ...r, name: roleDisplayName(r) }));
     if (roles.length !== new Set(input.roleIds).size) throw new BadRequestException('Unknown role');
     for (const r of roles) {
       const p = rolePolicy(me, r.baseRole, 'add');
