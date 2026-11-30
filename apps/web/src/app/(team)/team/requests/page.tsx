@@ -5,21 +5,38 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useActions } from "@/components/actions/actions-provider";
 import { RequestStatusBadge, RequestTypeLabel, SlaBadge, when } from "@/components/request-bits";
+import { ANY_DATE, DateFilter, FilterBar, FilterSelect, choices, matchesDate, type DateFilterValue } from "@/components/filters";
 import { LoadState, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
+
+type Sort = "urgent" | "newest" | "oldest" | "client";
+const SORTS: [Sort, string][] = [
+  ["urgent", "Most urgent first"],
+  ["newest", "Newest first"],
+  ["oldest", "Oldest first"],
+  ["client", "Client A–Z"],
+];
 
 const OPEN = ["received", "scope_check", "in_scope", "quoted", "approved", "paid", "in_progress", "rescheduled"];
 
 export default function TeamRequestsPage() {
   const list = useLoad(() => api.requests.list());
   const [tab, setTab] = useState<"open" | "closed">("open");
+  const [client, setClient] = useState("");
+  const [date, setDate] = useState<DateFilterValue>(ANY_DATE);
+  const [sort, setSort] = useState<Sort>("urgent");
   const { canNew, openNew } = useActions();
   const router = useRouter();
   if (!list.data) return <LoadState loading={list.loading} error={list.error} />;
-  const rows = list.data
-    .filter((r) => (tab === "open" ? OPEN.includes(r.status) : !OPEN.includes(r.status)))
-    .sort((a, b) => (a.sla.state === "overdue" ? -1 : 0) - (b.sla.state === "overdue" ? -1 : 0) || (a.type === "urgent" ? -1 : 0) - (b.type === "urgent" ? -1 : 0));
+  const inTab = list.data.filter((r) => (tab === "open" ? OPEN.includes(r.status) : !OPEN.includes(r.status)));
+  const urgency = (a: (typeof inTab)[number], b: (typeof inTab)[number]) => (a.sla.state === "overdue" ? -1 : 0) - (b.sla.state === "overdue" ? -1 : 0) || (a.type === "urgent" ? -1 : 0) - (b.type === "urgent" ? -1 : 0);
+  const rows = inTab
+    .filter((r) => (!client || r.client.id === client) && matchesDate(r.createdAt, date))
+    .sort((a, b) =>
+      sort === "newest" ? b.createdAt.localeCompare(a.createdAt) : sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : sort === "client" ? a.client.name.localeCompare(b.client.name) || b.createdAt.localeCompare(a.createdAt) : urgency(a, b),
+    );
+  const active = (client ? 1 : 0) + (date.range !== "any" ? 1 : 0);
   const overdue = list.data.filter((r) => r.sla.state === "overdue").length;
   return (
     <>
@@ -41,6 +58,30 @@ export default function TeamRequestsPage() {
           </div>
         }
       />
+      <FilterBar
+        active={active}
+        onClear={() => {
+          setClient("");
+          setDate(ANY_DATE);
+        }}
+        shown={rows.length}
+        total={inTab.length}
+        noun="request"
+        testId="request-filters"
+      >
+        <FilterSelect label="Client" value={client} onChange={setClient} all="All clients" items={choices(list.data, (r) => r.client)} />
+        <DateFilter label="Received" value={date} onChange={setDate} />
+        <label className="grid gap-1 text-xs text-ink-muted">
+          Sort
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="ui-select min-w-40 border border-border bg-surface-raised px-2 py-1.5 text-sm text-ink">
+            {SORTS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FilterBar>
       <div className="border-t border-border">
         {rows.map((r) => (
           <Link key={r.id} href={`/team/requests/${r.id}`} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 text-sm hover:bg-canvas/40">
@@ -58,7 +99,7 @@ export default function TeamRequestsPage() {
             </div>
           </Link>
         ))}
-        {rows.length === 0 && <p className="py-8 text-center text-sm text-ink-muted">Nothing here.</p>}
+        {rows.length === 0 && <p className="py-8 text-center text-sm text-ink-muted">{active ? "No requests match these filters." : "Nothing here."}</p>}
       </div>
     </>
   );
