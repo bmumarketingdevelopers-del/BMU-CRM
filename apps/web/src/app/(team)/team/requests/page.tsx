@@ -36,7 +36,7 @@ export default function TeamRequestsPage() {
     .sort((a, b) =>
       sort === "newest" ? b.createdAt.localeCompare(a.createdAt) : sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : sort === "client" ? a.client.name.localeCompare(b.client.name) || b.createdAt.localeCompare(a.createdAt) : urgency(a, b),
     );
-  const active = (client ? 1 : 0) + (date.range !== "any" ? 1 : 0);
+  const active = (client ? 1 : 0) + (date ? 1 : 0);
   const overdue = list.data.filter((r) => r.sla.state === "overdue").length;
   return (
     <>

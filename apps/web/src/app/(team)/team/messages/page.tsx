@@ -41,7 +41,7 @@ export default function TeamMessagesPage() {
             ? Number(!!b.awaitingReply?.overdue) - Number(!!a.awaitingReply?.overdue) || Number(!!b.awaitingReply) - Number(!!a.awaitingReply) || lastAt(b).localeCompare(lastAt(a))
             : lastAt(b).localeCompare(lastAt(a)),
     );
-  const active = (client ? 1 : 0) + (date.range !== "any" ? 1 : 0);
+  const active = (client ? 1 : 0) + (date ? 1 : 0);
   return (
     <>
       <PageTitle

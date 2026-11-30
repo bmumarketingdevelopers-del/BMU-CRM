@@ -1,56 +1,22 @@
 "use client";
 
 // Shared list filters for Team app pages (Projects, Requests inbox, Messages, Quotations, Documents…): a labelled
-// dropdown, a date filter (quick ranges or a custom from/to), and "Clear filters". Dates are India-time days, so
-// "today" and "this month" match the calendar the team sees.
+// dropdown, a date filter (one calendar date: pick a day, see the records of that day), and "Clear filters". Days
+// are India-time days, so the date matches the calendar the team sees.
 import type { ReactNode } from "react";
 import { Button, Input, Select } from "@/components/ui";
 
 /** "YYYY-MM-DD" of a moment in India time. */
 export const istDay = (d: Date | string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(typeof d === "string" ? new Date(d) : d);
-const addDays = (ymd: string, n: number) => {
-  const d = new Date(`${ymd}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 
-export type DateRange = "any" | "today" | "last7" | "last30" | "this_month" | "last_month" | "none" | "custom";
-export type DateFilterValue = { range: DateRange; from: string; to: string };
-export const ANY_DATE: DateFilterValue = { range: "any", from: "", to: "" };
+/** The picked day as "YYYY-MM-DD", or "" for any date. */
+export type DateFilterValue = string;
+export const ANY_DATE: DateFilterValue = "";
 
-const RANGES: [DateRange, string][] = [
-  ["any", "Any date"],
-  ["today", "Today"],
-  ["last7", "Last 7 days"],
-  ["last30", "Last 30 days"],
-  ["this_month", "This month"],
-  ["last_month", "Last month"],
-  ["custom", "Custom range…"],
-];
-
-/** Does a date (ISO or null) fall in the chosen range? `noneLabel` pages also offer "no date". */
-export function matchesDate(iso: string | null | undefined, f: DateFilterValue): boolean {
-  if (f.range === "any") return true;
-  if (f.range === "none") return !iso;
-  if (!iso) return false;
-  const day = istDay(iso);
-  const today = istDay(new Date());
-  switch (f.range) {
-    case "today":
-      return day === today;
-    case "last7":
-      return day >= addDays(today, -6) && day <= today;
-    case "last30":
-      return day >= addDays(today, -29) && day <= today;
-    case "this_month":
-      return day.slice(0, 7) === today.slice(0, 7);
-    case "last_month": {
-      const first = `${today.slice(0, 7)}-01`;
-      return day.slice(0, 7) === addDays(first, -1).slice(0, 7);
-    }
-    case "custom":
-      return (!f.from || day >= f.from) && (!f.to || day <= f.to);
-  }
+/** Is this date (ISO or null) on the picked day? No day picked: everything matches. */
+export function matchesDate(iso: string | null | undefined, day: DateFilterValue): boolean {
+  if (!day) return true;
+  return !!iso && istDay(iso) === day;
 }
 
 /** A labelled dropdown: "All …" first, then the choices (value, label). */
@@ -70,34 +36,20 @@ export function FilterSelect({ label, value, onChange, all, items, className = "
   );
 }
 
-/** Date filter: quick ranges, optionally "No date", or a custom From/To. */
-export function DateFilter({ label, value, onChange, noneLabel }: { label: string; value: DateFilterValue; onChange: (v: DateFilterValue) => void; noneLabel?: string }) {
-  const ranges = noneLabel ? [...RANGES.slice(0, -1), ["none", noneLabel] as [DateRange, string], RANGES[RANGES.length - 1]] : RANGES;
+/** Date filter: one calendar. Pick a day to see that day's records; clear it to see every date. */
+export function DateFilter({ label, value, onChange }: { label: string; value: DateFilterValue; onChange: (v: DateFilterValue) => void }) {
   return (
-    <>
-      <label className="grid gap-1 text-xs text-ink-muted">
-        {label}
-        <Select value={value.range} onChange={(e) => onChange({ ...value, range: e.target.value as DateRange })} aria-label={label} className="min-w-40 text-ink">
-          {ranges.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </Select>
-      </label>
-      {value.range === "custom" && (
-        <>
-          <label className="grid gap-1 text-xs text-ink-muted">
-            From
-            <Input type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, from: e.target.value })} aria-label={`${label} from`} className="w-40 text-ink" />
-          </label>
-          <label className="grid gap-1 text-xs text-ink-muted">
-            To
-            <Input type="date" value={value.to} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value })} aria-label={`${label} to`} className="w-40 text-ink" />
-          </label>
-        </>
-      )}
-    </>
+    <label className="grid gap-1 text-xs text-ink-muted">
+      {label}
+      <span className="flex items-center gap-1">
+        <Input type="date" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="w-44 text-ink" />
+        {value && (
+          <button type="button" onClick={() => onChange(ANY_DATE)} className="px-1 text-base leading-none text-ink-muted hover:text-ink" aria-label={`Clear ${label.toLowerCase()}`} title="Any date">
+            ×
+          </button>
+        )}
+      </span>
+    </label>
   );
 }
 
