@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { Panel } from "@/components/dash";
 import { SlaList } from "@/components/deliver/sla-list";
+import { ANY_DATE, DateFilter, FilterBar, FilterSelect, choices, matchesDate, type DateFilterValue } from "@/components/filters";
 
 const DONE = ["delivered", "closed", "offboarding"];
 
@@ -19,7 +20,18 @@ export default function ProjectsPage() {
   const strip = useLoad(() => api.flows.gateStrip());
   const sla = useLoad(() => api.deliver.sla());
   const [view, setView] = useState<"board" | "list">("board");
-  const data = rows.data ?? [];
+  // Filters: client, Client Manager, and start date (the project's start, RCD) by calendar range.
+  const [client, setClient] = useState("");
+  const [cm, setCm] = useState("");
+  const [started, setStarted] = useState<DateFilterValue>(ANY_DATE);
+  const everything = rows.data ?? [];
+  const data = everything.filter((e) => (!client || e.client.id === client) && (!cm || (cm === "none" ? !e.am : e.am?.id === cm)) && matchesDate(e.rcdAt, started));
+  const active = (client ? 1 : 0) + (cm ? 1 : 0) + (started.range !== "any" ? 1 : 0);
+  const clearFilters = () => {
+    setClient("");
+    setCm("");
+    setStarted(ANY_DATE);
+  };
   const live = data.filter((e) => !DONE.includes(e.status));
   const column = (gate: string) => live.filter((e) => e.currentGate === gate);
 
@@ -51,8 +63,15 @@ export default function ProjectsPage() {
           <SlaList items={sla.data.items} limit={8} />
         </Panel>
       )}
+      {rows.data && (
+        <FilterBar active={active} onClear={clearFilters} shown={data.length} total={everything.length} noun="project" testId="project-filters">
+          <FilterSelect label="Client" value={client} onChange={setClient} all="All clients" items={choices(everything, (e) => e.client)} />
+          <FilterSelect label="Client Manager" value={cm} onChange={setCm} all="All Client Managers" items={[...choices(everything, (e) => e.am), ...(everything.some((e) => !e.am) ? [["none", "Unassigned"] as [string, string]] : [])]} />
+          <DateFilter label="Start date" value={started} onChange={setStarted} noneLabel="Not started yet" />
+        </FilterBar>
+      )}
       {!rows.data && <LoadState loading={rows.loading} error={rows.error} />}
-      {rows.data && view === "list" && <EngagementsTable />}
+      {rows.data && view === "list" && <EngagementsTable rows={data} />}
       {rows.data && view === "board" && (
         <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-5">
           {GATES.map((g) => (

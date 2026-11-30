@@ -183,9 +183,10 @@ export function FilesBrowser({ clientOrgId, engagementId, compact, shared = "", 
             ))}
           </Select>
         )}
-        {!engagementId && (
-          <Select aria-label="Filter by project" value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} disabled={!client}>
-            <option value="">{client ? "Every project" : "Pick a client first"}</option>
+        {/* The project filter appears once a client is picked (no greyed-out "Pick a client first" box). */}
+        {!engagementId && client && (
+          <Select aria-label="Filter by project" value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })}>
+            <option value="">Every project</option>
             {client?.engagements.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.name}
