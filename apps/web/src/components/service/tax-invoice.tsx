@@ -14,6 +14,7 @@ import QRCode from "qrcode";
 import { createPortal } from "react-dom";
 import { formatINR, itemBillingLabels, paymentMethodLabels, serviceInvoiceVariantInfo, type ServiceInvoiceVariant, type ServiceTaxInvoice } from "@bmu/shared";
 import { Button } from "@/components/ui";
+import { InvoiceDownloadButton } from "./invoice-download-button";
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const d = (iso: string) => day.format(new Date(iso));
@@ -474,7 +475,7 @@ function ClassicInvoice({ t, actions }: { t: ServiceTaxInvoice; actions?: React.
     <>
       <style>{PRINT_CSS}</style>
       <div className="no-print mb-4 flex flex-wrap items-center gap-3">
-        <PrintButton />
+        <InvoiceDownloadButton draft={t.status === "draft"} />
         {actions}
         <span className="text-xs text-ink-muted">Two A4 pages. In the print window choose “Save as PDF”, and turn off “Headers and footers”.</span>
       </div>

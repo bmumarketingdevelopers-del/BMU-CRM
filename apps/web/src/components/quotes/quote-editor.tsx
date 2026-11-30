@@ -375,7 +375,8 @@ export function QuoteEditor({
       <QuoteFormSection title="Items" hint={doc ? "The client's services are added for you. Check the rates and quantities." : "Check the rates and quantities. Prices are before GST."} testId="quote-section-items">
         {v.lines.map((l, i) => (
           <div key={i} className="quote-item grid gap-2 border border-border p-3" data-testid="quote-line">
-            <div className="grid items-start gap-2 sm:grid-cols-[1fr_5rem_8rem_8rem_auto]">
+            {/* v68: Amount takes only the room it needs, right after Rate (no wide empty gap); Remove follows it. */}
+            <div className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-[1fr_5rem_8rem_minmax(5.5rem,max-content)_max-content]">
               <label className="grid min-w-0 gap-1 text-xs font-medium">
                 Description
                 <textarea className={`${area} h-16`} value={l.details} onChange={(e) => line(i, { details: e.target.value })} placeholder="What it covers" aria-label={`Line ${i + 1} details`} maxLength={600} />
@@ -397,15 +398,20 @@ export function QuoteEditor({
                   </label>
                 </>
               )}
+              {/* v66: the "Amount" heading sits right above its value, and the value lines up with the Qty and Rate boxes. */}
               <span className="grid gap-1 text-xs font-medium">
                 Amount
-                <span className="py-2 text-right text-sm tabular-nums" data-testid="quote-line-amount">
+                <span className="flex h-[38px] items-center text-sm font-semibold tabular-nums" data-testid="quote-line-amount">
                   {formatINR(t.amounts[i] ?? 0)}
                 </span>
               </span>
-              <button type="button" className="self-center text-xs text-ink-muted underline hover:text-red disabled:opacity-40 sm:mt-5" disabled={v.lines.length <= 1} onClick={() => setLines(v.lines.filter((_, j) => j !== i))}>
-                Remove
-              </button>
+              {/* v66: an empty heading like the other columns, so Remove sits on the same line as the boxes. */}
+              <span className="grid gap-1 text-xs font-medium">
+                <span aria-hidden className="hidden sm:block">&nbsp;</span>
+                <button type="button" className="flex h-[38px] items-center text-xs text-ink-muted underline hover:text-red disabled:opacity-40" disabled={v.lines.length <= 1} onClick={() => setLines(v.lines.filter((_, j) => j !== i))}>
+                  Remove
+                </button>
+              </span>
             </div>
             <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_10rem_9rem]">
               <Input value={l.service ?? ""} onChange={(e) => line(i, { service: e.target.value })} placeholder="Service" aria-label={`Line ${i + 1} service`} maxLength={120} />

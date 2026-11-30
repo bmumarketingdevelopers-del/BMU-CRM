@@ -36,7 +36,7 @@ check(!!row, "migrated client is in the list");
 check(row?.startMode === "migration", "client is marked as migrated");
 await go(lead, `/team/clients/${row.id}?tab=services`);
 await lead.getByTestId("client360-actions").waitFor();
-check(await lead.getByTestId("client360-actions").getByText("Migrated").isVisible(), "360 header shows Migrated");
+check(await lead.getByTestId("client360-status").getByText("Migrated").isVisible(), "360 header shows Migrated");
 check(await lead.getByText("Migrated at G3").isVisible(), "service shows Migrated at G3");
 check(!(await lead.getByText("Waiting for first payment").count()), "no payment hold for a migrated client");
 await shot(lead, "11-migrated-services");

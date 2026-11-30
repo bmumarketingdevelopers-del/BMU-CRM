@@ -60,7 +60,7 @@ await row.first().getByRole("link", { name }).click();
 await lead.waitForURL(/\/team\/clients\/[a-z0-9]+/);
 const clientId = lead.url().split("/team/clients/")[1].split("?")[0];
 await lead.getByTestId("client360-actions").waitFor();
-check(await lead.getByTestId("client360-actions").getByText("Payment pending").isVisible(), "360 shows Payment pending");
+check(await lead.getByTestId("client360-status").getByText("Payment pending").isVisible(), "360 shows Payment pending");
 for (const t of ["Overview", "Services", "Work", "Requests", "Users", "Brands", "Notes", "Billing", "History"]) check(await lead.getByRole("tab", { name: t }).isVisible(), `tab ${t}`);
 await lead.getByRole("tab", { name: "Services" }).click();
 check(await lead.getByText("Waiting for first payment").first().isVisible(), "service waits for the first payment");

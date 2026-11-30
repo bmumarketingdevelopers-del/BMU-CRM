@@ -26,7 +26,11 @@ export type RowMenuItem = {
   shortcut?: string;
 };
 
-export function RowMenu({ items, label = "More actions", align = "right", className = "" }: { items: RowMenuItem[]; label?: string; align?: "left" | "right"; className?: string }) {
+/**
+ * v64: `trigger` replaces the "⋯" with your own button content (e.g. "+ Add"), styled by `buttonClassName`, so one
+ * button opens the menu.
+ */
+export function RowMenu({ items, label = "More actions", align = "right", className = "", trigger, buttonClassName }: { items: RowMenuItem[]; label?: string; align?: "left" | "right"; className?: string; trigger?: React.ReactNode; buttonClassName?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -67,9 +71,9 @@ export function RowMenu({ items, label = "More actions", align = "right", classN
           e.preventDefault();
           setOpen((v) => !v);
         }}
-        className="px-2 py-0.5 text-base leading-none text-ink-muted hover:text-ink"
+        className={trigger ? (buttonClassName ?? "") : "px-2 py-0.5 text-base leading-none text-ink-muted hover:text-ink"}
       >
-        ⋯
+        {trigger ?? "⋯"}
       </button>
       {open && (
         <div id={id} role="menu" className={`absolute top-full z-50 mt-1 w-60 border border-border bg-surface py-1 text-sm text-ink shadow-lg ${align === "right" ? "right-0" : "left-0"}`}>

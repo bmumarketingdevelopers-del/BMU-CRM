@@ -115,6 +115,12 @@ export class OpsFinanceController {
     return this.finance.issue(me, id, ip);
   }
 
+  /** v69: delete a draft invoice (the newest of its series), or cancel it when newer invoices follow it. */
+  @Delete('invoices/:id/draft')
+  deleteDraftInvoice(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.finance.deleteDraft(me, id, ip);
+  }
+
   @Post('invoices/:id/offline-payment')
   offlinePayment(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
     return this.finance.offlinePayment(me, id, body, ip);
@@ -296,6 +302,18 @@ export class OpsCommsController {
   @Post('threads/:id/messages')
   post(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
     return this.comms.post(me, id, body, ip);
+  }
+
+  /** v62: edit my message (marked "Edited"). */
+  @Patch('threads/:id/messages/:messageId')
+  editMessage(@CurrentUser() me: Me, @Param('id') id: string, @Param('messageId') messageId: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.comms.editMessage(me, id, messageId, body, ip);
+  }
+
+  /** v62: delete my message within 5 minutes of sending it. */
+  @Delete('threads/:id/messages/:messageId')
+  deleteMessage(@CurrentUser() me: Me, @Param('id') id: string, @Param('messageId') messageId: string, @ClientIp() ip?: string) {
+    return this.comms.deleteMessage(me, id, messageId, ip);
   }
 
   /** v38: a file to send with the next message in a discussion. */

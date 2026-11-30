@@ -5,6 +5,9 @@ import {
   addWorkingMinutes,
   crmFilePickSchema,
   fileKindFromMime,
+  MESSAGE_DELETE_WINDOW_MS,
+  opsMessageEditSchema,
+  personRoleTitle,
   opsAnnouncementSchema,
   opsCanAnnounce,
   opsMessageToRequestSchema,
@@ -138,9 +141,13 @@ export class OpsCommsService {
         select: { id: true, name: true, engagements: { where: { deletedAt: null, archivedAt: null }, select: { id: true, service: { select: { name: true } } } } },
         orderBy: { name: 'asc' },
       }),
-      this.prisma.user.findMany({ where: { orgId: me.orgId, type: 'staff', status: 'active', deletedAt: null, id: { not: me.id } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      this.prisma.user.findMany({ where: { orgId: me.orgId, type: 'staff', status: 'active', deletedAt: null, id: { not: me.id } }, select: { id: true, name: true, specialty: true, department: { select: { name: true } }, roles: { select: { role: { select: { name: true, baseRole: true } } } } }, orderBy: { name: 'asc' } }),
     ]);
-    return { clients: clients.map((c) => ({ id: c.id, name: c.name, engagements: c.engagements.map((e) => ({ id: e.id, name: e.service.name })) })), people };
+    return {
+      clients: clients.map((c) => ({ id: c.id, name: c.name, engagements: c.engagements.map((e) => ({ id: e.id, name: e.service.name })) })),
+      // v62: department and job title, so the picker can group and search them.
+      people: people.map((p) => ({ id: p.id, name: p.name, department: p.department?.name ?? null, title: personRoleTitle(p.roles.map((r) => r.role), { specialty: p.specialty, department: p.department?.name }) || null })),
+    };
   }
 
   private async load(me: Me, id: string) {
@@ -188,6 +195,9 @@ export class OpsCommsService {
         at: m.createdAt.toISOString(),
         attachments: m.attachments.map(sent).filter((x): x is SentFile => !!x),
         ...(m.authorId === me.id ? { seen: seenByAll(m.createdAt) } : {}),
+        // v62: "Edited", and how long I may still delete my own message.
+        editedAt: m.editedAt?.toISOString() ?? null,
+        ...(m.authorId === me.id ? { deletableUntil: new Date(m.createdAt.getTime() + MESSAGE_DELETE_WINDOW_MS).toISOString() } : {}),
       })),
       canPost: true,
       ...(await this.info(me, t)),
@@ -384,6 +394,43 @@ export class OpsCommsService {
     return this.thread(me, id);
   }
 
+  /** v62: my own message in this discussion (anyone else's: not found). */
+  private async ownMessage(me: Me, threadId: string, messageId: string) {
+    const t = await this.load(me, threadId);
+    const m = t.messages.find((x) => x.id === messageId);
+    if (!m) throw new NotFoundException('Message not found');
+    if (m.authorId !== me.id) throw new ForbiddenException('You can only change your own messages');
+    return { t, m };
+  }
+
+  /** v62: edit the text of my message. It shows "Edited"; the earlier text is kept in the Audit Log. Nobody is notified again. */
+  async editMessage(me: Me, threadId: string, messageId: string, body: unknown, ip?: string): Promise<OpsThreadView> {
+    const { t, m } = await this.ownMessage(me, threadId, messageId);
+    const input = parse(opsMessageEditSchema, body);
+    if (!input.body && !m.attachments.length) throw new BadRequestException('Write the message, or delete it instead');
+    if (input.body === m.body) return this.thread(me, t.id);
+    await this.prisma.message.update({ where: { id: m.id }, data: { body: input.body, editedAt: new Date() } });
+    await this.audit.log(me, 'thread.message_edited', 'Thread', t.id, { messageId: m.id, body: m.body }, { messageId: m.id, body: input.body }, ip);
+    return this.thread(me, t.id);
+  }
+
+  /**
+   * v62: delete my message within 5 minutes of sending it (a little grace for a slow connection). Not when a request
+   * was logged from it. The text and files are kept in the Audit Log; files sent only with it leave Files.
+   */
+  async deleteMessage(me: Me, threadId: string, messageId: string, ip?: string): Promise<OpsThreadView> {
+    const { t, m } = await this.ownMessage(me, threadId, messageId);
+    if (Date.now() - m.createdAt.getTime() > MESSAGE_DELETE_WINDOW_MS + 15_000) throw new BadRequestException('Messages can be deleted within 5 minutes of sending them. You can still edit it.');
+    if (await this.prisma.request.findFirst({ where: { sourceMessageId: m.id }, select: { id: true } })) throw new BadRequestException('A request was logged from this message, so it stays. You can still edit it.');
+    await this.prisma.$transaction([
+      this.prisma.message.delete({ where: { id: m.id } }),
+      // Files that went only with this message (uploaded by me for this discussion) are archived with it.
+      this.prisma.file.updateMany({ where: { id: { in: m.attachments }, orgId: me.orgId, uploadedById: me.id, OR: [{ tags: { has: 'discussion-file' } }, { kind: ATTACHMENT_KIND }], archivedAt: null }, data: { archivedAt: new Date(), archivedReason: 'Message deleted' } }),
+    ]);
+    await this.audit.log(me, 'thread.message_deleted', 'Thread', t.id, { messageId: m.id, body: m.body, attachments: m.attachments, sentAt: m.createdAt.toISOString() }, undefined, ip);
+    return this.thread(me, t.id);
+  }
+
   /** v53: a team member wrote in a client chat: the client's people are told (it opens in their Messages). */
   private async tellClient(me: Me, t: { id: string; orgId: string; clientOrgId: string }, preview: string) {
     const users = await this.prisma.clientUser.findMany({ where: { clientOrgId: t.clientOrgId }, select: { userId: true } });
@@ -420,12 +467,14 @@ export class OpsCommsService {
     } else {
       await this.prisma.threadRead.updateMany({ where: { threadId: t.id, userId: me.id }, data: { viewingAt: null } });
     }
-    const [last, read] = await Promise.all([
+    const [last, all, read] = await Promise.all([
       this.prisma.message.findFirst({ where: { threadId: t.id }, orderBy: { createdAt: 'desc' }, select: { id: true } }),
+      // v62: an edit or a delete anywhere in the discussion changes this too, so open screens redraw.
+      this.prisma.message.aggregate({ where: { threadId: t.id }, _count: { _all: true }, _max: { editedAt: true } }),
       this.prisma.threadRead.aggregate({ where: { threadId: t.id, userId: { not: me.id } }, _max: { lastReadAt: true } }),
     ]);
-    // The newest message, and when someone else last read it (for the ticks on my messages).
-    return { last: last?.id ?? null, read: read._max.lastReadAt?.getTime() ?? 0 };
+    // What the discussion looks like now (newest message, how many, last edit), and when someone else last read it (ticks).
+    return { last: last ? `${last.id}:${all._count._all}:${all._max.editedAt?.getTime() ?? 0}` : null, read: read._max.lastReadAt?.getTime() ?? 0 };
   }
 
   // -------------------------------------------------------------------------

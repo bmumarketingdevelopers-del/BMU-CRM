@@ -785,6 +785,14 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
   const [find, setFind] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
   const [toRequest, setToRequest] = useState<{ id: string; body: string }>();
+  // v62: editing one of my messages in place, and the clock that hides "Delete" once its 5 minutes are up.
+  const [editing, setEditing] = useState<{ id: string; body: string }>();
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
   const { me, canNew, openNew, notify } = useActions();
   const canRequest = me.roles.some((r) => ["founder", "admin", "am_lead", "account_manager"].includes(r));
   // v60: "Open Client 360" only for the people who have Client 360 in their menu (same roles as the team layout).
@@ -899,6 +907,36 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
     }
   }
 
+  // v62: save an edit to my message.
+  async function saveEdit() {
+    if (!editing) return;
+    setSavingEdit(true);
+    setError(undefined);
+    try {
+      setFresh(await api.ops.threads.editMessage(id, editing.id, editing.body.trim()));
+      setEditing(undefined);
+      onPosted();
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  // v62: delete my message (only within 5 minutes of sending it; the server checks too).
+  async function deleteMessage(messageId: string) {
+    if (!window.confirm("Delete this message for everyone? This can't be undone.")) return;
+    setError(undefined);
+    try {
+      setFresh(await api.ops.threads.deleteMessage(id, messageId));
+      if (editing?.id === messageId) setEditing(undefined);
+      onPosted();
+      notify("Message deleted");
+    } catch (err) {
+      setError(errMsg(err));
+    }
+  }
+
   const back = (
     <button type="button" onClick={onBack} className="-ml-1 px-1 text-lg text-charcoal lg:hidden" aria-label="Back to discussions" data-testid="discussion-back">
       ←
@@ -967,8 +1005,39 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
                   ))}
                 </div>
               )}
-              {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+              {editing?.id === m.id ? (
+                // v62: edit in place. Enter saves, Shift + Enter is a new line, Esc cancels.
+                <div className="grid gap-1.5" data-testid="message-edit">
+                  <textarea
+                    autoFocus
+                    value={editing.body}
+                    onChange={(e) => setEditing({ id: m.id, body: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setEditing(undefined);
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        if (!savingEdit) saveEdit();
+                      }
+                    }}
+                    maxLength={4000}
+                    rows={Math.min(6, Math.max(2, editing.body.split("\n").length))}
+                    aria-label="Edit message"
+                    className="w-full min-w-56 resize-none rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
+                  />
+                  <div className="flex justify-end gap-2 text-xs">
+                    <button type="button" onClick={() => setEditing(undefined)} className="px-2 py-1 text-ink-muted hover:text-ink">
+                      Cancel
+                    </button>
+                    <button type="button" onClick={saveEdit} disabled={savingEdit} className="rounded-md bg-charcoal px-2.5 py-1 font-medium text-ivory disabled:opacity-50">
+                      {savingEdit ? "Saving…" : "Save"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>
+              )}
               <div className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-ink-muted">
+                {m.editedAt && <span className="italic" title={`Edited ${new Date(m.editedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`}>Edited</span>}
                 <span>{bubbleTime(m.at)}</span>
                 {m.mine && <Ticks seen={!!m.seen} />}
                 <RowMenu
@@ -978,6 +1047,9 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
                   items={[
                     { key: "task", label: "Create task", hidden: !canNew("task"), onSelect: () => openNew("task", { title: m.body.split("\n")[0].slice(0, 120), description: m.body, source: `message:${m.id}`, clientId: t.client?.id }) },
                     { key: "request", label: "Create request", hidden: !canRequest || t.kind === "internal" || !t.client, onSelect: () => setToRequest({ id: m.id, body: m.body }) },
+                    // v62: my own messages: edit any time; delete within 5 minutes of sending.
+                    { key: "edit", label: "Edit", hidden: !m.mine || !t.canPost, onSelect: () => setEditing({ id: m.id, body: m.body }) },
+                    { key: "delete", label: "Delete", danger: true, hidden: !m.mine || !t.canPost || !m.deletableUntil || Date.parse(m.deletableUntil) <= now, onSelect: () => deleteMessage(m.id) },
                   ]}
                 />
               </div>

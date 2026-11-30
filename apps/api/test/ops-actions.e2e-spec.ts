@@ -298,6 +298,27 @@ describe('finance', () => {
     await http().post(`/ops/finance/invoices/${draft.body.id}/issue`).set(as('finance')).expect(200);
   });
 
+  it('v69: delete a draft invoice: the newest is deleted (its number is reused); an older one is cancelled (no gap); finalized ones stay', async () => {
+    const due = dayAhead(10);
+    const mk = async () => (await http().post('/ops/finance/invoices').set(as('finance')).send({ clientOrgId: ids.sunrise, dueDate: due, issue: false, lines: [{ label: `Draft ${stamp}`, kind: 'service', amountPaise: 10_000 }] }).expect(201)).body as { id: string; number: string };
+    const older = await mk();
+    const newer = await mk();
+    // A finalized invoice can't be deleted (a credit note corrects it).
+    await http().delete(`/ops/finance/invoices/${ids.invoice}/draft`).set(as('finance')).expect(400);
+    // The older draft has a newer invoice after it: cancelled, keeping its number.
+    const a = (await http().delete(`/ops/finance/invoices/${older.id}/draft`).set(as('finance')).expect(200)).body;
+    expect(a.deleted).toBe(false);
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: older.id } })).status).toBe('void');
+    // The newest draft: deleted, and the next invoice takes its number.
+    const b = (await http().delete(`/ops/finance/invoices/${newer.id}/draft`).set(as('finance')).expect(200)).body;
+    expect(b.deleted).toBe(true);
+    expect(await prisma.invoice.findUnique({ where: { id: newer.id } })).toBeNull();
+    const next = await mk();
+    expect(next.number).toBe(newer.number);
+    await http().delete(`/ops/finance/invoices/${next.id}/draft`).set(as('finance')).expect(200);
+    expect(await prisma.auditEvent.count({ where: { entityId: { in: [older.id, newer.id] }, action: { in: ['invoice.draft_cancelled', 'invoice.draft_deleted'] } } })).toBe(2);
+  });
+
   it('offline payment needs amount, date, reference and proof', async () => {
     const base = { amountPaise: 200_000, method: 'bank', ref: `UTR${tail}`, at: dayAhead(0) };
     await http().post(`/ops/finance/invoices/${ids.invoice}/offline-payment`).set(as('am')).send({ ...base, proofFileId: 'x' }).expect(403);
@@ -558,6 +579,28 @@ describe('communication', () => {
     expect(mine.find((x) => x.id === f.id)?.href).toBe(`/team/files?q=${encodeURIComponent(`Quarterly moodboard ${stamp}.pdf`)}`);
     expect((await find('founder', `moodboard ${stamp}`)).map((x) => x.id)).toContain(f.id);
     expect((await find('producer', `moodboard ${stamp}`)).map((x) => x.id)).not.toContain(f.id);
+  });
+
+  it('v62: edit my message any time ("Edited"); delete it within 5 minutes; never someone else\'s', async () => {
+    const t = (await http().post('/ops/threads').set(as('am')).send({ kind: 'internal', title: `Edits ${stamp}`, message: 'Hello tema', participantIds: [ids.head] }).expect(201)).body;
+    const first = (await http().get(`/ops/threads/${t.id}`).set(as('am')).expect(200)).body.messages[0];
+    expect(first.deletableUntil).toBeTruthy();
+    // Edit: the text changes, "Edited" shows, the earlier text is in the Audit Log.
+    const edited = (await http().patch(`/ops/threads/${t.id}/messages/${first.id}`).set(as('am')).send({ body: 'Hello team' }).expect(200)).body;
+    expect(edited.messages[0].body).toBe('Hello team');
+    expect(edited.messages[0].editedAt).toBeTruthy();
+    expect(await prisma.auditEvent.count({ where: { action: 'thread.message_edited', entityId: t.id } })).toBe(1);
+    // Someone else can't edit or delete it.
+    await http().patch(`/ops/threads/${t.id}/messages/${first.id}`).set(as('head')).send({ body: 'Hijack' }).expect(403);
+    await http().delete(`/ops/threads/${t.id}/messages/${first.id}`).set(as('head')).expect(403);
+    // Delete within 5 minutes: gone for everyone, kept in the Audit Log.
+    const after = (await http().delete(`/ops/threads/${t.id}/messages/${first.id}`).set(as('am')).expect(200)).body;
+    expect(after.messages).toHaveLength(0);
+    expect(await prisma.auditEvent.count({ where: { action: 'thread.message_deleted', entityId: t.id } })).toBe(1);
+    // After 5 minutes it stays (it can still be edited).
+    const old = await prisma.message.create({ data: { orgId: ids.org, threadId: t.id, authorId: ids.am, body: 'Old one', isInternal: true, createdAt: new Date(Date.now() - 6 * 60_000) } });
+    await http().delete(`/ops/threads/${t.id}/messages/${old.id}`).set(as('am')).expect(400);
+    await http().patch(`/ops/threads/${t.id}/messages/${old.id}`).set(as('am')).send({ body: 'Old one, fixed' }).expect(200);
   });
 
   it('convert a client message into a request (linked to the message)', async () => {
