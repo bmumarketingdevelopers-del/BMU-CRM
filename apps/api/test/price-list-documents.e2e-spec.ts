@@ -157,6 +157,33 @@ describe('quotation and invoice save', () => {
     expect(other.body.tax).toMatchObject({ interState: true, igstPaise: other.body.gstPaise, cgstPaise: 0 });
   });
 
+  it('v69: a draft quotation can be deleted; a sent one cannot (it is cancelled instead)', async () => {
+    const draft = await http().post('/quotes').set(as('cm')).send(quote({ gstRatePct: 18 })).expect(201);
+    expect(draft.body.status).toBe('draft');
+    await http().delete(`/quotes/${draft.body.id}`).set(as('cm')).expect(200);
+    expect(await prisma.quotation.findUnique({ where: { id: draft.body.id } })).toBeNull();
+    expect(await prisma.auditEvent.count({ where: { entityId: draft.body.id, action: 'quote.draft_deleted' } })).toBe(1);
+  });
+
+  it('v70: a draft prints DRAFT until finalized; finalized locks editing; reopen unlocks it; sending finalizes', async () => {
+    const res = await http().post('/quotes').set(as('cm')).send(quote({ gstRatePct: 18 })).expect(201);
+    madeQuotes.push(res.body.id);
+    expect(res.body).toMatchObject({ status: 'draft', finalized: false });
+    expect(res.body.can).toMatchObject({ edit: true, finalize: true, reopen: false });
+    const fin = (await http().post(`/quotes/${res.body.id}/finalize`).set(as('cm')).expect(200)).body;
+    expect(fin).toMatchObject({ status: 'draft', finalized: true });
+    expect(fin.can).toMatchObject({ edit: false, finalize: false, reopen: true });
+    // Locked: no changes until it is reopened.
+    await http().patch(`/quotes/${res.body.id}`).set(as('cm')).send(quote({ gstRatePct: 18 })).expect(400);
+    const back = (await http().post(`/quotes/${res.body.id}/reopen`).set(as('cm')).expect(200)).body;
+    expect(back).toMatchObject({ finalized: false });
+    expect(back.can.edit).toBe(true);
+    // Sending finalizes it (and it can no longer be reopened).
+    const sent = (await http().post(`/quotes/${res.body.id}/send`).set(as('cm')).expect(200)).body;
+    expect(sent).toMatchObject({ status: 'sent', finalized: true });
+    await http().post(`/quotes/${res.body.id}/reopen`).set(as('cm')).expect(400);
+  });
+
   it('rate 0 means no tax', async () => {
     const res = await http().post('/quotes').set(as('cm')).send(quote({ gstRatePct: 0 })).expect(201);
     madeQuotes.push(res.body.id);

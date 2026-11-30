@@ -278,6 +278,39 @@ export class OpsFinanceService implements OnModuleInit {
     return { id, message: `Invoice ${inv.number} issued` };
   }
 
+  /**
+   * v69: delete a DRAFT invoice (Finance, leadership, or the client's Client Manager; never one that is finalized).
+   * Invoice numbers run without gaps (GST): the newest draft of its series is deleted and its number is used by the next
+   * invoice; an older draft (newer invoices exist after it) is cancelled instead, keeping its number, and never reaches
+   * the client. Either way the Audit Log keeps what it held.
+   */
+  async deleteDraft(me: Me, id: string, ip?: string) {
+    if (!opsCanFinance(me) && !cmClientWhere(me)) this.assertFinance(me);
+    const inv = await this.prisma.invoice.findFirst({ where: { id, orgId: me.orgId } });
+    if (!inv) throw new NotFoundException('Invoice not found');
+    if (!opsCanFinance(me) && !(await cmOwnsClient(this.prisma, me, inv.clientOrgId))) throw new ForbiddenException('This invoice is not for one of your clients');
+    if (inv.status !== 'draft') throw new BadRequestException('Only a draft can be deleted. A finalized invoice is corrected with a credit note.');
+    const snapshot = { number: inv.number, clientOrgId: inv.clientOrgId, kind: inv.kind, lines: inv.lines, totalPaise: inv.totalPaise, dueDate: inv.dueDate };
+    // Its series is everything with the same middle part (e.g. "2026-27" in BMU/2026-27/0090); newer = a higher number.
+    const parts = inv.number.split('/');
+    const seq = Number(parts.at(-1));
+    const series = parts.length >= 3 ? `/${parts.at(-2)}/` : `${parts.slice(0, -1).join('/')}/`;
+    const others = Number.isFinite(seq) ? await this.prisma.invoice.findMany({ where: { orgId: me.orgId, id: { not: id }, number: { contains: series } }, select: { number: true } }) : [];
+    const newest = Number.isFinite(seq) && !others.some((o) => (Number(o.number.split('/').at(-1)) || 0) > seq);
+    if (newest) {
+      try {
+        await this.prisma.invoice.delete({ where: { id } });
+        await this.audit.log(me, 'invoice.draft_deleted', 'Invoice', id, snapshot, null, ip);
+        return { id, deleted: true, message: `Draft ${inv.number} deleted. The next invoice will use its number.` };
+      } catch {
+        // Something still points at it (e.g. a request or quotation link): cancel it instead, below.
+      }
+    }
+    await this.prisma.invoice.update({ where: { id }, data: { status: 'void' } });
+    await this.audit.log(me, 'invoice.draft_cancelled', 'Invoice', id, snapshot, { status: 'void' }, ip);
+    return { id, deleted: false, message: `Draft ${inv.number} cancelled. Newer invoices follow it, so it keeps its number (no gap in the series) and never goes to the client.` };
+  }
+
   // -------------------------------------------------------------------------
   // v52: the invoice side of the shared quotation / invoice form (save_invoice)
 

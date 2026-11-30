@@ -25,11 +25,19 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 }
 
 /** `presence` (v13) shows teammates looking at the same record, e.g. presence={{ entity: "Lead", id }}. */
-export function PageTitle({ title, subtitle, action, presence }: { title: string; subtitle?: string; action?: ReactNode; presence?: { entity: string; id: string } }) {
+/** v66: `titleAside` sits right after the title on the same line (e.g. a client's health badge). */
+export function PageTitle({ title, subtitle, action, presence, titleAside }: { title: string; subtitle?: string; action?: ReactNode; presence?: { entity: string; id: string }; titleAside?: ReactNode }) {
   return (
     <div className="page-title mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
       <div>
-        <h1 className="page-title-heading font-display text-2xl sm:text-3xl">{title}</h1>
+        {titleAside ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="page-title-heading font-display text-2xl sm:text-3xl">{title}</h1>
+            <span className="flex flex-wrap items-center gap-1.5">{titleAside}</span>
+          </div>
+        ) : (
+          <h1 className="page-title-heading font-display text-2xl sm:text-3xl">{title}</h1>
+        )}
         {subtitle && <p className="page-title-subtitle mt-1 text-sm text-ink-muted">{subtitle}</p>}
         {presence && <Presence entity={presence.entity} id={presence.id} className="mt-2" />}
       </div>

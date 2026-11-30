@@ -255,8 +255,12 @@ export class QuotesService {
       advanceInvoice: advance ?? null,
       balanceInvoice: balance ?? null,
       createdBy: creator?.name ?? null,
+      // v70: a draft prints "DRAFT" until it is finalized (sending finalizes it too).
+      finalized: q.status !== 'draft' || !!q.finalizedAt,
       can: {
-        edit: manage && q.status === 'draft',
+        edit: manage && q.status === 'draft' && !q.finalizedAt,
+        finalize: manage && q.status === 'draft' && !q.finalizedAt,
+        reopen: manage && q.status === 'draft' && !!q.finalizedAt,
         send: manage && (q.status === 'draft' || status === 'sent'),
         cancel: manage && ['draft', 'sent'].includes(q.status),
         raiseAdvance: manage && q.status === 'accepted' && !q.advanceInvoiceId && content.advancePct > 0,
@@ -280,6 +284,7 @@ export class QuotesService {
       date: content.quoteDate ? `${content.quoteDate}T00:00:00.000Z` : (q.sentAt ?? q.createdAt).toISOString(),
       validUntil: q.validUntil.toISOString().slice(0, 10),
       createdBy: q.createdById ? (names.get(q.createdById) ?? null) : null,
+      finalized: q.status !== 'draft' || !!q.finalizedAt,
     };
   }
 
@@ -372,6 +377,7 @@ export class QuotesService {
     const before = await this.load(me, id);
     await this.assertManage(me, before.clientOrgId);
     if (before.status !== 'draft') throw new BadRequestException('Only drafts can be changed. Cancel it and make a new quotation.');
+    if (before.finalizedAt) throw new BadRequestException('This quotation is finalized. Reopen it as a draft to change it.');
     const data = await this.prepared(me, body);
     if (data.clientOrgId !== before.clientOrgId) throw new BadRequestException('A quotation stays with its client');
     const q = await this.prisma.quotation.update({ where: { id }, data });
@@ -394,7 +400,8 @@ export class QuotesService {
     const draft = before.content as unknown as QuoteContent;
     const terms = draft.terms?.length ? draft.terms : quoteDefaultTerms(before.validUntil.toISOString().slice(0, 10));
     const fixedContent = before.status === 'draft' ? { ...draft, terms, clientDetails: await this.clientDetails(before.clientOrgId), signedBy: this.signChoice(await this.signerFor(me), before.content as unknown as QuoteContent) } : (before.content as unknown as QuoteContent);
-    const q = await this.prisma.quotation.update({ where: { id }, data: { status: 'sent', sentAt: before.sentAt ?? new Date(), sentById: me.id, changeRequest: null, content: fixedContent as unknown as Prisma.InputJsonValue } });
+    // v70: sending finalizes it (if it was not already).
+    const q = await this.prisma.quotation.update({ where: { id }, data: { status: 'sent', sentAt: before.sentAt ?? new Date(), sentById: me.id, changeRequest: null, finalizedAt: before.finalizedAt ?? new Date(), content: fixedContent as unknown as Prisma.InputJsonValue } });
     const content = q.content as unknown as QuoteContent;
     const total = `₹${Math.round(q.totalPaise / 100).toLocaleString('en-IN')}`;
     await this.notifications.notify(q.orgId, await this.clientUsers(q.clientOrgId), {
@@ -409,6 +416,35 @@ export class QuotesService {
     return { ...(await this.view(me, q)), message: before.status === 'sent' ? 'Sent again to the client.' : 'Sent. The client can accept it in their app.' };
   }
 
+  /**
+   * v70: finalize a draft: its wording, client details and signer are fixed (as when sending), editing locks and the
+   * PDF loses its DRAFT mark. It is not sent: the client sees nothing until it is sent.
+   */
+  async finalize(me: Me, id: string, ip?: string) {
+    this.assertStaff(me);
+    const before = await this.load(me, id);
+    await this.assertManage(me, before.clientOrgId);
+    if (before.status !== 'draft') throw new BadRequestException(`This quotation is ${before.status}`);
+    if (before.finalizedAt) return { ...(await this.view(me, before)), message: 'Already finalized.' };
+    const draft = before.content as unknown as QuoteContent;
+    const terms = draft.terms?.length ? draft.terms : quoteDefaultTerms(before.validUntil.toISOString().slice(0, 10));
+    const content = { ...draft, terms, clientDetails: await this.clientDetails(before.clientOrgId), signedBy: this.signChoice(await this.signerFor(me), draft) };
+    const q = await this.prisma.quotation.update({ where: { id }, data: { finalizedAt: new Date(), content: content as unknown as Prisma.InputJsonValue } });
+    await this.audit.log(me, 'quote.finalized', 'Quotation', id, { finalized: false }, { finalized: true }, ip);
+    return { ...(await this.view(me, q)), message: 'Finalized. Download the PDF, or send it to the client.' };
+  }
+
+  /** v70: back to an editable draft (only while it has not been sent). */
+  async reopen(me: Me, id: string, ip?: string) {
+    this.assertStaff(me);
+    const before = await this.load(me, id);
+    await this.assertManage(me, before.clientOrgId);
+    if (before.status !== 'draft') throw new BadRequestException('A sent quotation cannot be reopened. Cancel it and make a new one.');
+    const q = await this.prisma.quotation.update({ where: { id }, data: { finalizedAt: null } });
+    await this.audit.log(me, 'quote.reopened', 'Quotation', id, { finalized: true }, { finalized: false }, ip);
+    return { ...(await this.view(me, q)), message: 'Reopened as a draft. Finalize it again when it is ready.' };
+  }
+
   async cancel(me: Me, id: string, ip?: string) {
     this.assertStaff(me);
     const before = await this.load(me, id);
@@ -417,6 +453,20 @@ export class QuotesService {
     const q = await this.prisma.quotation.update({ where: { id }, data: { status: 'cancelled' } });
     await this.audit.log(me, 'quote.cancelled', 'Quotation', id, { status: before.status }, { status: 'cancelled' }, ip);
     return this.view(me, q);
+  }
+
+  /**
+   * v69: delete a DRAFT quotation (whoever may manage that client's quotations: their Client Manager, leadership).
+   * Sent, accepted or declined ones stay (use Cancel). The Audit Log keeps what it held.
+   */
+  async deleteDraft(me: Me, id: string, ip?: string) {
+    this.assertStaff(me);
+    const before = await this.load(me, id);
+    await this.assertManage(me, before.clientOrgId);
+    if (before.status !== 'draft') throw new BadRequestException('Only a draft quotation can be deleted. Cancel it instead.');
+    await this.prisma.quotation.delete({ where: { id } });
+    await this.audit.log(me, 'quote.draft_deleted', 'Quotation', id, { number: before.number, clientOrgId: before.clientOrgId, content: before.content, totalPaise: before.totalPaise }, null, ip);
+    return { id, message: `Draft ${before.number} deleted.` };
   }
 
   /** Creates and sends an invoice for part of the quotation (advance on accept; balance by the CM). */

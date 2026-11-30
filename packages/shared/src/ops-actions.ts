@@ -396,6 +396,10 @@ export type OpsThreadView = OpsThreadSummary & {
     seen?: boolean;
     /** v53: written by someone at the client (client chats). */
     fromClient?: boolean;
+    /** v62: when its author last edited it ("Edited"). */
+    editedAt?: string | null;
+    /** v62: my messages only: until when I may still delete it (5 minutes after sending). */
+    deletableUntil?: string | null;
   }[];
   canPost: boolean;
   /** Discussion info: who started it, the people in it (with ids), and whether you may edit the title / people. */
@@ -406,6 +410,12 @@ export type OpsThreadView = OpsThreadSummary & {
 export const opsThreadPostSchema = z
   .object({ body: z.string().trim().max(4000).default(""), attachmentIds: z.array(z.string()).max(5).default([]) })
   .refine((m) => m.body.length > 0 || m.attachmentIds.length > 0, { message: "Write a message or attach a file", path: ["body"] });
+
+/** v62: a discussion message can be deleted by its author within this long of sending it. */
+export const MESSAGE_DELETE_WINDOW_MS = 5 * 60_000;
+/** v62: edit my own message's text (the earlier text is kept in the Audit Log). */
+export const opsMessageEditSchema = z.object({ body: z.string().trim().max(4000) });
+export type OpsMessageEdit = z.input<typeof opsMessageEditSchema>;
 
 export const OPS_REQUEST_TYPES = REQUEST_TYPES;
 export const opsMessageToRequestSchema = z.object({

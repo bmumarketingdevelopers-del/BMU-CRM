@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useActionsMaybe } from "@/components/actions/actions-provider";
 import type { NewPrefill } from "@/components/actions/new-registry";
 
-export function UploadFilesButton({ prefill, onSaved }: { prefill: NewPrefill; onSaved?: () => void }) {
+/** v73: `filesLink={false}` leaves out the "Files" link next to the button (Client 360 header). */
+export function UploadFilesButton({ prefill, onSaved, filesLink = true }: { prefill: NewPrefill; onSaved?: () => void; filesLink?: boolean }) {
   const actions = useActionsMaybe();
   if (!actions?.canNew("file")) return null;
   return (
@@ -13,9 +14,11 @@ export function UploadFilesButton({ prefill, onSaved }: { prefill: NewPrefill; o
       <button type="button" onClick={() => actions.openNew("file", prefill, onSaved)} className="border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink" data-testid="upload-files-here">
         Upload files
       </button>
-      <Link href="/team/files" className="text-sm underline">
-        Files
-      </Link>
+      {filesLink && (
+        <Link href="/team/files" className="text-sm underline">
+          Files
+        </Link>
+      )}
     </span>
   );
 }

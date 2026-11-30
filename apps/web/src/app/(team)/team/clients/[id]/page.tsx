@@ -135,16 +135,19 @@ export default function Client360Page({ params, searchParams }: { params: Promis
         presence={{ entity: "ClientOrg", id: id }}
         title={c.client.name}
         subtitle={[c.client.industry, `Client since ${fmtDate.format(new Date(c.client.since))}`, `Client Manager: ${c.client.am?.name ?? "not assigned"}`].filter(Boolean).join(" · ")}
-        action={
-          <span className="flex flex-wrap items-center gap-2" data-testid="client360-actions">
+        // v66: health (and payment / migrated / archived) right beside the client's name; the buttons stay on the right.
+        titleAside={
+          <span className="flex flex-wrap items-center gap-1.5" data-testid="client360-status">
             <Badge tone={healthTone(c.client.health)}>{healthLabel(c.client.health)}</Badge>
             {d?.paymentStatus === "pending" && <Badge tone="amber">Payment pending</Badge>}
             {d?.startMode === "migration" && <Badge>Migrated</Badge>}
             {d?.archivedAt && <Badge>Archived</Badge>}
-            <span className="inline-flex items-center border border-charcoal bg-charcoal pl-3 text-sm font-medium text-ivory [&>div>button]:!text-ivory">
-              + Add
-              <RowMenu items={addMenu} label="Add to this client" />
-            </span>
+          </span>
+        }
+        action={
+          <span className="flex flex-wrap items-center gap-2" data-testid="client360-actions">
+            {/* v64: one "+ Add" button: clicking it opens Task, Request, Service, User, Brand or location, Note. */}
+            <RowMenu items={addMenu} label="Add to this client" align="left" trigger="+ Add" buttonClassName="inline-flex items-center border border-charcoal bg-charcoal px-3 py-1.5 text-sm font-medium text-ivory hover:opacity-90" />
             {can?.edit && (
               <button type="button" className={addCls} onClick={() => setModal({ kind: "edit" })}>
                 Edit
@@ -155,7 +158,8 @@ export default function Client360Page({ params, searchParams }: { params: Promis
                 Reassign CM
               </button>
             )}
-            <UploadFilesButton prefill={{ clientId: c.client.id }} onSaved={changed} />
+            {/* v73: no "Files" link here, only the Upload files button. */}
+            <UploadFilesButton prefill={{ clientId: c.client.id }} onSaved={changed} filesLink={false} />
             <RowMenu items={moreMenu} />
           </span>
         }

@@ -102,11 +102,26 @@ export function SignBox({ signature, seal, compact, children }: { signature: str
   );
 }
 
+/** v70: a draft that has not been finalized prints "DRAFT" (title, stamp, page headers). */
+const isDraftCopy = (q: QuoteView) => q.status === "draft" && !q.finalized;
+
+/** v70: the grey DRAFT stamp under the title (same look as on a draft invoice). */
+function DraftStamp() {
+  return (
+    <span className="mt-1.5 inline-block rounded-sm border-2 border-[#718096] bg-[#f2f3f5] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#4a5568]" data-testid="quote-draft-stamp">
+      Draft
+    </span>
+  );
+}
+
 function SmallHeader({ q }: { q: QuoteView }) {
   return (
     <header className="flex items-center justify-between border-b border-[#dcdad3] pb-2.5">
       <Logo h={7} />
-      <span className="text-[9px] text-[#6b7280]">Quotation · {q.number}</span>
+      <span className="text-[9px] text-[#6b7280]">
+        Quotation · {q.number}
+        {isDraftCopy(q) && <strong className="ml-1 text-[#4a5568]">· DRAFT</strong>}
+      </span>
     </header>
   );
 }
@@ -150,24 +165,39 @@ const taxRows = (q: QuoteView): [string, number][] =>
       ];
 
 /** Sizes in mm on the A4 sheet, measured from printed quotations and rounded up. */
-/** v52: page 1 holds up to this many items. */
-const PAGE_ONE_ITEMS = 4;
-const MM = { bottom: 275, firstTop: 66, lineOfText: 3.7, nextTop: 34, totals: 34, closing: 164, closingCompact: 132 };
+const MM = { bottom: 275, firstTop: 66, lineOfText: 3.7, nextTop: 34, totals: 34 };
 const rowsOf = (text: string, perRow: number) => text.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / perRow)), 0);
 const rowMm = (l: QuoteView["content"]["lines"][number]) => 9.5 + (rowsOf(l.title, 80) - 1) * 4 + (l.details ? rowsOf(l.details, 92) * 3.5 : 0);
+
+/**
+ * v70: how tall the closing block (payment, notes, terms, signatures, thank-you) really is, from its content, instead of
+ * one fixed size. `compact` is the tightened spacing the fit check can switch to.
+ */
+function closingMm(q: QuoteView, compact = false) {
+  const c = q.content;
+  const p = q.payment;
+  const payRows = [p.accountName, p.accountNumber, p.ifsc, p.swift, p.bank, p.upiId].filter(Boolean).length;
+  const payment = payRows || p.upiUri ? Math.max(compact ? 24 : 30, 10 + payRows * (compact ? 3.6 : 4.4)) : 0;
+  const notes = c.notes ? 6 + rowsOf(c.notes, 120) * (compact ? 3.4 : 4) : 0;
+  const termRows = c.terms.reduce((n, t) => n + rowsOf(`${/^\d+$/.test(t.title) ? "" : `${t.title}: `}${t.text}`, compact ? 135 : 120), 0);
+  const terms = (compact ? 8 : 11) + termRows * (compact ? 3.5 : 4.6);
+  const signatures = compact ? 32 : 40;
+  const thanks = 16;
+  const gaps = (compact ? 3 : 5) * 4 + (compact ? 4 : 5);
+  return payment + notes + terms + signatures + thanks + gaps;
+}
 
 /** Which cost lines go on which sheet, and whether the last page fits under them. */
 export function layoutQuote(q: QuoteView) {
   const { client: p, content: c, seller } = q;
   const party = 1 + (p.owner ? 1 : 0) + (p.email ? rowsOf(p.email, 30) : 0) + (p.address ? rowsOf(p.address, 32) : 0) + (p.gstin ? 1 : 0) + p.preparedFor.reduce((n, l) => n + rowsOf(l, 32), 0);
   const project = rowsOf(c.title, 30) + (c.planType ? 1 : 0) + c.projectLines.reduce((n, l) => n + rowsOf(l, 32), 0);
-  let room = MM.bottom - MM.firstTop - Math.max(party, project, packAddress(seller.addressLines).length + 3) * MM.lineOfText - (c.overview ? 8 + rowsOf(c.overview, 110) * MM.lineOfText : 0);
+  let room = MM.bottom - MM.firstTop - Math.max(party, project, packAddress(seller.addressLines).length + 3) * MM.lineOfText - (c.overview ? 8 + rowsOf(c.overview, 110) * MM.lineOfText : 0) - (isDraftCopy(q) ? 7 : 0);
   const sheets: number[][] = [[]];
   c.lines.forEach((l, i) => {
     const h = rowMm(l);
-    // v52: page 1 holds up to 4 items; from the 5th, items continue on page 2.
-    const firstFull = sheets.length === 1 && sheets[0].length >= PAGE_ONE_ITEMS;
-    if ((h > room || firstFull) && sheets[sheets.length - 1].length) {
+    // v70: each page (page 1 too) takes as many items as fit; the rest continue on the next page.
+    if (h > room && sheets[sheets.length - 1].length) {
       sheets.push([]);
       room = MM.bottom - MM.nextTop;
     }
@@ -184,12 +214,10 @@ export function layoutQuote(q: QuoteView) {
   const extra = c.scope.length > 0 || c.timeline.length > 0;
   // The totals grow by a row for CGST + SGST and one for the place of supply; notes add their lines to the last page.
   const totals = MM.totals + 2 * MM.lineOfText;
-  const notes = c.notes ? 6 + rowsOf(c.notes, 120) * 3.4 : 0;
-  // v52: with 3–4 items on a one-page breakdown, the payment block moves to page 2 (1–2 items keep it when it fits).
-  const crowdedFirst = sheets.length === 1 && c.lines.length >= 3;
-  // From page 2 on, the closing block may sit under the items in its compact size (the fit check tightens the spacing).
-  const fits = room - totals >= MM.closing + notes || (sheets.length >= 2 && room - totals >= MM.closingCompact + notes);
-  return { sheets, closingOnLast: !extra && !crowdedFirst && fits };
+  // v70: the closing block follows the totals on the same page whenever its real height fits (in its compact size if
+  // need be: the fit check then tightens the spacing); otherwise it starts the next page. No page is left half empty.
+  const fits = room - totals >= closingMm(q) || room - totals >= closingMm(q, true);
+  return { sheets, closingOnLast: !extra && fits };
 }
 
 /**
@@ -225,7 +253,8 @@ function CostPage({ q, rows, page, first, last, closing }: { q: QuoteView; rows:
       <header className="flex items-start justify-between gap-6">
         <Logo h={11} />
         <div className="text-right">
-          <p className="text-[20px] font-bold leading-none tracking-[0.04em]">QUOTATION</p>
+          <p className="text-[20px] font-bold leading-none tracking-[0.04em]">QUOTATION{isDraftCopy(q) ? " · DRAFT" : ""}</p>
+          {isDraftCopy(q) && <DraftStamp />}
           <dl className="mt-2 grid grid-cols-[auto_auto] justify-end gap-x-5 gap-y-0.5 text-[9.5px]">
             <dt className="text-[#6b7280]">Quote No.</dt>
             <dd className="num">{q.number}</dd>
@@ -399,7 +428,9 @@ function Closing({ q, compact }: { q: QuoteView; compact?: boolean }) {
   ];
   const shown = rows.filter((r): r is [string, string] => !!r[1]);
   return (
-      <div className={`flex flex-1 flex-col justify-between pb-2 ${compact ? "gap-3 pt-4" : "gap-6 pt-5"}`} data-testid="quote-closing">
+      // v70: everything follows the content with even spacing (payment, notes, terms, signatures, thank-you); no block is
+      // pushed apart to fill the page.
+      <div className={`flex flex-col pb-2 ${compact ? "gap-3 pt-4" : "gap-5 pt-5"}`} data-testid="quote-closing">
         {(shown.length > 0 || pay.upiUri) && (
           <div className={`qd-card flex items-center gap-6 border-l-[3px] px-5 ${compact ? "py-2" : "py-4"}`} style={{ borderLeftColor: GREEN }} data-testid="quote-payment">
             <div className="min-w-0 flex-1">
@@ -435,7 +466,7 @@ function Closing({ q, compact }: { q: QuoteView; compact?: boolean }) {
             ))}
           </ol>
         </div>
-        <div className="grid grid-cols-2 gap-10">
+        <div className="mt-2 grid grid-cols-2 gap-10">
           <div>
             <p className="qd-label">Accepted by client</p>
           <SignBox signature={q.acceptance.signatureUrl} seal={q.acceptance.sealUrl} compact={compact}>
@@ -502,11 +533,20 @@ export function QuotationDocument({ q, actions }: { q: QuoteView; actions?: Reac
     <>
       <style>{QD_CSS}</style>
       <div className="no-print mb-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => window.print()} className="bg-charcoal px-4 py-2 text-sm font-medium text-ivory" data-testid="quote-pdf">
-          Download PDF
-        </button>
+        {/* v70: a draft downloads only as a marked DRAFT copy (to check a correction with someone); the clean PDF comes once finalized. */}
+        {isDraftCopy(q) ? (
+          <button type="button" onClick={() => window.print()} className="border border-border px-4 py-2 text-sm font-medium" data-testid="quote-pdf-draft">
+            Download draft PDF
+          </button>
+        ) : (
+          <button type="button" onClick={() => window.print()} className="bg-charcoal px-4 py-2 text-sm font-medium text-ivory" data-testid="quote-pdf">
+            Download PDF
+          </button>
+        )}
         {actions}
-        <span className="text-xs text-ink-muted">A4 pages. In the print window choose “Save as PDF” and turn off “Headers and footers”.</span>
+        <span className="text-xs text-ink-muted">
+          {isDraftCopy(q) ? "The draft PDF is marked DRAFT, for checking. Finalize the quotation to download the final copy." : "A4 pages. In the print window choose “Save as PDF” and turn off “Headers and footers”."}
+        </span>
       </div>
       <div className="overflow-x-auto bg-[#e7e6e1] py-6" data-testid="quotation">
         <QuotationPages q={q} />
