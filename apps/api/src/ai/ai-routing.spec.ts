@@ -1,9 +1,9 @@
 // Ask BMU basic mode end to end with fake tools: each dashboard question reaches the right lookup, and answers or
 // help never mention what the person's dashboard doesn't have.
 import type { Me } from '@bmu/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { AiCopilotService } from './ai-copilot.js';
-import { skillsFor } from './pages/index.js';
+import { loadPageSkills, skillsFor } from './pages/registry.js';
 import type { CopilotTool } from './ai-tools.js';
 
 const week = {
@@ -48,6 +48,7 @@ function setup(me: Me) {
 const producer = { id: 'u1', orgId: 'o1', type: 'staff', name: 'Asha Rao', roles: ['producer'], permissions: {} } as unknown as Me;
 
 describe('Ask BMU basic mode routing', () => {
+  beforeAll(loadPageSkills);
   it('answers each dashboard question from the right place', async () => {
     const ask = setup(producer);
     const cases: [string, string][] = [

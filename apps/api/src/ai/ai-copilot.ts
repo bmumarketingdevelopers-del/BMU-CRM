@@ -1,14 +1,14 @@
 // Ask BMU: natural-language questions over the CRM with Claude tool use (manual loop, read-only tools in the
 // person's own scope), conversation history per user, and a keyword-based basic mode when no key is set.
 import type Anthropic from '@anthropic-ai/sdk';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { formatINR, type AiAskInput, type AiChatMessage, type AiCitation, type AiConversationSummary, type AiConversationView, type AiResult, type AiStreamEvent, type Me } from '@bmu/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SAFETY_RULES } from './ai-safety.js';
 import { clientTools, staffTools, toolDefs, type CopilotTool, type ToolOutput } from './ai-tools.js';
-import { runSkill, skillFor, skillsFor } from './pages/index.js';
+import { loadPageSkills, runSkill, skillFor, skillsFor } from './pages/registry.js';
 import type { PageSkill } from './pages/types.js';
 import { clientHelpFor, clientPageFor, pageAnswer, staffAccess, staffHelpFor, staffPageFor } from './ai-topics.js';
 import { AiRefusal, AiService, textOf, type AiOut, type AiRunner } from './ai.service.js';
@@ -56,12 +56,17 @@ export function cleanLinks(text: string, allowed: Set<string>): { text: string; 
 }
 
 @Injectable()
-export class AiCopilotService {
+export class AiCopilotService implements OnModuleInit {
   constructor(
     private readonly ai: AiService,
     private readonly prisma: PrismaService,
     private readonly ref: ModuleRef,
   ) {}
+
+  /** Page skills are loaded once the app is up (importing them at load time creates import cycles: see pages/registry.ts). */
+  async onModuleInit() {
+    await loadPageSkills();
+  }
 
   // ------------------------------------------------------------------ conversations
 

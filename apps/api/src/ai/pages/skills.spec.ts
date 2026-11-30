@@ -1,10 +1,11 @@
 // Every page skill: follows the contract, and each of its example questions, asked by someone who has the tab,
 // is answered by that skill (not captured by another topic or another tab). Basic mode, fake data.
 import type { Me } from '@bmu/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { AiCopilotService } from '../ai-copilot.js';
 import type { CopilotTool } from '../ai-tools.js';
-import { pageSkills, skillsFor } from './index.js';
+import { pageSkills } from './index.js';
+import { loadPageSkills, skillsFor } from './registry.js';
 import type { PageSkill } from './types.js';
 
 const CORE = ['find_clients', 'client_360', 'clients_at_risk', 'find_leads', 'lead_details', 'find_invoices', 'find_tasks', 'find_requests', 'my_week', 'business_summary', 'sales_numbers', 'team_performance', 'my_goals', 'my_meetings', 'my_leave', 'my_timesheet', 'my_expenses', 'my_approvals', 'my_performance', 'my_account', 'my_invoices', 'my_requests', 'my_reviews', 'my_requirements', 'my_plans'];
@@ -47,6 +48,7 @@ function ask(me: Me) {
 }
 
 describe('Ask BMU page skills', () => {
+  beforeAll(loadPageSkills);
   it('follow the contract', () => {
     const names = new Set<string>();
     for (const s of pageSkills()) {
