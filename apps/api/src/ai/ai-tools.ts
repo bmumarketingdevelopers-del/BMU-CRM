@@ -17,7 +17,7 @@ import { RequestsService } from '../requests/requests.service.js';
 import { SellService } from '../sell/sell.service.js';
 import { TeamWorkspaceService } from '../workspace/team.service.js';
 import { FieldAccessService } from '../security/field-access.service.js';
-import { skillTools } from './pages/index.js';
+import { skillTools } from './pages/registry.js';
 import { ApprovalsService } from '../actions/approvals.service.js';
 import { MeetingsService } from '../comms/meetings.service.js';
 import { GoalsService } from '../intelligence/goals.service.js';
