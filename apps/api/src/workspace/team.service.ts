@@ -1,6 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import {
-  personRoleTitle,
+import { personRoleTitle,
   DELIVER_SOCIAL_TYPES,
   deliverChannelLabels,
   type DeliverChannel,
@@ -21,8 +20,7 @@ import {
   type MyProfile,
   type SopDetail,
   type SopRow,
-  type UpdateMe,
-} from '@bmu/shared';
+  type UpdateMe, roleDisplayName } from '@bmu/shared';
 import type { Prisma, TaskStatus } from '../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
 import { applyNotificationTemplate, saveNotices } from '../notifications/notifications.service.js';
@@ -483,7 +481,7 @@ export class TeamWorkspaceService {
         department: user.department?.name ?? null,
         team: user.team?.name ?? null,
         manager: user.manager,
-        roles: user.roles.map((r) => r.role.name),
+        roles: user.roles.map((r) => roleDisplayName(r.role)),
         roleTitle: personRoleTitle(user.roles.map((r) => r.role), { specialty: user.specialty, department: user.department?.name }),
         canRename: me.type !== 'staff' || me.roles.some((r) => ['founder', 'admin', 'hr_ops'].includes(r)),
         specialty: user.specialty,

@@ -85,7 +85,7 @@ export function useLeadActions(onChanged: () => void, allLeads?: LeadRow[]) {
           done(`${leadName(open!.lead)} archived`, r.undo);
         }}
       >
-        <p className="text-sm text-ink-muted">Archived leads leave the pipeline. Undo from the toast, or restore from Admin.</p>
+        <p className="text-sm text-ink-muted">Archived leads leave the pipeline. Undo from the toast, or ask the Founder or a Branch Manager to restore it.</p>
       </ReasonDialog>
       {open?.kind === "merge" && <MergeDialog lead={open.lead} all={allLeads} onClose={() => setOpen(null)} onDone={(m) => done(m)} />}
       {open?.kind === "convert" && <ConvertDrawer lead={open.lead} onClose={() => setOpen(null)} onDone={(m) => done(m)} />}
