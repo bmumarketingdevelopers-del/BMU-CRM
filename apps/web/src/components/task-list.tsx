@@ -8,7 +8,10 @@ import { api } from "@/lib/api";
 import { InitialsAvatar, StatusPill } from "@/components/tasks/task-design";
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" ? "amber" : s === "in_progress" ? "dark" : "neutral");
+const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" || s === "in_qc" ? "amber" : s === "in_progress" ? "dark" : "neutral");
+
+/** v74: who checks a task waiting for QC (task rows from the task actions carry it; plain task views do not). */
+const qcOf = (t: TaskView) => ("qc" in t ? (t as TaskView & { qc?: { reviewer: { name: string } | null; mineToReview: boolean } | null }).qc : null) ?? null;
 
 export const taskHref = (t: TaskView) => (t.deliverable ? `/team/deliverables/${t.deliverable.id}` : t.engagementId ? `/team/projects/${t.engagementId}` : undefined);
 
@@ -28,7 +31,9 @@ export function TaskCard({ t, compact = false, onChanged, menu, href: hrefOverri
   const manual = t.kind === "work" || t.kind === "planning";
   const href = hrefOverride ?? taskHref(t);
   const soft = look === "soft";
-  const statusText = t.kind === "qc" && t.status === "todo" ? "QC" : t.kind === "client_review" && t.status === "in_progress" ? "With client" : taskStatusLabels[t.status];
+  const qc = t.status === "in_qc" ? qcOf(t) : null;
+  const statusText =
+    t.kind === "qc" && t.status === "todo" ? "QC" : t.kind === "client_review" && t.status === "in_progress" ? "With client" : t.status === "in_qc" && qc?.mineToReview ? "Waiting for your QC check" : taskStatusLabels[t.status];
   // Quick-action buttons: rounded pills in the soft look.
   const qa = soft ? "rounded-full px-3 py-1 text-xs" : "px-2 py-1 text-xs";
 
@@ -83,11 +88,13 @@ export function TaskCard({ t, compact = false, onChanged, menu, href: hrefOverri
         {t.deadline && <span className={t.overdue ? (soft ? "font-semibold text-ui-danger" : "font-semibold text-red") : ""}>Due {day.format(new Date(t.deadline))}{t.overdue ? " (late)" : ""}</span>}
         {t.timeLoggedMin > 0 && <span>{Math.round((t.timeLoggedMin / 60) * 10) / 10}h logged</span>}
         {!t.ready && !["done", "cancelled"].includes(t.status) && <span>Waiting on previous step</span>}
+        {qc?.reviewer && !qc.mineToReview && <span>QC: {qc.reviewer.name}</span>}
       </div>
       {t.status === "blocked" && t.blockedReason && <p className={`mt-1 text-xs ${soft ? "text-ui-danger" : "text-red"}`}>Blocked: {t.blockedReason}</p>}
       {error && <p className="mt-1 text-xs text-red">{error}</p>}
 
-      {manual && !["done", "cancelled"].includes(t.status) && !blocking && (
+      {/* v74: nothing to do on a task waiting for QC: the reviewer passes it or sends it back. */}
+      {manual && !["done", "cancelled", "in_qc"].includes(t.status) && !blocking && (
         <div className="mt-2 flex flex-wrap gap-1">
           {(t.status === "todo" || t.status === "blocked" || t.status === "waiting") && t.ready && (
             <Button variant="secondary" className={qa} disabled={busy} onClick={() => update({ status: "in_progress" })}>
@@ -188,13 +195,14 @@ export function TaskList({ tasks, compact = false, onChanged }: { tasks: TaskVie
 
 export const TASK_BOARD_COLUMNS: { title: string; statuses: TaskStatus[]; target: TaskStatus }[] = [
   { title: "To do", statuses: ["todo"], target: "todo" },
-  { title: "In progress", statuses: ["in_progress", "in_qc"], target: "in_progress" },
-  { title: "Blocked or waiting", statuses: ["blocked", "waiting"], target: "blocked" },
+  { title: "In progress", statuses: ["in_progress"], target: "in_progress" },
+  // v74: a task marked done that needs a QC check waits here, tagged "Waiting for QC reviewer".
+  { title: "Blocked or waiting", statuses: ["blocked", "waiting", "in_qc"], target: "blocked" },
   { title: "Done", statuses: ["done"], target: "done" },
 ];
 
-/** Work and planning tasks can be dragged; QC and client review steps move on their own. */
-const draggableTask = (t: TaskView) => (t.kind === "work" || t.kind === "planning") && !["done", "cancelled"].includes(t.status);
+/** Work and planning tasks can be dragged; QC and client review steps move on their own, and so does a task waiting for QC (v74). */
+const draggableTask = (t: TaskView) => (t.kind === "work" || t.kind === "planning") && !["done", "cancelled", "in_qc"].includes(t.status);
 
 /**
  * Task board: drag a card between To do / In progress / Blocked / Done. Moving to Blocked asks for the reason.
