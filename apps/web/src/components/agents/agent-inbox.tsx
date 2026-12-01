@@ -161,12 +161,12 @@ function Proposal({ p, runHref, onDone }: { p: AgentProposalView; runHref: (id: 
             )}
             <span className="ml-auto flex gap-4 text-xs">
               {p.link && (
-                <Link href={p.link} className="text-ink-muted hover:text-ink">
-                  Open record →
+                <Link href={p.link} className="link-arrow text-ink-muted hover:text-ink">
+                  Open record<span className="classic-only"> →</span>
                 </Link>
               )}
-              <Link href={runHref(p.runId)} className="text-ink-muted hover:text-ink">
-                Why? See the run →
+              <Link href={runHref(p.runId)} className="link-arrow text-ink-muted hover:text-ink">
+                Why? See the run<span className="classic-only"> →</span>
               </Link>
             </span>
           </div>

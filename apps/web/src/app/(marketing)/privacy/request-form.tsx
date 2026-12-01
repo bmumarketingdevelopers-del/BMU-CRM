@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { CONSENT_PURPOSES, DATA_REQUEST_KINDS, consentPurposeLabels, dataRequestCreateSchema, dataRequestKindLabels, type ConsentPurpose } from "@bmu/shared";
+import { DesignSelect } from "@/components/tasks/design-select";
 import { api } from "@/lib/api";
 
-const field = "w-full border border-border bg-surface-raised px-3 py-2";
+const field = "enquiry-field";
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export function PrivacyRequestForm() {
@@ -12,6 +13,9 @@ export function PrivacyRequestForm() {
   const [done, setDone] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // The dashboard's glass dropdowns (look only): their choice goes into the form through a hidden field, as before.
+  const [kind, setKind] = useState<string>("export");
+  const [purpose, setPurpose] = useState<string>("marketing");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,26 +47,27 @@ export function PrivacyRequestForm() {
     }
   }
 
-  if (done) return <p className="border border-green bg-green/10 p-4 text-sm">{done}</p>;
+  if (done) return <p className="enquiry-sent text-sm">{done}</p>;
   return (
     <form onSubmit={submit} className="grid gap-3">
-      <div className="flex gap-4 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="radio" checked={mode === "request"} onChange={() => setMode("request")} /> Copy, correct or delete my data
+      <div className="flex flex-wrap gap-2 text-sm">
+        <label className="privacy-mode-pill">
+          <input type="radio" className="sr-only" checked={mode === "request"} onChange={() => setMode("request")} /> Copy, correct or delete my data
         </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" checked={mode === "withdraw"} onChange={() => setMode("withdraw")} /> Withdraw a consent
+        <label className="privacy-mode-pill">
+          <input type="radio" className="sr-only" checked={mode === "withdraw"} onChange={() => setMode("withdraw")} /> Withdraw a consent
         </label>
       </div>
       {mode === "request" ? (
         <>
-          <select name="kind" aria-label="What would you like?" className={field} defaultValue="export">
+          <input type="hidden" name="kind" value={kind} />
+          <DesignSelect aria-label="What would you like?" className={field} value={kind} onChange={setKind}>
             {DATA_REQUEST_KINDS.map((k) => (
               <option key={k} value={k}>
                 {dataRequestKindLabels[k]}
               </option>
             ))}
-          </select>
+          </DesignSelect>
           <input name="name" placeholder="Your name" aria-label="Your name" className={field} required />
           <input name="email" type="email" placeholder="Email you used with us" aria-label="Email" className={field} required />
           <textarea name="details" rows={3} placeholder="Anything that helps us find your data or what to correct (optional)" aria-label="Details" className={field} />
@@ -70,17 +75,18 @@ export function PrivacyRequestForm() {
       ) : (
         <>
           <input name="email" type="email" placeholder="Email you used with us" aria-label="Email" className={field} required />
-          <select name="purpose" aria-label="Which consent?" className={field} defaultValue="marketing">
+          <input type="hidden" name="purpose" value={purpose} />
+          <DesignSelect aria-label="Which consent?" className={field} value={purpose} onChange={setPurpose}>
             {CONSENT_PURPOSES.filter((p) => p !== "service").map((p) => (
               <option key={p} value={p}>
                 {consentPurposeLabels[p]}
               </option>
             ))}
-          </select>
+          </DesignSelect>
         </>
       )}
-      {error && <p className="text-sm text-red">{error}</p>}
-      <button type="submit" disabled={busy} className="bg-green px-6 py-3 font-semibold text-charcoal disabled:opacity-60">
+      {error && <p className="enquiry-error">{error}</p>}
+      <button type="submit" disabled={busy} className="home-button home-button-navy enquiry-submit">
         {busy ? "Sending..." : mode === "request" ? "Send request" : "Withdraw consent"}
       </button>
     </form>

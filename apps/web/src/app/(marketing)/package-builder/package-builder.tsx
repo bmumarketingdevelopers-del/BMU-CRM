@@ -1,13 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
+import { Code, PenNib, Play, Plus, Sparkle, TrendUp, UsersFour, UsersThree, type IconProps } from "@phosphor-icons/react";
 import { formatINR, priceProposal, withGst, type ServiceSummary, type Tier } from "@bmu/shared";
 import { PaymentPlan } from "@/components/proposal-summary";
-import { Button, Input } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 
 const TIERS: Tier[] = ["starter", "growth", "premium"];
+
+/** An icon for each service group (by its name), the same as on the Services page. */
+function trackIcon(track: string): ComponentType<IconProps> {
+  if (/marketing|visibility/i.test(track)) return TrendUp;
+  if (/web/i.test(track)) return Code;
+  if (/social/i.test(track)) return UsersThree;
+  if (/ugc|creator/i.test(track)) return UsersFour;
+  if (/content|production|video/i.test(track)) return Play;
+  if (/brand|design/i.test(track)) return PenNib;
+  return Sparkle;
+}
 
 /**
  * Website package builder. Prices, bundles and add-ons come live from the active price book, and the totals use the
@@ -80,20 +91,27 @@ export function PackageBuilder({ services }: { services: ServiceSummary[] }) {
   }
 
   return (
-    <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-8">
-        {[...tracks.entries()].map(([track, list]) => (
-          <section key={track}>
-            <h2 className="mb-2 font-semibold">{track}</h2>
-            <div className="grid gap-2">
+    <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
+      <div className="space-y-6">
+        {[...tracks.entries()].map(([track, list]) => {
+          const Icon = trackIcon(track);
+          return (
+          <section key={track} className="svc-card">
+            <h2 className="svc-card-title text-xl font-semibold">
+              <span aria-hidden className="svc-card-icon">
+                <Icon size={20} weight="duotone" />
+              </span>
+              {track}
+            </h2>
+            <div className="mt-4 grid gap-2">
               {list.map((s) => {
                 const tier = picked[s.id];
                 return (
-                  <div key={s.id} className={`border bg-surface-raised p-3 ${tier ? "border-green" : "border-border"}`}>
+                  <div key={s.id} className={`pkg-service-row ${tier ? "pkg-service-row-picked" : ""}`}>
                     <label className="flex cursor-pointer items-center gap-3">
-                      <input type="checkbox" checked={!!tier} onChange={() => toggle(s.id)} className="size-4 accent-[#8BB72C]" />
+                      <input type="checkbox" checked={!!tier} onChange={() => toggle(s.id)} className="enquiry-checkbox" />
                       <span className="flex-1 font-medium">{s.name}</span>
-                      <span className="text-sm text-ink-muted">from {formatINR(priceOf(s.id, "starter") || (s.tiers[0]?.pricePaise ?? 0))}</span>
+                      <span className="pkg-from-price">from {formatINR(priceOf(s.id, "starter") || (s.tiers[0]?.pricePaise ?? 0))}</span>
                     </label>
                     {tier && (
                       <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label={`${s.name} tier`}>
@@ -104,9 +122,9 @@ export function PackageBuilder({ services }: { services: ServiceSummary[] }) {
                             role="radio"
                             aria-checked={tier === t}
                             onClick={() => setPicked((p) => ({ ...p, [s.id]: t }))}
-                            className={`border px-2 py-2 text-left text-sm ${tier === t ? "border-charcoal bg-charcoal text-ivory" : "border-border"}`}
+                            className={`pkg-tier-button ${tier === t ? "pkg-tier-button-active" : ""}`}
                           >
-                            <span className="block capitalize">{t}</span>
+                            <span className="block font-semibold capitalize">{t}</span>
                             <span className="text-xs opacity-80">
                               {formatINR(priceOf(s.id, t))}
                               {s.billingType === "monthly" ? "/mo" : ""}
@@ -120,18 +138,25 @@ export function PackageBuilder({ services }: { services: ServiceSummary[] }) {
               })}
             </div>
           </section>
-        ))}
+          );
+        })}
 
         {pricedAddOns.length > 0 && (
-          <section>
-            <h2 className="mb-2 font-semibold">Add-ons</h2>
-            <div className="grid gap-2">
+          <section className="svc-card">
+            <h2 className="svc-card-title text-xl font-semibold">
+              <span aria-hidden className="svc-card-icon">
+                <Plus size={20} weight="duotone" />
+              </span>
+              Add-ons
+            </h2>
+            <div className="mt-4 grid gap-2">
               {pricedAddOns.map((a) => (
-                <div key={a.id} className="flex flex-wrap items-center gap-3 border border-border bg-surface-raised p-3 text-sm">
+                <div key={a.id} className="pkg-service-row flex flex-wrap items-center gap-3 text-sm">
                   <span className="min-w-0 flex-1">{a.name}</span>
-                  <span className="text-ink-muted">{formatINR(a.pricePaise ?? 0)}</span>
+                  <span className="pkg-from-price">{formatINR(a.pricePaise ?? 0)}</span>
                   <div className="w-20 shrink-0">
-                    <Input
+                    <input
+                      className="enquiry-field pkg-qty-field"
                       type="number"
                       min={0}
                       max={10}
@@ -147,16 +172,16 @@ export function PackageBuilder({ services }: { services: ServiceSummary[] }) {
         )}
       </div>
 
-      <aside className="h-fit border border-border bg-surface-raised p-5 lg:sticky lg:top-6">
-        <h2 className="font-display text-lg">Your package</h2>
+      <aside className="pkg-summary h-fit lg:sticky lg:top-24">
+        <h2 className="svc-card-title font-display text-xl font-semibold">Your package</h2>
         {ids.length === 0 && <p className="mt-3 text-sm text-ink-muted">Tick a service to start.</p>}
         {live.error && <p className="mt-3 text-sm text-ink-muted">Live prices are unavailable right now; we&apos;ll confirm exact prices in your proposal.</p>}
         {result?.bundle && (
-          <p className="mt-3 bg-green/15 px-3 py-2 text-sm">
+          <p className="pkg-bundle-note mt-3">
             <strong>{result.bundle.name}</strong> bundle detected. You save {result.bundle.discountPct}% on its services.
           </p>
         )}
-        <ul className="mt-3 divide-y divide-border text-sm">
+        <ul className="pkg-lines mt-3 text-sm">
           {result?.lines.map((l) => (
             <li key={`${l.kind}-${l.key}`} className="flex justify-between gap-2 py-2">
               <span>
@@ -176,7 +201,7 @@ export function PackageBuilder({ services }: { services: ServiceSummary[] }) {
         </ul>
         {result && (
           <>
-            <dl className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
+            <dl className="pkg-totals mt-3 space-y-1.5 pt-3 text-sm">
               {monthly > 0 && <Row label="Monthly" value={`${formatINR(monthly)} + ${formatINR(withGst(monthly).gst)} GST`} />}
               {oneTime > 0 && <Row label="One time" value={`${formatINR(oneTime)} + ${formatINR(withGst(oneTime).gst)} GST`} />}
               {result.bundleDiscountPaise > 0 && <Row label="Bundle saving" value={`−${formatINR(result.bundleDiscountPaise)}`} />}
@@ -188,18 +213,18 @@ export function PackageBuilder({ services }: { services: ServiceSummary[] }) {
         )}
 
         {result && !sent && (
-          <form onSubmit={submit} className="mt-5 grid gap-2">
-            <Input name="name" placeholder="Your name" required />
-            <Input name="email" type="email" placeholder="Email" required />
-            <Input name="phone" type="tel" placeholder="Mobile" required />
-            <Input name="company" placeholder="Business name (optional)" />
-            {error && <p className="text-sm text-red">{error}</p>}
-            <Button type="submit" disabled={busy}>
+          <form onSubmit={submit} className="mt-5 grid gap-2.5">
+            <input className="enquiry-field" name="name" placeholder="Your name" aria-label="Your name" required />
+            <input className="enquiry-field" name="email" type="email" placeholder="Email" aria-label="Email" required />
+            <input className="enquiry-field" name="phone" type="tel" placeholder="Mobile" aria-label="Mobile number" required />
+            <input className="enquiry-field" name="company" placeholder="Business name (optional)" aria-label="Business name" />
+            {error && <p className="enquiry-error">{error}</p>}
+            <button type="submit" disabled={busy} className="home-button home-button-navy enquiry-submit">
               {busy ? "Sending…" : "Get my proposal"}
-            </Button>
+            </button>
           </form>
         )}
-        {sent && <p className="mt-5 border border-green bg-green/10 p-3 text-sm">Thanks! We&apos;ll call you within one working day and send your proposal.</p>}
+        {sent && <p className="enquiry-sent mt-5 text-sm">Thanks! We&apos;ll call you within one working day and send your proposal.</p>}
       </aside>
     </div>
   );

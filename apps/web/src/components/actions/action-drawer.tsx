@@ -200,7 +200,7 @@ export function ActionDrawer({
                   {saving ? "Saving…" : saveLabel}
                 </button>
                 {allowAnother && (
-                  <button type="submit" value="another" disabled={saving} className="border border-border px-4 py-2 text-sm hover:border-ink disabled:opacity-40">
+                  <button type="submit" value="another" disabled={saving} className="ui-soft-button border border-border px-4 py-2 text-sm hover:border-ink disabled:opacity-40">
                     Save and add another
                   </button>
                 )}

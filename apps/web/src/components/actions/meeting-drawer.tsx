@@ -199,7 +199,7 @@ export function MeetingDrawer({ open, onClose, prefill, onSaved }: NewDrawerProp
             {g?.available ? (
               <p>
                 Connect your Google Calendar to create Google Meet links automatically.{" "}
-                <button type="button" className="underline" disabled={connecting} onClick={connect} data-testid="drawer-google-connect">
+                <button type="button" className="link-plain underline" disabled={connecting} onClick={connect} data-testid="drawer-google-connect">
                   {connecting ? "Opening Google…" : "Connect Google Calendar"}
                 </button>{" "}
                 (this leaves the form)

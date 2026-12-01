@@ -26,7 +26,7 @@ export function ClientQuotations({ clientId }: { clientId: string }) {
         <ul className="divide-y divide-border" data-testid="client-quotations">
           {list.data.map((q) => (
             <li key={q.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-              <Link href={`/team/quotes/${q.id}`} className="min-w-0 truncate underline">
+              <Link href={`/team/quotes/${q.id}`} className="link-plain min-w-0 truncate underline">
                 {q.number} · {q.title}
               </Link>
               <span className="flex shrink-0 items-center gap-3">

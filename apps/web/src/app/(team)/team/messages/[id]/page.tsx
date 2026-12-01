@@ -47,8 +47,8 @@ export default function TeamThreadPage({ params }: { params: Promise<{ id: strin
   const status = t.awaitingReply ? `Waiting for a reply since ${when.format(new Date(t.awaitingReply.since))}. Reply by ${when.format(new Date(t.awaitingReply.due))} (same working day).` : null;
   return (
     <>
-      <Link href="/team/messages" className="text-sm underline">
-        ← Messages
+      <Link href="/team/messages" className="link-back link-plain text-sm underline">
+        <span className="classic-only">← </span>Messages
       </Link>
       <PageTitle
         title={isOwnerChat ? `${t.client.name} · BMU Owner chat` : t.client.name}

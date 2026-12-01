@@ -486,7 +486,7 @@ function ShareDialog({ file, onClose }: { file: OpsFileRow; onClose: () => void 
           <p className="font-medium">Link ready{made.hasPassword ? " (password protected)" : ""}</p>
           <div className="mt-2 flex gap-2">
             <input readOnly className={inputCls} value={made.url} aria-label="Share link" onFocus={(e) => e.currentTarget.select()} />
-            <button type="button" className="border border-border px-3 text-xs" onClick={() => navigator.clipboard?.writeText(made.url)}>
+            <button type="button" className="border border-border px-3 text-xs ui-soft-button" onClick={() => navigator.clipboard?.writeText(made.url)}>
               Copy
             </button>
           </div>
@@ -506,7 +506,7 @@ function ShareDialog({ file, onClose }: { file: OpsFileRow; onClose: () => void 
                   {l.hasPassword ? " · password" : ""} · {l.createdBy}
                 </span>
                 {!l.revoked && !expired && (
-                  <button type="button" className="text-red underline" onClick={() => revoke(l.id)}>
+                  <button type="button" className="text-red underline link-plain" onClick={() => revoke(l.id)}>
                     Revoke
                   </button>
                 )}

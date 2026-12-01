@@ -21,8 +21,8 @@ export default function ComparePage() {
         title={d ? `Compare: ${d.title}` : "Compare versions"}
         subtitle={d ? `${d.client.name} · ${d.versions.length} versions. Pins are the client's comments on each version.` : undefined}
         action={
-          <Link href={`/team/deliverables/${id}`} className="text-sm text-ink-muted hover:text-ink">
-            Open in Review Studio →
+          <Link href={`/team/deliverables/${id}`} className="link-arrow text-sm text-ink-muted hover:text-ink">
+            Open in Review Studio<span className="classic-only"> →</span>
           </Link>
         }
       />
@@ -74,7 +74,7 @@ function Side({ d, v, onPick }: { d: DeliverableDetail; v: VersionView; onPick: 
         </div>
       ) : (
         <a href={v.url} target="_blank" rel="noreferrer" className="block border border-border p-4 text-sm underline">
-          {v.name ?? v.url} ↗
+          {v.name ?? v.url}<span className="classic-only"> ↗</span>
         </a>
       )}
       {v.note && <p className="mt-2 text-xs text-ink-muted">Note: {v.note}</p>}

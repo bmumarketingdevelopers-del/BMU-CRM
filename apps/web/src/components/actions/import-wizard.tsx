@@ -91,7 +91,7 @@ export function ImportWizard({ entity, open, onClose, onDone }: { entity: string
   const dupes = job?.rows.filter((r) => r.ok && r.duplicate) ?? [];
   const willImport = job ? job.rows.filter((r) => r.ok && !(skipDuplicates && r.duplicate)).length : 0;
   const btn = "bg-charcoal px-4 py-2 text-sm font-medium text-ivory disabled:opacity-40";
-  const ghost = "border border-border px-3 py-2 text-sm";
+  const ghost = "ui-soft-button border border-border px-3 py-2 text-sm";
 
   return (
     <ActionDialog

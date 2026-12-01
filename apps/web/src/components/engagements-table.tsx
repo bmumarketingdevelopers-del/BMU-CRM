@@ -30,7 +30,7 @@ export function EngagementsTable({ rows: given }: { rows?: EngagementRow[] } = {
           {rows.data.map((e) => (
             <tr key={e.id} className="border-b border-border align-top">
               <td className="px-3 py-2">
-                <Link href={`/team/projects/${e.id}`} className="font-medium underline">
+                <Link href={`/team/projects/${e.id}`} className="font-medium underline link-plain">
                   {e.client.name}
                 </Link>
                 <div className="text-xs text-ink-muted">

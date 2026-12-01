@@ -16,8 +16,8 @@ export default function ReviewTimesheetPage({ params }: { params: Promise<{ id: 
   const sheet = fresh ?? loaded.data;
   return (
     <>
-      <Link href="/team/approvals" className="text-sm text-ink-muted hover:text-ink">
-        ← Approvals
+      <Link href="/team/approvals" className="link-back text-sm text-ink-muted hover:text-ink">
+        <span className="classic-only">← </span>Approvals
       </Link>
       <PageTitle title={sheet ? `Timesheet: ${sheet.user.name}` : "Timesheet"} subtitle={sheet ? `Week starting ${new Date(`${sheet.weekStart}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : undefined} />
       {sheet ? <TimesheetWeek sheet={sheet} onChange={setFresh} /> : <LoadState loading={loaded.loading} error={loaded.error} />}

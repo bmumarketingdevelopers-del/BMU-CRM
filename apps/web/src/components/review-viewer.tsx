@@ -316,7 +316,7 @@ function Chip({ label, onRemove, removeLabel = "remove" }: { label: string; onRe
   return (
     <span className="bg-canvas px-2 py-0.5 text-charcoal">
       {label}{" "}
-      <button type="button" className="underline" onClick={onRemove}>
+      <button type="button" className="link-plain underline" onClick={onRemove}>
         {removeLabel}
       </button>
     </span>

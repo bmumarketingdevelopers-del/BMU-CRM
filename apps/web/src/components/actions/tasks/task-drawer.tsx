@@ -295,7 +295,7 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
             depHits
               .filter((h) => !v.dependsOn.some((d) => d.id === h.id))
               .map((h) => (
-                <button key={h.id} type="button" className="text-left text-xs underline" onClick={() => { set("dependsOn", [...v.dependsOn, h]); setDepQ(""); }}>
+                <button key={h.id} type="button" className="link-plain text-left text-xs underline" onClick={() => { set("dependsOn", [...v.dependsOn, h]); setDepQ(""); }}>
                   + {h.title}
                 </button>
               ))}
@@ -640,7 +640,7 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
               ))}
               <span className="flex gap-2">
                 <input className={inputCls} value={v.newItem} onChange={(e) => setV({ ...v, newItem: e.target.value })} placeholder="Add an item" aria-label="New checklist item" />
-                <button type="button" className="border border-border px-3 text-sm" onClick={() => v.newItem.trim() && setV({ ...v, newItem: "", checklist: [...v.checklist, { id: `c${Date.now()}`, label: v.newItem.trim(), done: false }] })}>
+                <button type="button" className="ui-soft-button border border-border px-3 text-sm" onClick={() => v.newItem.trim() && setV({ ...v, newItem: "", checklist: [...v.checklist, { id: `c${Date.now()}`, label: v.newItem.trim(), done: false }] })}>
                   Add
                 </button>
               </span>

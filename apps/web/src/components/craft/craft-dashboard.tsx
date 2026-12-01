@@ -2,10 +2,12 @@
 // v10 craft: the specialist workspace shell. My Day essentials as a strip, personal KPIs vs the previous period,
 // "what to do next", the specialty's own panels and a weekly workload chart.
 import { useEffect, useState, type ReactNode } from "react";
+import { CheckCircle, Clock, HourglassMedium, NotePencil, PaperPlaneRight, Prohibit, SignIn, SignOut, X, type IconProps } from "@phosphor-icons/react";
+import type { ComponentType } from "react";
 import Link from "next/link";
 import { dashboardDefaultLayout, type CraftDashboard as Dash, type CraftStrip, type MyDayView, type WorkloadPerson } from "@bmu/shared";
 import { DashGrid, type DashLayoutProps } from "@/components/dashboards/grid";
-import { Heatmap, Insight, LineChart, PeriodPicker, usePeriod } from "@/components/charts";
+import { Heatmap, Insight, LineChart, MonthDayCalendar, PeriodPicker, RidgeWeekChart, usePeriod } from "@/components/charts";
 import { Panel, StatRow, StatTile, Tabs } from "@/components/dash";
 import { Button, LoadState } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -135,20 +137,36 @@ function AssignedWeek({ userId }: { userId: string }) {
   const open = (row.tasks ?? []).filter((t) => t.status !== "done");
   return (
     <div className="mb-3 border border-border bg-canvas/40 px-3 py-2 text-sm" data-testid="assigned-week">
-      <p className="flex flex-wrap gap-x-5 gap-y-1">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <span className="font-medium">Your assigned work</span>
         {cell("This week", now)}
         {cell("Next week", next)}
-        <Link href="/team/workload" className="text-ink-muted underline">
+        {/* A small glass pill; on hover it turns sky blue and the ↗ arrow slides in (same arrow as the board cards). */}
+        <Link
+          href="/team/workload"
+          className="group inline-flex h-7 items-center rounded-full border border-[var(--ui-glass-edge)] bg-[var(--ui-field)] px-3 text-xs font-medium text-ink shadow-[0_2px_8px_-4px_rgba(18,31,47,0.28)] transition-colors duration-150 hover:bg-[var(--ui-tint-plan-bg)] hover:text-[var(--ui-tint-plan-ink)]"
+          data-testid="workload-link"
+        >
           Workload
+          <span aria-hidden className="ml-0 inline-flex w-0 -translate-x-1 overflow-hidden opacity-0 transition-all duration-200 ease-out group-hover:ml-1.5 group-hover:w-2.5 group-hover:translate-x-0 group-hover:opacity-100">
+            <svg className="h-2.5 w-2.5 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3.5 8.5 8.5 3.5M4.75 3.5H8.5v3.75" />
+            </svg>
+          </span>
         </Link>
       </p>
       {open.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-xs text-ink-muted">
           {open.slice(0, 5).map((t) => (
             <li key={t.id}>
-              <Link href={`/team/tasks/${t.id}`} className="text-ink underline">
+              {/* No underline: a small ↗ arrow marks the link; on hover the title and arrow turn sky blue. */}
+              <Link href={`/team/tasks/${t.id}`} className="group inline-flex items-center gap-1 text-ink transition-colors duration-150 hover:text-[var(--ui-tint-plan-ink)]" data-testid="assigned-task-link">
                 {t.title}
+                <span aria-hidden className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-[var(--bmu-canvas)] text-ink-muted transition-colors duration-150 group-hover:bg-[var(--ui-tint-plan-bg)] group-hover:text-[var(--ui-tint-plan-ink)]">
+                  <svg className="h-2 w-2 transition-transform duration-150 ease-out group-hover:translate-x-px group-hover:-translate-y-px" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3.5 8.5 8.5 3.5M4.75 3.5H8.5v3.75" />
+                  </svg>
+                </span>
               </Link>
               {[t.client, t.hours ? `${t.hours}h` : "no hours yet", t.deadline ? `due ${fmtDay(t.deadline)}` : null].filter(Boolean).map((x) => ` · ${x}`)}
             </li>
@@ -178,21 +196,58 @@ function Workload({ d }: { d: Dash }) {
     >
       <AssignedWeek userId={d.person.id} />
       {view === "heat" ? (
-        <Heatmap rows={w.heat.rows} cols={w.heat.cols} values={w.heat.values} cellTitle={(r, c, v) => `${w.heat.rows[r]}, week of ${w.heat.cols[c]}: ${v ?? 0} finished`} />
+        <>
+          {/* Classic look: the week × weekday grid. New design: month calendars (Hari's calendar sample). */}
+          <div className="workload-heatmap-classic">
+            <Heatmap rows={w.heat.rows} cols={w.heat.cols} values={w.heat.values} cellTitle={(r, c, v) => `${w.heat.rows[r]}, week of ${w.heat.cols[c]}: ${v ?? 0} finished`} />
+          </div>
+          <MonthDayCalendar rows={w.heat.rows} cols={w.heat.cols} values={w.heat.values} />
+        </>
       ) : (
-        <LineChart
-          labels={w.weeks}
-          splitAt={past}
-          series={
-            view === "hours"
-              ? [{ key: "hours", label: "Hours logged", values: w.hours, area: true }]
-              : [
-                  { key: "done", label: "Tasks finished", values: w.done, area: true },
-                  { key: "due", label: "Tasks due", values: w.due, color: "grey", dashed: true },
-                ]
-          }
-          format={(n) => (view === "hours" ? `${Math.round(n * 10) / 10}h` : String(Math.round(n)))}
-        />
+        <>
+          {/* Classic look: the line chart. New design: pill bars (globals.css, section 26 shows one or the other). */}
+          <div className="workload-line-chart">
+            <LineChart
+              labels={w.weeks}
+              splitAt={past}
+              splitLabel="Planned"
+              series={
+                view === "hours"
+                  ? [{ key: "hours", label: "Hours logged", values: w.hours, area: true }]
+                  : [
+                      { key: "done", label: "Tasks finished", values: w.done, area: true },
+                      { key: "due", label: "Tasks due", values: w.due, color: "grey", dashed: true },
+                    ]
+              }
+              format={(n) => (view === "hours" ? `${Math.round(n * 10) / 10}h` : String(Math.round(n)))}
+            />
+          </div>
+          {/* New design (Hari's pick): 3D layered ridges on both tabs. Hours = one green ridge; Tasks = due at the back,
+              finished at the front. The smooth curves (CurveWeekChart) and pill bars (PillWeekChart) stay available. */}
+          {view === "hours" ? (
+            <RidgeWeekChart
+              key="hours"
+              labels={w.weeks}
+              splitAt={past}
+              splitLabel="Planned"
+              unit="Hours"
+              format={(n) => `${Math.round(n * 10) / 10}h`}
+              layers={[{ key: "hours", label: "Hours logged", values: w.hours, tone: "green" }]}
+            />
+          ) : (
+            <RidgeWeekChart
+              key="tasks"
+              labels={w.weeks}
+              splitAt={past}
+              splitLabel="Planned"
+              unit="Tasks"
+              layers={[
+                { key: "due", label: "Tasks due", values: w.due, tone: "sky" },
+                { key: "done", label: "Tasks finished", values: w.done, tone: "green" },
+              ]}
+            />
+          )}
+        </>
       )}
       <Insight>
         {view === "heat"
@@ -209,23 +264,32 @@ export function Strip({ strip, readOnly, onChanged }: { strip: CraftStrip; readO
   const [eodOpen, setEodOpen] = useState(false);
   return (
     <div>
-      <div className="grid gap-px border border-border bg-border sm:grid-cols-[1.3fr_repeat(4,1fr)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-raised px-5 py-4">
+      <div className="strip-grid grid gap-px border border-border bg-border sm:grid-cols-[1.3fr_repeat(4,1fr)]">
+        <div className="strip-attendance flex flex-wrap items-center justify-between gap-3 bg-surface-raised px-5 py-4">
           <div>
             <p className="text-[13px] text-ink-muted">Attendance</p>
             <p className="mt-1 text-sm font-medium">
-              {!strip.checkIn ? (strip.offDay ? `${strip.offDay}, no check-in` : "Not checked in yet") : strip.checkOut ? `Out at ${fmtTime(strip.checkOut)}` : `In since ${fmtTime(strip.checkIn)}`}
+              {!strip.checkIn ? (
+                strip.offDay ? `${strip.offDay}, no check-in` : "Not checked in yet"
+              ) : (
+                <>
+                  {strip.checkOut ? "Out at " : "In since "}
+                  <span className="strip-time">{fmtTime(strip.checkOut ?? strip.checkIn)}</span>
+                </>
+              )}
             </p>
           </div>
           {!readOnly &&
             (!strip.checkIn ? (
               strip.canCheckIn === false ? null : (
-              <Button className="px-3 py-1.5 text-xs" disabled={!!busy} onClick={() => run("in", () => api.myDay.checkIn()).then((r) => r && onChanged())}>
+              <Button className="strip-check-in px-3 py-1.5 text-xs" disabled={!!busy} onClick={() => run("in", () => api.myDay.checkIn()).then((r) => r && onChanged())}>
+                <SignIn className="strip-button-icon" size={16} weight="bold" aria-hidden />
                 Check in
               </Button>
               )
             ) : !strip.checkOut ? (
-              <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={!!busy} onClick={() => run("out", () => api.myDay.checkOut()).then((r) => r && onChanged())}>
+              <Button variant="secondary" className="strip-check-out px-3 py-1.5 text-xs" disabled={!!busy} onClick={() => run("out", () => api.myDay.checkOut()).then((r) => r && onChanged())}>
+                <SignOut className="strip-button-icon" size={16} weight="bold" aria-hidden />
                 Check out
               </Button>
             ) : null)}
@@ -240,7 +304,8 @@ export function Strip({ strip, readOnly, onChanged }: { strip: CraftStrip; readO
           ) : readOnly ? (
             <p className="mt-1 text-sm">Not sent yet</p>
           ) : (
-            <button className="mt-1 text-left text-sm underline underline-offset-2" onClick={() => setEodOpen((v) => !v)}>
+            <button className={`strip-eod mt-1 text-left text-sm underline underline-offset-2 link-plain ${eodOpen ? "strip-eod-close" : ""}`} onClick={() => setEodOpen((v) => !v)}>
+              {eodOpen ? <X className="strip-button-icon" size={15} weight="bold" aria-hidden /> : <NotePencil className="strip-button-icon" size={16} weight="duotone" aria-hidden />}
               {eodOpen ? "Close" : "Write it now"}
             </button>
           )}
@@ -283,25 +348,48 @@ function EodQuick({ onDone }: { onDone: () => void }) {
     });
   }, []);
   if (!day || !v) return <p className="mt-3 text-sm text-ink-muted">Loading your day…</p>;
-  const field = (k: keyof typeof v, label: string) => (
-    <label className="block text-sm">
-      <span className="text-[11px] uppercase tracking-[0.1em] text-ink-muted">{label}</span>
-      <textarea className="mt-1 w-full border border-border bg-surface-raised px-3 py-2 text-sm" rows={3} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} placeholder="One item per line" />
-    </label>
-  );
+  // v54: each lane has an icon and a live count of its lines (shown only in the new design).
+  const icons: Record<keyof typeof v, ComponentType<IconProps>> = { completed: CheckCircle, pending: HourglassMedium, blocked: Prohibit, waiting: Clock };
+  const field = (k: keyof typeof v, label: string) => {
+    const Icon = icons[k];
+    return (
+      <label className={`eod-lane eod-lane-${k} block text-sm`}>
+        <span className="eod-lane-head">
+          <span className="eod-lane-icon eod-design-only" aria-hidden>
+            <Icon size={16} weight="duotone" />
+          </span>
+          <span className="eod-lane-label text-[11px] uppercase tracking-[0.1em] text-ink-muted">{label}</span>
+          <span className="eod-lane-count eod-design-only" aria-hidden>
+            {lines(v[k]).length}
+          </span>
+        </span>
+        <textarea className="eod-lane-input mt-1 w-full border border-border bg-surface-raised px-3 py-2 text-sm" rows={3} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} placeholder="One item per line" />
+      </label>
+    );
+  };
   return (
-    <div className="mt-3 border border-border bg-surface-raised p-4" data-eod>
-      <div className="grid gap-3 md:grid-cols-4">
+    <div className="eod-card mt-3 border border-border bg-surface-raised p-4" data-eod>
+      <div className="eod-head eod-design-only">
+        <span className="eod-head-icon" aria-hidden>
+          <NotePencil size={20} weight="duotone" />
+        </span>
+        <div>
+          <p className="eod-head-title">End-of-day report</p>
+          <p className="eod-head-sub">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} · One item per line</p>
+        </div>
+      </div>
+      <div className="eod-lanes grid gap-3 md:grid-cols-4">
         {field("completed", "Completed")}
         {field("pending", "Pending")}
         {field("blocked", "Blocked")}
         {field("waiting", "Waiting")}
       </div>
       <Button
-        className="mt-3"
+        className="eod-submit mt-3"
         disabled={!!busy}
         onClick={() => run("eod", () => api.myDay.submitEod({ completed: lines(v.completed), pending: lines(v.pending), blocked: lines(v.blocked), waiting: lines(v.waiting) })).then((r) => r && onDone())}
       >
+        <PaperPlaneRight className="strip-button-icon" size={16} weight="fill" aria-hidden />
         {busy ? "Sending…" : "Submit report"}
       </Button>
       <ErrorLine error={error} />

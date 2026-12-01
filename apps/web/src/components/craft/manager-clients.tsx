@@ -248,14 +248,14 @@ function ClientCard({ c, onChanged }: { c: CraftClientCard; onChanged: () => voi
 
       <footer className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3 text-xs">
         {c.threadId && (
-          <Link href={`/team/messages/${c.threadId}`} className="border border-border px-2.5 py-1 hover:border-ink">
+          <Link href={`/team/messages/${c.threadId}`} className="ui-soft-button border border-border px-2.5 py-1 hover:border-ink">
             Message client
           </Link>
         )}
-        <Link href={c.href} className="border border-border px-2.5 py-1 hover:border-ink">
+        <Link href={c.href} className="ui-soft-button border border-border px-2.5 py-1 hover:border-ink">
           Client 360
         </Link>
-        <button className="border border-border px-2.5 py-1 hover:border-ink" onClick={() => setNoting((x) => !x)} data-log-note={c.id}>
+        <button className="ui-soft-button border border-border px-2.5 py-1 hover:border-ink" onClick={() => setNoting((x) => !x)} data-log-note={c.id}>
           {noting ? "Close" : "Log call / note / meeting"}
         </button>
       </footer>

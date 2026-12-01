@@ -95,7 +95,7 @@ export default function QuotesPage() {
               {rows.map((r) => (
                 <tr key={r.id} onClick={(e) => open(e, r.id)} className="cursor-pointer border-b border-border last:border-b-0 hover:bg-canvas/60">
                   <td className="px-4 py-2">
-                    <Link href={`/team/quotes/${r.id}`} className="font-medium underline">
+                    <Link href={`/team/quotes/${r.id}`} className="link-plain font-medium underline">
                       {r.number}
                     </Link>
                     <span className="block text-xs text-ink-muted">

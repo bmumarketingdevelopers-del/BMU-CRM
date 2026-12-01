@@ -84,8 +84,8 @@ export function AgentRunView({ id, back }: { id: string; back: { href: string; l
         subtitle={`${agentTriggerLabels[r.trigger]} · ${fmtWhen(r.createdAt)}${r.actingFor ? ` · acting for ${r.actingFor}` : ""}${r.startedBy ? ` · started by ${r.startedBy}` : ""}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={back.href} className="text-sm text-ink-muted hover:text-ink">
-              ← {back.label}
+            <Link href={back.href} className="link-back text-sm text-ink-muted hover:text-ink">
+              <span className="classic-only">← </span>{back.label}
             </Link>
             {r.canUndo && (
               <Button
@@ -115,8 +115,8 @@ export function AgentRunView({ id, back }: { id: string; back: { href: string; l
         </span>
         <span className="text-ink-muted">AI cost {formatINR(r.costPaise)}</span>
         {r.subject?.link && (
-          <Link href={r.subject.link} className="ml-auto hover:underline">
-            Open {r.subject.type.toLowerCase()} →
+          <Link href={r.subject.link} className="link-arrow ml-auto hover:underline">
+            Open {r.subject.type.toLowerCase()}<span className="classic-only"> →</span>
           </Link>
         )}
       </div>
@@ -172,8 +172,8 @@ export function AgentRunView({ id, back }: { id: string; back: { href: string; l
                         </p>
                       )}
                       {s.kind === "proposal" && s.proposalId && (
-                        <Link href="/team/agent-inbox" className="mt-1 inline-block text-xs text-ink-muted hover:text-ink">
-                          Open the Agent Inbox →
+                        <Link href="/team/agent-inbox" className="link-arrow mt-1 inline-block text-xs text-ink-muted hover:text-ink">
+                          Open the Agent Inbox<span className="classic-only"> →</span>
                         </Link>
                       )}
                     </div>

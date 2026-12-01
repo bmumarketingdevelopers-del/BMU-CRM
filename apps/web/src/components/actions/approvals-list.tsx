@@ -122,7 +122,7 @@ export function ApprovalsList({ box, title, subtitle, emptyText, status: initial
                       <button type="button" className="bg-charcoal px-3 py-1 text-xs font-medium text-ivory" onClick={() => setDeciding({ a, decision: "approve" })}>
                         Approve
                       </button>
-                      <button type="button" className="border border-border px-3 py-1 text-xs" onClick={() => setDeciding({ a, decision: "reject" })}>
+                      <button type="button" className="ui-soft-button border border-border px-3 py-1 text-xs" onClick={() => setDeciding({ a, decision: "reject" })}>
                         Reject
                       </button>
                     </>
@@ -200,7 +200,7 @@ function DecideDialog({ approval, decision, onClose, onDone }: { approval: CoreA
           <button type="button" className="bg-charcoal px-4 py-2 text-sm font-medium text-ivory disabled:opacity-40" disabled={busy} onClick={submit}>
             {busy ? "Saving…" : decision === "approve" ? "Approve" : "Reject"}
           </button>
-          <button type="button" className="border border-border px-3 py-2 text-sm" onClick={onClose}>
+          <button type="button" className="ui-soft-button border border-border px-3 py-2 text-sm" onClick={onClose}>
             Cancel
           </button>
         </>

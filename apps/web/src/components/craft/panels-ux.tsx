@@ -29,7 +29,7 @@ export function UxPanels({ p, readOnly }: { p: CraftUxPanels; readOnly: boolean 
                         {c.client} · {c.versions} versions
                       </span>
                     </span>
-                    <Link href={c.href} className="shrink-0 border border-border px-2.5 py-1 text-xs hover:border-ink">
+                    <Link href={c.href} className="ui-soft-button shrink-0 border border-border px-2.5 py-1 text-xs hover:border-ink">
                       Compare v{c.versions - 1} ↔ v{c.versions}
                     </Link>
                   </li>

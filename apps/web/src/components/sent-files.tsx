@@ -111,7 +111,7 @@ export function SendFileControls({ upload, addLink, onAdded, limit = 10, label =
             }}
             aria-label="Link"
           />
-          <button type="button" className="border border-border px-2 py-1 text-sm hover:border-ink disabled:opacity-50" disabled={busy} onClick={link}>
+          <button type="button" className="ui-soft-button border border-border px-2 py-1 text-sm hover:border-ink disabled:opacity-50" disabled={busy} onClick={link}>
             Add
           </button>
         </div>

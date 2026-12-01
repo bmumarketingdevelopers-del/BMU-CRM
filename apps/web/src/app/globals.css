@@ -654,7 +654,8 @@ body {
 
 /* 5. Fields: rounded, glassy, with a soft edge; dropdowns get a tidy chevron (the list itself is the browser's). */
 .design-scope :is(main, [role="dialog"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea).border {
-  border-radius: 12px;
+  /* A field can ask for other corners with --design-field-radius (date fields are pills, section 21). */
+  border-radius: var(--design-field-radius, 12px);
   border-color: var(--design-field-border);
   background-color: var(--ui-field);
 }
@@ -733,6 +734,25 @@ a.stat-tile:hover {
 }
 .design-scope .stat-row > .stat-tile:first-child .stat-tile-label {
   color: rgba(255, 255, 255, 0.85);
+}
+/* A fall ("▼ 33%") in the green tile: red text on a small glossy pill (Hari), so it reads on the green: a white pearl
+   pill with a soft red-tinted bottom, the same in light and dark. */
+/* In this tile the note after it ("approved by the client") moves under the pill when both don't fit on one line. */
+.design-scope .stat-row > .stat-tile:first-child .stat-tile-foot {
+  flex-wrap: wrap;
+  row-gap: 0.4rem;
+}
+.design-scope .stat-row > .stat-tile:first-child .stat-tile-delta-bad {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #c62f36;
+  background: linear-gradient(180deg, #ffffff 0%, #ffecea 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 14px -8px rgba(110, 10, 16, 0.6), inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(198, 47, 54, 0.14);
 }
 :root[data-theme="dark"] .design-scope .stat-row > .stat-tile:first-child {
   background: linear-gradient(150deg, #5c9a1c 0%, #2c5a0d 100%);
@@ -1273,5 +1293,3681 @@ a.stat-tile:hover {
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.97);
+  }
+}
+
+/* 17. Top bar (Search, + New, bell, moon): sticks to the top right while the page scrolls; once scrolled it sits in a
+       glass capsule, so it stays readable over the page passing underneath. */
+.design-scope .top-bar {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  width: fit-content;
+  margin-left: auto;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.design-scope .top-bar[data-stuck] {
+  background: var(--ui-glass-sheen);
+  border-color: var(--ui-glass-edge);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+
+/* 18. Page header links ("All tasks", "Calendar", "Leave & attendance" on My workspace): glass pill buttons with a green
+       icon; the arrow nudges on hover. The classic look keeps plain text links (no icon). */
+.page-action-icon {
+  display: none;
+}
+.design-scope .page-actions {
+  gap: 0.5rem;
+}
+.design-scope .page-action-link {
+  display: inline-flex;
+  height: 2.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--ui-glass-sheen);
+  border: 1px solid var(--ui-glass-edge);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  transition: background 0.15s ease;
+}
+.design-scope .page-action-link:hover {
+  background: var(--ui-accent-soft);
+}
+.design-scope .page-action-icon {
+  display: inline-block;
+  color: #4f8a17;
+}
+:root[data-theme="dark"] .design-scope .page-action-icon {
+  color: #a8e05f;
+}
+.design-scope .page-action-arrow {
+  color: var(--ink-muted);
+  transition: transform 0.15s ease;
+}
+.design-scope .page-action-link:hover .page-action-arrow {
+  transform: translateX(2px);
+}
+
+/* 19. My workspace strip. Icons on its buttons only show in the new design. The check-in time is a small digital
+       display (navy, glowing green digits); Check in is the navy button, Check out a soft coral one; the end-of-day
+       report has a green "Write it now" button (no underline) and a glass "Close" one. Header link arrows are gone. */
+.strip-button-icon {
+  display: none;
+}
+.design-scope .page-action-arrow {
+  display: none;
+}
+.design-scope .strip-button-icon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+.design-scope .strip-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.25rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 10px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: #c9f08f;
+  background: linear-gradient(180deg, #1b2d42, #0b1420);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px -6px rgba(15, 27, 41, 0.7);
+  text-shadow: 0 0 6px rgba(168, 224, 95, 0.75);
+}
+.design-scope .strip-time::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #8cc63f;
+  box-shadow: 0 0 6px 1px rgba(140, 198, 63, 0.9);
+  animation: live-status-ping-dot 2s ease-in-out infinite;
+}
+@keyframes live-status-ping-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+.design-scope :is(.strip-check-in, .strip-check-out, .strip-eod) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.design-scope .strip-check-out {
+  color: #b4432c;
+  background: linear-gradient(180deg, rgba(255, 236, 233, 0.95), rgba(255, 214, 208, 0.85));
+  border: 1px solid rgba(228, 107, 111, 0.45);
+  box-shadow: 0 6px 14px -8px rgba(228, 107, 111, 0.7), inset 0 1px 0 #ffffff;
+}
+:root[data-theme="dark"] .design-scope .strip-check-out {
+  color: #f6a3a6;
+  background: linear-gradient(180deg, rgba(240, 126, 130, 0.22), rgba(240, 126, 130, 0.12));
+  border-color: rgba(240, 126, 130, 0.4);
+  box-shadow: 0 0 14px -6px rgba(240, 126, 130, 0.55);
+}
+.design-scope .strip-eod {
+  align-self: flex-start;
+  margin-top: 0.4rem;
+  text-decoration: none;
+  color: #ffffff;
+  background: linear-gradient(180deg, #8cc63f, #5c9a1c);
+  border: 1px solid rgba(92, 154, 28, 0.6);
+  box-shadow: 0 8px 16px -8px rgba(92, 154, 28, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.design-scope .strip-eod.strip-eod-close {
+  color: var(--ui-pill-active-ink);
+  background: var(--ui-primary-fill);
+  border-color: var(--ui-primary-border);
+  box-shadow: var(--ui-primary-shadow);
+}
+
+/* 19b. Attendance tile: "Attendance" on top, then "In since [time]" on the left and the button on the right, on one line
+        (the tile gets a little more width on laptops and desktops; on a phone the button still drops below). */
+@media (min-width: 1280px) {
+  .design-scope .strip-grid {
+    grid-template-columns: 2.2fr 1fr 1fr 1fr 1.25fr;
+  }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .design-scope .strip-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .design-scope .strip-attendance {
+    grid-column: 1 / -1;
+  }
+}
+.design-scope .strip-attendance {
+  align-items: flex-end;
+  column-gap: 0.75rem;
+}
+.design-scope .strip-time {
+  margin-left: 0.15rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.78rem;
+}
+.design-scope :is(.strip-check-in, .strip-check-out) {
+  padding: 0.38rem 0.8rem;
+}
+
+/* 20. End-of-day report form: a glossy card with a header, four colour-coded lanes (solid inner cards) with an icon and
+       a live count each: Completed green, Pending sky blue, Blocked coral, Waiting amber; a green submit button. */
+.eod-design-only {
+  display: none;
+}
+.design-scope .eod-design-only {
+  display: inline-flex;
+}
+/* The whole form: the glossy frosted glass of the page's panels (sheen, bright edge, inner glow, blur). Written this
+   specifically so it outranks the shared card rules of section 2. */
+.design-scope :is(main, [role="dialog"]) .eod-card.border[data-eod] {
+  padding: 1.25rem;
+  border-radius: 24px;
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.design-scope .eod-head {
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.design-scope .eod-head-icon {
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  color: #ffffff;
+  background: linear-gradient(160deg, #a6d85a, #5c9a1c);
+  box-shadow: 0 8px 16px -8px rgba(92, 154, 28, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.design-scope .eod-head-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.design-scope .eod-head-sub {
+  margin-top: 0.1rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+.design-scope .eod-lanes {
+  gap: 0.75rem;
+}
+/* Tablets and small laptops: 2 x 2 lanes (four in a row are too narrow there); phones keep one per row. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .design-scope .eod-lanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Each lane: a glossy glass card (like the form card around it) with a coloured top edge. */
+.design-scope .eod-lane {
+  --lane: 140, 198, 63;
+  --lane-ink: #4f8a17;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem;
+  border-radius: 18px;
+  background: var(--ui-glass-sheen);
+  border: 1px solid var(--ui-glass-edge);
+  box-shadow: inset 0 3px 0 rgba(var(--lane), 0.85), var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  /* Its writing area: borderless and tinted by the lane (the shared field rule reads these two tokens). */
+  --design-field-border: transparent;
+  --ui-field: rgba(var(--lane), 0.07);
+}
+.design-scope .eod-lane:focus-within {
+  --design-field-border: rgba(var(--lane), 0.7);
+}
+.design-scope .eod-lane-pending {
+  --lane: 124, 196, 255;
+  --lane-ink: #2f86cc;
+}
+.design-scope .eod-lane-blocked {
+  --lane: 240, 126, 130;
+  --lane-ink: #c4474c;
+}
+.design-scope .eod-lane-waiting {
+  --lane: 240, 181, 74;
+  --lane-ink: #a86f0c;
+}
+:root[data-theme="dark"] .design-scope .eod-lane {
+  --lane-ink: #a8e05f;
+}
+:root[data-theme="dark"] .design-scope .eod-lane-pending {
+  --lane-ink: #8fd0ff;
+}
+:root[data-theme="dark"] .design-scope .eod-lane-blocked {
+  --lane-ink: #f6a3a6;
+}
+:root[data-theme="dark"] .design-scope .eod-lane-waiting {
+  --lane-ink: #f7cf7a;
+}
+.design-scope .eod-lane-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.design-scope .eod-lane-icon {
+  height: 1.75rem;
+  width: 1.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--lane-ink);
+  background: rgba(var(--lane), 0.18);
+}
+.design-scope .eod-lane-label {
+  font-weight: 600;
+  color: var(--ink);
+}
+.design-scope .eod-lane-count {
+  margin-left: auto;
+  min-width: 1.5rem;
+  justify-content: center;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--lane-ink);
+  background: rgba(var(--lane), 0.16);
+}
+/* The writing area: soft and borderless, tinted by its lane (tokens above); a coloured ring while typing. */
+.design-scope textarea.eod-lane-input.border {
+  min-height: 6.5rem;
+  margin-top: 0.6rem;
+  border-radius: 12px;
+  /* No resize grip in the corner (Hari); a long list scrolls inside the box. */
+  resize: none;
+}
+.design-scope textarea.eod-lane-input.border:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--lane), 0.2);
+}
+/* A long list scrolls with a thin rounded line in the lane colour (no arrows); Firefox gets its own thin bar. */
+.design-scope textarea.eod-lane-input::-webkit-scrollbar {
+  width: 8px;
+}
+.design-scope textarea.eod-lane-input::-webkit-scrollbar-track {
+  margin: 8px 0;
+  background: transparent;
+}
+.design-scope textarea.eod-lane-input::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(var(--lane), 0.55) padding-box;
+}
+.design-scope textarea.eod-lane-input::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--lane), 0.85) padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .design-scope textarea.eod-lane-input {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--lane), 0.55) transparent;
+  }
+}
+/* Submit: the green button (the shared main-button rule reads these tokens). */
+.design-scope .eod-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 1rem;
+  --ui-primary-fill: linear-gradient(180deg, #8cc63f, #5c9a1c);
+  --ui-primary-border: rgba(92, 154, 28, 0.6);
+  --ui-primary-shadow: 0 8px 16px -8px rgba(92, 154, 28, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --ui-pill-active-ink: #ffffff;
+}
+
+/* 21. Date fields: every plain date field in the new design is a glossy pill like the Tasks date field, with our
+       calendar icon; a click opens the Tasks calendar (DesignDatePicker in components/tasks/design-date.tsx), not the
+       browser's. The shared field rule (section 5) reads the --design-field-* tokens set here. */
+/* The glossy glass of the page's cards (sheen, bright edge, inner glow, blur), as a pill. */
+.design-scope input[type="date"] {
+  --design-field-radius: 999px;
+  --design-field-border: var(--ui-glass-edge);
+  --ui-field: transparent;
+  padding: 0.45rem 0.85rem 0.45rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  background-color: var(--ui-field);
+  background-image: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.design-scope input[type="date"]::-webkit-calendar-picker-indicator {
+  width: 16px;
+  height: 16px;
+  margin-left: 0.6rem;
+  padding: 0;
+  cursor: pointer;
+  opacity: 1;
+  background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235e6672' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='14' height='12.5' rx='3'/%3E%3Cpath d='M3 8.5h14M7 2.75v3.5M13 2.75v3.5'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+:root[data-theme="dark"] .design-scope input[type="date"]::-webkit-calendar-picker-indicator {
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23b5bac2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='14' height='12.5' rx='3'/%3E%3Cpath d='M3 8.5h14M7 2.75v3.5M13 2.75v3.5'/%3E%3C/svg%3E");
+}
+
+/* 22. Stage boards (the "Task board" on My workspace; StageBoard in components/craft/craft-bits.tsx): each column
+       (Backlog, In progress, In review, Done) is a glossy glass card (Hari); the task cards inside stay solid. Written
+       this specifically so it outranks the shared "cards inside a panel are solid" rule of section 2. */
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage].border {
+  border-radius: 20px;
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* The task cards on a stage board feel like piano keys: on hover a card rises a little with a soft bounce and a deeper
+   shadow; pressing it sinks it back down. Only the motion is new: the card and its link work as before. */
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card {
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease;
+}
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 2px 4px rgba(18, 31, 47, 0.06), 0 18px 32px -16px rgba(18, 31, 47, 0.38);
+}
+/* The card title (its link) turns sky blue while the card is hovered (light and dark follow the same sky blue name). */
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card > a {
+  transition: color 0.15s ease;
+}
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card:hover > a {
+  color: var(--ui-tint-plan-ink);
+}
+/* ...and the small round sky blue ↗ arrow (the same one as the build links) slides in up-right after the title (also on
+   keyboard focus). Hidden in the classic look. */
+.stage-card-arrow {
+  display: none;
+}
+.design-scope .stage-card-arrow {
+  display: inline-flex;
+  height: 1rem;
+  width: 1rem;
+  margin-left: 0.35rem;
+  vertical-align: -0.15rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--ui-tint-plan-bg);
+  color: var(--ui-tint-plan-ink);
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.design-scope .stage-card-arrow svg {
+  height: 0.65rem;
+  width: 0.65rem;
+}
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card:is(:hover, :focus-within) .stage-card-arrow {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card:focus-within > a {
+  color: var(--ui-tint-plan-ink);
+}
+.design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card:active {
+  transform: translateY(-1px);
+  transition-duration: 0.08s;
+}
+:root[data-theme="dark"] .design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(140, 198, 63, 0.18), 0 22px 44px -20px rgba(0, 0, 0, 0.95);
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card,
+  .design-scope :is(main, [role="dialog"]) .dash-panel [data-stage] .stage-card:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The board only scrolls sideways when the screen is narrower than its columns (phones, small tablets; swipe or
+   Shift + wheel). No scrollbar is drawn (Hari): the board still scrolls, the grey browser bar with arrows is hidden. */
+.design-scope .stage-board-scroll {
+  scrollbar-width: none;
+}
+.design-scope .stage-board-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 23. Staging link form (developer dashboard, components/craft/panels-dev.tsx): a round glossy capsule. It shows focus
+       itself (a soft green edge and glow, like the Ask BMU box), so the link field inside gets no square green box. */
+.staging-link-composer {
+  box-shadow: var(--ui-glass-panel-shadow);
+  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+}
+.staging-link-composer:focus-within {
+  border-color: rgba(140, 198, 63, 0.7);
+  box-shadow: 0 0 0 4px rgba(140, 198, 63, 0.16), 0 0 22px -6px rgba(124, 196, 255, 0.55), var(--ui-glass-panel-shadow);
+}
+.staging-link-composer input:focus-visible {
+  outline: none;
+}
+
+/* 24. Export CSV buttons (CsvButton in components/charts.tsx): a navy button (the main-button colours: navy in light,
+       dark with a green glow in dark) with a bright green round download icon, so it reads as "download this table";
+       on hover it lights up a little and the arrow dips. Written this specifically
+       so it outranks the shared rounded-corner rule of section 2. The classic look keeps its plain button (no icon). */
+.csv-button-icon {
+  display: none;
+}
+.design-scope :is(main, [role="dialog"]) button.csv-button.border[type="button"] {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.95rem 0 0.3rem;
+  border-radius: 999px;
+  border-color: var(--ui-primary-border);
+  background: var(--ui-primary-fill);
+  box-shadow: var(--ui-primary-shadow);
+  color: var(--ui-pill-active-ink);
+  font-weight: 600;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.design-scope :is(main, [role="dialog"]) button.csv-button.border[type="button"]:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+.design-scope :is(main, [role="dialog"]) button.csv-button.border[type="button"]:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.design-scope .csv-button-icon {
+  display: inline-flex;
+  height: 1.65rem;
+  width: 1.65rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+}
+.design-scope .csv-button-icon svg {
+  height: 0.95rem;
+  width: 0.95rem;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.design-scope .csv-button:hover:not(:disabled) .csv-button-icon svg {
+  transform: translateY(1.5px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope .csv-button-icon svg {
+    transition: none;
+  }
+}
+
+/* 25. Line charts: the "still to come" part (planned weeks on the workload chart, forecast months). In the new design it
+       is a soft sky blue striped band with rounded corners behind the lines, with a small tag ("Planned"), instead of
+       the classic solid off-white block (which looked like an empty box on the glass page, and glared in dark). */
+.chart-future-shade {
+  display: none;
+}
+.design-scope .chart-future-shade-classic {
+  display: none;
+}
+.design-scope .chart-future-shade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+  border: 1px dashed rgba(47, 134, 204, 0.3);
+  border-radius: 14px;
+  background: repeating-linear-gradient(135deg, rgba(124, 196, 255, 0.16) 0 6px, rgba(124, 196, 255, 0.04) 6px 12px);
+  pointer-events: none;
+}
+:root[data-theme="dark"] .design-scope .chart-future-shade {
+  border-color: rgba(143, 208, 255, 0.28);
+  background: repeating-linear-gradient(135deg, rgba(124, 196, 255, 0.12) 0 6px, rgba(124, 196, 255, 0.03) 6px 12px);
+}
+.design-scope .chart-future-shade-label {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ui-tint-plan-ink);
+  background: var(--ui-tint-plan-bg);
+}
+
+/* 26. Weekly pill bars (PillWeekChart in components/charts.tsx), Hari's pick of three samples: one rounded pill per
+       week on a faint pill track. Up = BMU green (the latest week glows), down = sky blue from a middle line, planned
+       weeks in a striped band with a "Planned" tag on its edge, a navy tip on hover. New design only: the classic look
+       keeps its line chart (.workload-line-chart). */
+.pill-week-chart-wrap {
+  display: none;
+}
+.design-scope .workload-line-chart {
+  display: none;
+}
+.design-scope .pill-week-chart-wrap {
+  display: block;
+  --pill-week-width: 14px;
+  --pill-week-gap: 10px;
+  --pill-week-track-up: rgba(140, 198, 63, 0.14);
+  --pill-week-track-down: rgba(124, 196, 255, 0.2);
+  --pill-week-up: linear-gradient(180deg, #c3e88f 0%, #8cc63f 55%, #6fae2a 100%);
+  --pill-week-up-current: linear-gradient(180deg, #dcf5b5 0%, #9bd84a 45%, #5c9a1c 100%);
+  --pill-week-down: linear-gradient(180deg, #2f86cc 0%, #8fd0ff 100%);
+  --pill-week-stripes: repeating-linear-gradient(135deg, rgba(124, 196, 255, 0.15) 0 6px, rgba(124, 196, 255, 0.04) 6px 12px);
+  --pill-week-midline: linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(18, 31, 47, 0.12) calc(50% - 0.5px), rgba(18, 31, 47, 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  --pill-week-tag-bg: #e4f1fd;
+}
+:root[data-theme="dark"] .design-scope .pill-week-chart-wrap {
+  --pill-week-track-up: rgba(140, 198, 63, 0.1);
+  --pill-week-track-down: rgba(124, 196, 255, 0.11);
+  --pill-week-stripes: repeating-linear-gradient(135deg, rgba(124, 196, 255, 0.11) 0 6px, rgba(124, 196, 255, 0.03) 6px 12px);
+  --pill-week-midline: linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.12) calc(50% - 0.5px), rgba(255, 255, 255, 0.12) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  --pill-week-tag-bg: #13283c;
+}
+@media (max-width: 640px) {
+  .design-scope .pill-week-chart-wrap {
+    --pill-week-width: 8px;
+    --pill-week-gap: 4px;
+  }
+}
+.design-scope .pill-week-chart {
+  display: flex;
+  gap: var(--pill-week-gap);
+  padding-top: 0.75rem;
+}
+.design-scope .pill-week-group {
+  position: relative;
+  display: flex;
+  flex-basis: 0;
+  min-width: 0;
+  gap: var(--pill-week-gap);
+}
+.design-scope .pill-week-chart-diverging .pill-week-group {
+  background-image: var(--pill-week-midline);
+}
+.design-scope .pill-week-planned {
+  padding: 0 4px;
+  border-radius: 16px;
+  outline: 1px dashed rgba(47, 134, 204, 0.32);
+  outline-offset: -1px;
+  background-image: var(--pill-week-stripes);
+}
+.design-scope .pill-week-chart-diverging .pill-week-planned {
+  background-image: var(--pill-week-midline), var(--pill-week-stripes);
+}
+.design-scope .pill-week-planned-tag {
+  position: absolute;
+  top: -0.65rem;
+  right: 10px;
+  z-index: 1;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ui-tint-plan-ink);
+  background: var(--pill-week-tag-bg);
+  box-shadow: 0 0 0 1px rgba(47, 134, 204, 0.22);
+}
+.design-scope .pill-week {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.design-scope .pill-week-half {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  justify-content: center;
+}
+.design-scope .pill-week-half-up {
+  align-items: flex-end;
+}
+.design-scope .pill-week-half-down {
+  align-items: flex-start;
+}
+.design-scope .pill-week-track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--pill-week-width);
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--pill-week-track-up);
+  transition: background 0.15s ease;
+}
+.design-scope .pill-week-half-down .pill-week-track {
+  background: var(--pill-week-track-down);
+}
+.design-scope .pill-week-bar {
+  position: relative;
+  width: var(--pill-week-width);
+  border-radius: 999px;
+  transition: filter 0.15s ease, box-shadow 0.2s ease;
+}
+.design-scope .pill-week-bar-up {
+  background: var(--pill-week-up);
+  box-shadow: 0 6px 14px -8px rgba(92, 154, 28, 0.7);
+}
+.design-scope .pill-week-bar-down {
+  background: var(--pill-week-down);
+  box-shadow: 0 6px 14px -8px rgba(47, 134, 204, 0.6);
+}
+/* A zero is a tiny dot (smaller than the smallest real pill, so 0 and 1 never look alike). */
+.design-scope .pill-week-bar.pill-week-bar-zero {
+  width: 6px;
+  height: 6px;
+  margin-block: 4px;
+  box-shadow: none;
+  opacity: 0.75;
+}
+.design-scope .pill-week-current .pill-week-bar-up {
+  background: var(--pill-week-up-current);
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.18), 0 10px 22px -8px rgba(92, 154, 28, 0.85);
+}
+.design-scope .pill-week:hover .pill-week-bar {
+  filter: brightness(1.08) saturate(1.15);
+}
+.design-scope .pill-week:hover .pill-week-bar-up {
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.22), 0 10px 22px -8px rgba(92, 154, 28, 0.85);
+}
+.design-scope .pill-week:hover .pill-week-bar-down {
+  box-shadow: 0 0 0 3px rgba(124, 196, 255, 0.25), 0 10px 22px -8px rgba(47, 134, 204, 0.7);
+}
+.design-scope .pill-week:hover .pill-week-half-up .pill-week-track {
+  background: rgba(140, 198, 63, 0.22);
+}
+.design-scope .pill-week:hover .pill-week-half-down .pill-week-track {
+  background: rgba(124, 196, 255, 0.3);
+}
+.design-scope .pill-week-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  display: grid;
+  gap: 1px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #ffffff;
+  background: var(--ui-primary-fill);
+  box-shadow: var(--ui-primary-shadow);
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.design-scope .pill-week-tip-week {
+  font-weight: 600;
+}
+.design-scope .pill-week-tip-start {
+  left: 0;
+  transform: translate(0, 4px);
+}
+.design-scope .pill-week-tip-end {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+.design-scope .pill-week:hover .pill-week-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.design-scope .pill-week:hover :is(.pill-week-tip-start, .pill-week-tip-end) {
+  transform: translate(0, 0);
+}
+.design-scope .pill-week-labels {
+  display: flex;
+  gap: var(--pill-week-gap);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.design-scope .pill-week-planned-labels {
+  padding: 0 4px;
+}
+.design-scope .pill-week-label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: visible;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.design-scope .pill-week-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.75rem;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.design-scope .pill-week-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.design-scope .pill-week-swatch {
+  display: inline-block;
+  height: 10px;
+  width: 10px;
+  border-radius: 999px;
+}
+.design-scope .pill-week-swatch-up {
+  background: var(--pill-week-up);
+}
+.design-scope .pill-week-swatch-down {
+  background: var(--pill-week-down);
+}
+.design-scope .pill-week-swatch-planned {
+  width: 16px;
+  outline: 1px dashed rgba(47, 134, 204, 0.4);
+  outline-offset: -1px;
+  background: var(--pill-week-stripes);
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope :is(.pill-week-bar, .pill-week-track, .pill-week-tip) {
+    transition: none;
+  }
+}
+
+/* 27. Weekly smooth curves (CurveWeekChart in components/charts.tsx), Hari's sample after the pill bars: smooth lines
+       with a colour fade and a soft glow, a faint area and thin light stems, a light grid with values on the left, a
+       striped "Planned" band, a glowing dot and a navy tip on hover. New design only (the classic look keeps its line
+       chart, .workload-line-chart). */
+.curve-week-chart-wrap {
+  display: none;
+}
+.design-scope .curve-week-chart-wrap {
+  display: block;
+  --curve-week-grid: rgba(18, 31, 47, 0.07);
+  --curve-week-base: rgba(18, 31, 47, 0.14);
+  --curve-week-dot: #ffffff;
+  --curve-week-stripe-a: rgba(124, 196, 255, 0.05);
+  --curve-week-stripe-b: rgba(124, 196, 255, 0.16);
+  --curve-week-tag-bg: #e4f1fd;
+}
+:root[data-theme="dark"] .design-scope .curve-week-chart-wrap {
+  --curve-week-grid: rgba(255, 255, 255, 0.06);
+  --curve-week-base: rgba(255, 255, 255, 0.14);
+  --curve-week-dot: #0b0f14;
+  --curve-week-stripe-a: rgba(124, 196, 255, 0.03);
+  --curve-week-stripe-b: rgba(124, 196, 255, 0.11);
+  --curve-week-tag-bg: #13283c;
+}
+.design-scope .curve-week-chart {
+  position: relative;
+}
+.design-scope .curve-week-grid {
+  stroke: var(--curve-week-grid);
+  stroke-width: 1;
+}
+.design-scope .curve-week-grid-v {
+  stroke-dasharray: 2 4;
+}
+.design-scope .curve-week-baseline {
+  stroke: var(--curve-week-base);
+  stroke-width: 1;
+}
+.design-scope .curve-week-axis {
+  fill: var(--ink-muted);
+  font-size: 11px;
+}
+
+.design-scope .curve-week-planned {
+  stroke: rgba(47, 134, 204, 0.32);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+}
+.design-scope .curve-week-stripe-light {
+  fill: var(--curve-week-stripe-a);
+}
+.design-scope .curve-week-stripe-dark {
+  fill: var(--curve-week-stripe-b);
+}
+.design-scope .curve-week-guide {
+  stroke: rgba(47, 134, 204, 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.design-scope .curve-week-dot {
+  fill: var(--curve-week-dot);
+  stroke-width: 2.5;
+}
+.design-scope .curve-week-tag {
+  position: absolute;
+  top: 8px;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ui-tint-plan-ink);
+  background: var(--curve-week-tag-bg);
+  box-shadow: 0 0 0 1px rgba(47, 134, 204, 0.22);
+  pointer-events: none;
+}
+.design-scope .curve-week-tip {
+  position: absolute;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  min-width: 10rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #ffffff;
+  background: var(--ui-primary-fill);
+  box-shadow: var(--ui-primary-shadow);
+  pointer-events: none;
+}
+.design-scope .curve-week-tip-week {
+  font-weight: 600;
+}
+.design-scope .curve-week-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.design-scope .curve-week-tip-swatch {
+  display: inline-block;
+  height: 3px;
+  width: 12px;
+  border-radius: 999px;
+}
+.design-scope .curve-week-labels {
+  position: relative;
+  height: 1.5rem;
+  margin-top: 0.25rem;
+}
+.design-scope .curve-week-label {
+  position: absolute;
+  top: 0.35rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.design-scope .curve-week-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.5rem;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.design-scope .curve-week-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.design-scope .curve-week-swatch {
+  display: inline-block;
+  height: 4px;
+  width: 16px;
+  border-radius: 999px;
+}
+.design-scope .curve-week-swatch-planned {
+  height: 10px;
+  outline: 1px dashed rgba(47, 134, 204, 0.4);
+  outline-offset: -1px;
+  background: repeating-linear-gradient(135deg, rgba(124, 196, 255, 0.16) 0 4px, rgba(124, 196, 255, 0.05) 4px 8px);
+}
+/* The curve chart's thin lines: sky blue, fading to the bottom; a small dot on the hovered one; the legend and tip mark. */
+
+.design-scope .curve-week-stem-dot {
+  fill: #5aa8ee;
+  stroke: var(--curve-week-dot);
+  stroke-width: 1.5;
+}
+.design-scope .curve-week-swatch-line {
+  display: inline-block;
+  height: 12px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5aa8ee, rgba(124, 196, 255, 0.2));
+}
+.design-scope .curve-week-tip-swatch-line {
+  height: 10px;
+  width: 3px;
+  background: linear-gradient(180deg, #8fd0ff, rgba(143, 208, 255, 0.3));
+}
+
+/* 28. Weekly 3D layered ridges (RidgeWeekChart in components/charts.tsx), Hari's pick for the Tasks tab: ridges in
+       perspective on a floor, a slanted week axis, round values on the right, a soft reflection under the front ridge,
+       a striped "Planned" floor and a "Planned" tag; hover = guide + dots + the navy tip. New design only (the classic
+       look keeps its line chart). Colours by name, so light and dark both work. */
+.ridge-week-chart-wrap {
+  display: none;
+}
+.design-scope .ridge-week-chart-wrap {
+  position: relative;
+  display: block;
+  --ridge-sky-top: #a9d6ff;
+  --ridge-sky-bottom: #3f8fd0;
+  --ridge-green-top: #c3e88f;
+  --ridge-green-bottom: #5c9a1c;
+  --ridge-ink: rgba(18, 31, 47, 0.55);
+  --ridge-faint: rgba(18, 31, 47, 0.07);
+  --ridge-crest: rgba(255, 255, 255, 0.7);
+  --ridge-floor-a: rgba(124, 196, 255, 0.09);
+  --ridge-floor-b: rgba(140, 198, 63, 0.08);
+  --ridge-stripe-a: rgba(124, 196, 255, 0.05);
+  --ridge-stripe-b: rgba(124, 196, 255, 0.18);
+  --ridge-tag-bg: #e4f1fd;
+  --ridge-dot: #ffffff;
+}
+:root[data-theme="dark"] .design-scope .ridge-week-chart-wrap {
+  --ridge-sky-top: #64afec;
+  --ridge-sky-bottom: #2c5d8c;
+  --ridge-ink: rgba(255, 255, 255, 0.62);
+  --ridge-faint: rgba(255, 255, 255, 0.07);
+  --ridge-crest: rgba(255, 255, 255, 0.35);
+  --ridge-floor-a: rgba(124, 196, 255, 0.05);
+  --ridge-floor-b: rgba(140, 198, 63, 0.05);
+  --ridge-stripe-a: rgba(124, 196, 255, 0.03);
+  --ridge-stripe-b: rgba(124, 196, 255, 0.12);
+  --ridge-tag-bg: #13283c;
+  --ridge-dot: #0b0f14;
+}
+.design-scope .ridge-week-chart {
+  position: relative;
+}
+.design-scope .ridge-week-legend {
+  position: absolute;
+  top: 6px;
+  left: 24px;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ridge-ink);
+  pointer-events: none;
+}
+.design-scope .ridge-week-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.design-scope .ridge-week-swatch {
+  display: inline-block;
+  height: 12px;
+  width: 12px;
+  border-radius: 3px;
+}
+.design-scope .ridge-week-swatch-sky {
+  background: linear-gradient(180deg, var(--ridge-sky-top), var(--ridge-sky-bottom));
+}
+.design-scope .ridge-week-swatch-green {
+  background: linear-gradient(180deg, var(--ridge-green-top), var(--ridge-green-bottom));
+}
+.design-scope .ridge-week-swatch-planned {
+  width: 16px;
+  outline: 1px dashed rgba(47, 134, 204, 0.4);
+  outline-offset: -1px;
+  background: repeating-linear-gradient(135deg, rgba(124, 196, 255, 0.2) 0 4px, rgba(124, 196, 255, 0.05) 4px 8px);
+}
+.design-scope .ridge-week-tip .ridge-week-swatch {
+  height: 9px;
+  width: 9px;
+  border-radius: 2px;
+}
+.design-scope .ridge-week-faint {
+  stroke: var(--ridge-faint);
+  stroke-width: 1;
+}
+.design-scope .ridge-week-axis-line {
+  stroke-width: 1.5;
+}
+.design-scope .ridge-week-tick,
+.design-scope .ridge-week-axis {
+  stroke: var(--ridge-ink);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+.design-scope .ridge-week-text {
+  fill: var(--ridge-ink);
+  font-size: 10.5px;
+}
+.design-scope .ridge-week-unit {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.design-scope .ridge-week-crest {
+  stroke: var(--ridge-crest);
+  stroke-width: 1.2;
+}
+.design-scope .ridge-week-planned {
+  stroke: rgba(47, 134, 204, 0.35);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+}
+.design-scope .ridge-week-stripe-light {
+  fill: var(--ridge-stripe-a);
+}
+.design-scope .ridge-week-stripe-dark {
+  fill: var(--ridge-stripe-b);
+}
+.design-scope .ridge-week-guide {
+  stroke: rgba(47, 134, 204, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.design-scope .ridge-week-dot {
+  fill: var(--ridge-dot);
+  stroke-width: 2.5;
+}
+.design-scope .ridge-week-dot-sky {
+  stroke: #2f86cc;
+}
+.design-scope .ridge-week-dot-green {
+  stroke: #5c9a1c;
+}
+.design-scope .ridge-week-tag {
+  position: absolute;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ui-tint-plan-ink);
+  background: var(--ridge-tag-bg);
+  box-shadow: 0 0 0 1px rgba(47, 134, 204, 0.25);
+  pointer-events: none;
+}
+.design-scope .ridge-week-tip {
+  top: 44px;
+}
+/* 3D ridges: the slanted value guide lines across the front plane (faint, dashed). */
+.design-scope .ridge-week-level {
+  stroke: var(--ridge-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+/* 29. "By day" month calendars (MonthDayCalendar in components/charts.tsx), Hari's calendar sample: frosted month cards,
+       Sun → Sat, rounded day tiles (date top-left), BMU green tints for days with finished tasks (count + tick at the
+       bottom), a sky blue ring for today, ‹ › between months, a Fewer → More key. New design only: the classic look keeps
+       its grid (.workload-heatmap-classic). */
+.day-calendar-wrap {
+  display: none;
+}
+.design-scope .workload-heatmap-classic {
+  display: none;
+}
+.design-scope .day-calendar-wrap {
+  position: relative;
+  display: block;
+  --day-tile: rgba(18, 31, 47, 0.055);
+  --day-tile-edge: rgba(255, 255, 255, 0.55);
+  --day-tile-ink: rgba(18, 31, 47, 0.55);
+  --day-level-1: linear-gradient(160deg, rgba(140, 198, 63, 0.2), rgba(140, 198, 63, 0.3));
+  --day-level-2: linear-gradient(160deg, rgba(140, 198, 63, 0.34), rgba(140, 198, 63, 0.48));
+  --day-level-3: linear-gradient(160deg, rgba(140, 198, 63, 0.55), rgba(111, 174, 42, 0.7));
+  --day-level-4: linear-gradient(160deg, #b6e07a, #5c9a1c);
+  --day-count-ink: #2f5d0f;
+}
+:root[data-theme="dark"] .design-scope .day-calendar-wrap {
+  --day-tile: rgba(255, 255, 255, 0.05);
+  --day-tile-edge: rgba(255, 255, 255, 0.06);
+  --day-tile-ink: rgba(255, 255, 255, 0.55);
+  --day-level-1: linear-gradient(160deg, rgba(140, 198, 63, 0.14), rgba(140, 198, 63, 0.22));
+  --day-level-2: linear-gradient(160deg, rgba(140, 198, 63, 0.26), rgba(140, 198, 63, 0.36));
+  --day-level-3: linear-gradient(160deg, rgba(140, 198, 63, 0.42), rgba(111, 174, 42, 0.55));
+  --day-level-4: linear-gradient(160deg, #9bd84a, #4f8a17);
+  --day-count-ink: #d8f5b0;
+}
+/* The month arrows get their own row above the cards (phones; desktop shows both months, no arrows needed). */
+.design-scope .day-calendar-wrap:has(> .day-calendar-nav) {
+  padding-top: 2.6rem;
+}
+.design-scope .day-calendar-nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.35rem;
+}
+.design-scope .day-calendar-arrow {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--ui-glass-edge);
+  background: var(--ui-field);
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--ink);
+  box-shadow: 0 2px 8px -4px rgba(18, 31, 47, 0.28);
+  transition: background 0.15s ease;
+}
+.design-scope .day-calendar-arrow:hover:not(:disabled) {
+  background: var(--ui-accent-soft);
+}
+.design-scope .day-calendar-arrow:disabled {
+  opacity: 0.35;
+}
+.design-scope .day-calendar-months {
+  display: grid;
+  grid-template-columns: repeat(var(--day-calendar-months, 1), minmax(0, 420px));
+  gap: 1.25rem;
+}
+.design-scope .day-calendar-card {
+  border-radius: 28px;
+  border: 1px solid var(--ui-glass-edge);
+  padding: 1.1rem 1.1rem 1.2rem;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.design-scope .day-calendar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.15rem;
+}
+.design-scope .day-calendar-title {
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.design-scope .day-calendar-total {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.design-scope .day-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0.85rem 0 0.4rem;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.design-scope .day-calendar-weekdays span {
+  padding-left: 2px;
+}
+.design-scope .day-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+.design-scope .day-tile {
+  position: relative;
+  display: flex;
+  aspect-ratio: 0.82;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 12px;
+  padding: 5px 6px;
+  background: var(--day-tile);
+  box-shadow: inset 0 1px 0 var(--day-tile-edge);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.design-scope .day-tile-blank {
+  background: transparent;
+  box-shadow: none;
+}
+.design-scope .day-tile:not(.day-tile-blank):not(.day-tile-legend):hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 var(--day-tile-edge), 0 8px 16px -10px rgba(18, 31, 47, 0.4);
+}
+.design-scope .day-tile-number {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--day-tile-ink);
+}
+.design-scope .day-tile-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--day-count-ink);
+}
+.design-scope .day-tile-count svg {
+  height: 9px;
+  width: 9px;
+}
+.design-scope .day-tile-level-1 {
+  background: var(--day-level-1);
+}
+.design-scope .day-tile-level-2 {
+  background: var(--day-level-2);
+}
+.design-scope .day-tile-level-3 {
+  background: var(--day-level-3);
+}
+.design-scope .day-tile-level-4 {
+  background: var(--day-level-4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 18px -10px rgba(92, 154, 28, 0.85);
+}
+.design-scope .day-tile-level-4 :is(.day-tile-number, .day-tile-count) {
+  color: #ffffff;
+}
+.design-scope .day-tile-today {
+  box-shadow: 0 0 0 2px rgba(47, 134, 204, 0.65), inset 0 1px 0 var(--day-tile-edge);
+}
+.design-scope .day-tile-future,
+.design-scope .day-tile-outside {
+  opacity: 0.5;
+}
+.design-scope .day-calendar-legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 0.9rem;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.design-scope .day-tile-legend {
+  display: inline-block;
+  height: 14px;
+  width: 12px;
+  aspect-ratio: auto;
+  padding: 0;
+  border-radius: 4px;
+}
+@media (max-width: 640px) {
+  .design-scope .day-calendar-grid,
+  .design-scope .day-calendar-weekdays {
+    gap: 4px;
+  }
+  .design-scope .day-tile {
+    border-radius: 9px;
+    padding: 3px 4px;
+  }
+  .design-scope .day-tile-number {
+    font-size: 10.5px;
+  }
+  .design-scope .day-tile-count {
+    font-size: 9.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope .day-tile {
+    transition: none;
+  }
+}
+
+/* 30. Links and small actions on every Work / Plan / You page (Hari's sweep, 2026-11-30). The new design never
+       underlines: links keep their colour and turn sky blue on hover; explicit links (class "underline") carry the small
+       round ↗ bubble; underlined text buttons become soft pills. Hook classes for the few places that need a different
+       treatment (added in the page files; the classic look ignores them):
+         link-plain      no bubble, no pill: plain text that turns sky blue on hover
+         link-arrow      adds the ↗ bubble after a link or button, or after a label inside a link (where → ↗ › was)
+         link-next       adds a → bubble after a "Later" / "Next" button
+         link-back       adds a ← bubble before a "Back" / "Earlier" link or button (where a text ← was)
+         ui-soft-button  a plain bordered text button becomes a soft pill
+         classic-only    shown in the classic look only (e.g. a text arrow the bubble replaces)
+       The colour rules use :where() so they only beat the old utility classes: a part with its own designed colours
+       (the green "Write it now" button, navy main buttons) keeps them on hover. */
+.design-scope .classic-only {
+  display: none !important;
+}
+.design-scope :is(a, button, label, span):is(.underline, .hover\:underline),
+.design-scope :is(a, button, label, span).hover\:underline:hover {
+  text-decoration-line: none;
+}
+.design-scope :where(a, button, label):where(.underline, .hover\:underline, .link-arrow, .link-next, .link-back, .link-plain) {
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.design-scope :where(a, button, label):where(.underline, .hover\:underline, .link-arrow, .link-next, .link-back, .link-plain):where(:hover:not(:disabled)),
+.design-scope :where(a, button):where(:hover) :where(.link-arrow) {
+  color: var(--ui-tint-plan-ink);
+}
+/* The bubbles: ↗ after a link (grey; sky blue on hover, the arrow hops), → after "Later", ← before "Back". */
+.design-scope a.underline:not(.link-plain)::after,
+.design-scope .link-arrow::after,
+.design-scope .link-next::after,
+.design-scope .link-back::before {
+  content: "";
+  display: inline-block;
+  height: 14px;
+  width: 14px;
+  flex-shrink: 0;
+  vertical-align: -2px;
+  background: center / 14px 14px no-repeat;
+  transition: transform 0.15s ease;
+}
+.design-scope a.underline:not(.link-plain)::after,
+.design-scope .link-arrow::after {
+  margin-left: 5px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23121F2F' fill-opacity='0.07'/%3E%3Cpath d='M5.5 10.5l5-5M6.75 5.5h3.75v3.75' fill='none' stroke='%235E6672' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.design-scope a.underline:not(.link-plain):hover::after,
+.design-scope :is(a, button).link-arrow:hover:not(:disabled)::after,
+.design-scope :is(a, button):hover .link-arrow::after {
+  transform: translate(1px, -1px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%237CC4FF' fill-opacity='0.3'/%3E%3Cpath d='M5.5 10.5l5-5M6.75 5.5h3.75v3.75' fill='none' stroke='%232F86CC' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.design-scope .link-next::after {
+  margin-left: 6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23121F2F' fill-opacity='0.07'/%3E%3Cpath d='M5.25 8h5.5M8.25 5.25 11 8l-2.75 2.75' fill='none' stroke='%235E6672' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.design-scope :is(a, button).link-next:hover:not(:disabled)::after {
+  transform: translateX(1px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%237CC4FF' fill-opacity='0.3'/%3E%3Cpath d='M5.25 8h5.5M8.25 5.25 11 8l-2.75 2.75' fill='none' stroke='%232F86CC' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.design-scope .link-back::before {
+  margin-right: 6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23121F2F' fill-opacity='0.07'/%3E%3Cpath d='M10.75 8h-5.5M7.75 5.25 5 8l2.75 2.75' fill='none' stroke='%235E6672' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.design-scope :is(a, button).link-back:hover:not(:disabled)::before {
+  transform: translateX(-1px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%237CC4FF' fill-opacity='0.3'/%3E%3Cpath d='M10.75 8h-5.5M7.75 5.25 5 8l2.75 2.75' fill='none' stroke='%232F86CC' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .design-scope a.underline:not(.link-plain)::after,
+:root[data-theme="dark"] .design-scope .link-arrow::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23FFFFFF' fill-opacity='0.09'/%3E%3Cpath d='M5.5 10.5l5-5M6.75 5.5h3.75v3.75' fill='none' stroke='%23B5BAC2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .design-scope a.underline:not(.link-plain):hover::after,
+:root[data-theme="dark"] .design-scope :is(a, button).link-arrow:hover:not(:disabled)::after,
+:root[data-theme="dark"] .design-scope :is(a, button):hover .link-arrow::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%237CC4FF' fill-opacity='0.2'/%3E%3Cpath d='M5.5 10.5l5-5M6.75 5.5h3.75v3.75' fill='none' stroke='%238FD0FF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .design-scope .link-next::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23FFFFFF' fill-opacity='0.09'/%3E%3Cpath d='M5.25 8h5.5M8.25 5.25 11 8l-2.75 2.75' fill='none' stroke='%23B5BAC2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .design-scope :is(a, button).link-next:hover:not(:disabled)::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%237CC4FF' fill-opacity='0.2'/%3E%3Cpath d='M5.25 8h5.5M8.25 5.25 11 8l-2.75 2.75' fill='none' stroke='%238FD0FF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .design-scope .link-back::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23FFFFFF' fill-opacity='0.09'/%3E%3Cpath d='M10.75 8h-5.5M7.75 5.25 5 8l2.75 2.75' fill='none' stroke='%23B5BAC2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] .design-scope :is(a, button).link-back:hover:not(:disabled)::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%237CC4FF' fill-opacity='0.2'/%3E%3Cpath d='M10.75 8h-5.5M7.75 5.25 5 8l2.75 2.75' fill='none' stroke='%238FD0FF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+/* Links inside your own chat messages (light text on navy; dark text on a light bubble in dark mode): the bubble takes
+   the text colour, and the text keeps its colour on hover. */
+:root .design-scope a.underline.text-ivory:not(.link-plain)::after,
+:root .design-scope a.underline.text-ivory:not(.link-plain):hover::after {
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill-opacity='0.2'/%3E%3Cpath d='M5.5 10.5l5-5M6.75 5.5h3.75v3.75' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill-opacity='0.2'/%3E%3Cpath d='M5.5 10.5l5-5M6.75 5.5h3.75v3.75' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+.design-scope a.text-ivory:is(.underline, .hover\:underline):hover {
+  color: var(--color-ivory);
+  opacity: 0.85;
+}
+/* Underlined text buttons and labels (and ui-soft-button): a soft pill, like "+ New staging link". */
+.design-scope :is(button, label).underline:not(.link-plain),
+.design-scope .ui-soft-button {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.15rem 0.75rem;
+  background: var(--ui-field);
+  box-shadow: 0 2px 8px -4px rgba(18, 31, 47, 0.28);
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration-line: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+/* Inside pages and pop-ups the soft-corner rule for bordered boxes (section 2) is stronger: keep the pill's round ends,
+   edge and fill there too. */
+.design-scope :is(main, [role="dialog"]) .ui-soft-button.border:not([type="checkbox"]):not([type="radio"]),
+.design-scope :is(main, [role="dialog"]) :is(button, label).underline.border:not(.link-plain) {
+  border-radius: 999px;
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-field);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 2px 8px -4px rgba(18, 31, 47, 0.28);
+}
+.design-scope :is(button, label).underline:not(.link-plain):hover:not(:disabled),
+.design-scope .ui-soft-button:hover:not(:disabled),
+.design-scope :is(main, [role="dialog"]) .ui-soft-button.border:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled),
+.design-scope :is(main, [role="dialog"]) :is(button, label).underline.border:not(.link-plain):hover:not(:disabled) {
+  background: var(--ui-tint-plan-bg);
+  color: var(--ui-tint-plan-ink);
+}
+.design-scope :is(button, label).underline:not(.link-plain):active:not(:disabled),
+.design-scope .ui-soft-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.design-scope :is(button, label).underline:not(.link-plain):disabled,
+.design-scope .ui-soft-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+/* Small text, small pill: tight rows (like the lead board's column headers) keep their height. */
+.design-scope :is(.ui-soft-button, :is(button, label).underline:not(.link-plain)):is(.text-xs, .text-\[11px\], .text-\[12px\]) {
+  min-height: 1.25rem;
+  padding: 0 0.6rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope a.underline::after,
+  .design-scope .link-arrow::after,
+  .design-scope .link-next::after,
+  .design-scope .link-back::before {
+    transition: none;
+  }
+}
+
+/* 31. Public site: header, footer and home page (v55, Hari, 30 Nov 2026). The Team app's new design (dashboard):
+       navy, green and sky blue, glossy glass with a bright top edge, glossy pill buttons, Outfit; light and dark (the
+       moon button in the header). Layout after Hari's sample: glass pill menu, hero with a 3D glass scene, one stats
+       bar, services grid, navy products band. Classes: site-* (header, footer), home-* and hs-* (home page). */
+:root {
+  --site-ink: #121f2f;
+  --site-ink-soft: #3d4a5c;
+  --site-muted: #5e6672;
+  --site-green: #8cc63f;
+  --site-green-deep: #4f8a17;
+  --site-green-text: #4f8a17;
+  --site-sky: #2f86cc;
+  --site-glass: linear-gradient(160deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.5));
+  --site-glass-edge: rgba(255, 255, 255, 0.92);
+  --site-glass-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 0 24px rgba(255, 255, 255, 0.35), 0 22px 46px -26px rgba(18, 31, 47, 0.3);
+  --site-glass-shadow-hover: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 0 24px rgba(255, 255, 255, 0.4), 0 30px 56px -26px rgba(18, 31, 47, 0.42);
+  --site-panel: rgba(250, 252, 251, 0.95);
+  --site-line: rgba(18, 31, 47, 0.09);
+  --site-soft-fill: rgba(18, 31, 47, 0.06);
+  --site-heading: linear-gradient(180deg, #121f2f 50%, #2b4560);
+  --site-navy-button: linear-gradient(180deg, #2f4a66 0%, #121f2f 58%, #0b1520 100%);
+  --site-navy-button-border: rgba(18, 31, 47, 0.85);
+  --site-navy-button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 26px -14px rgba(18, 31, 47, 0.8);
+  --site-green-button: linear-gradient(180deg, #b6e470 0%, #8cc63f 52%, #6fae2a 100%);
+  --site-header-bg: rgba(240, 244, 243, 0.62);
+  --site-header-line: rgba(18, 31, 47, 0.06);
+  --site-band: linear-gradient(112deg, #0d1825 0%, #142638 50%, #173528 100%);
+  --site-round-fill: linear-gradient(180deg, #ffffff, #eef2f5);
+}
+:root[data-theme="dark"] {
+  --site-ink: #eef1f5;
+  --site-ink-soft: #c9ced6;
+  --site-muted: #9aa3ae;
+  --site-green-text: #a8e05f;
+  --site-glass: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02));
+  --site-glass-edge: rgba(255, 255, 255, 0.1);
+  --site-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 70px -30px rgba(0, 0, 0, 0.95);
+  --site-glass-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(140, 198, 63, 0.28), 0 0 30px -10px rgba(140, 198, 63, 0.35), 0 30px 70px -30px rgba(0, 0, 0, 0.95);
+  --site-panel: rgba(14, 16, 18, 0.96);
+  --site-line: rgba(255, 255, 255, 0.09);
+  --site-soft-fill: rgba(255, 255, 255, 0.08);
+  --site-heading: linear-gradient(180deg, #ffffff 45%, rgba(255, 255, 255, 0.72));
+  --site-navy-button: linear-gradient(180deg, #1c1f23 0%, #08090a 100%);
+  --site-navy-button-border: rgba(140, 198, 63, 0.45);
+  --site-navy-button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 22px -6px rgba(140, 198, 63, 0.5), 0 12px 24px -12px rgba(0, 0, 0, 0.9);
+  --site-header-bg: rgba(0, 0, 0, 0.5);
+  --site-header-line: rgba(255, 255, 255, 0.07);
+  --site-band: linear-gradient(112deg, #070b09 0%, #0c1712 50%, #102a1a 100%);
+  --site-round-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+}
+
+/* The home page paints the whole window (behind the header and footer too): soft green and sky patches on off-white
+   with light streaks; in dark, black with green glows like the dashboard. */
+html:has(.home-page) {
+  height: auto;
+}
+body:has(.home-page) {
+  background:
+    radial-gradient(60rem 34rem at 88% 4%, rgba(124, 196, 255, 0.22), transparent 65%),
+    radial-gradient(40rem 30rem at 0% 0%, rgba(140, 198, 63, 0.12), transparent 60%),
+    radial-gradient(50rem 34rem at 6% 48%, rgba(124, 196, 255, 0.14), transparent 60%),
+    radial-gradient(50rem 34rem at 96% 72%, rgba(140, 198, 63, 0.13), transparent 60%),
+    radial-gradient(44rem 30rem at 20% 96%, rgba(124, 196, 255, 0.14), transparent 60%),
+    linear-gradient(180deg, #edf1f3 0%, #f2f4f3 45%, #f3f5f4 100%);
+  background-repeat: no-repeat;
+}
+:root[data-theme="dark"] body:has(.home-page) {
+  background:
+    radial-gradient(56rem 30rem at 86% 3%, rgba(140, 198, 63, 0.17), transparent 65%),
+    radial-gradient(44rem 28rem at 58% 20%, rgba(47, 134, 204, 0.12), transparent 65%),
+    radial-gradient(40rem 26rem at 0% 0%, rgba(140, 198, 63, 0.07), transparent 60%),
+    radial-gradient(50rem 30rem at 96% 70%, rgba(140, 198, 63, 0.08), transparent 60%),
+    radial-gradient(60rem 30rem at 40% 102%, rgba(140, 198, 63, 0.12), transparent 65%),
+    #000000;
+  background-repeat: no-repeat;
+}
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid transparent;
+  color: var(--site-ink);
+  transition: background 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+/* Once the page scrolls: a glossy, softly coloured glass bar (mint to icy blue; black glass with a green edge in dark). */
+.site-header-scrolled {
+  border-bottom-color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%), linear-gradient(90deg, rgba(228, 243, 232, 0.86), rgba(223, 238, 247, 0.86));
+  box-shadow: inset 0 1px 0 #ffffff, 0 10px 30px -18px rgba(18, 31, 47, 0.4);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+:root[data-theme="dark"] .site-header-scrolled {
+  border-bottom-color: rgba(140, 198, 63, 0.28);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 70%), rgba(4, 6, 8, 0.78);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9);
+}
+/* No full-width bar: the logo, the menu pill and the buttons each float on their own glass. */
+.site-nav-pill {
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 999px;
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+/* On plain white pages (sign in, services) a faint navy ring keeps the glass pill and round buttons visible. */
+:root:not([data-theme="dark"]) :is(.site-nav-pill, .site-icon-button) {
+  box-shadow: var(--site-glass-shadow), 0 0 0 1px rgba(18, 31, 47, 0.07);
+}
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.55rem 1.05rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--site-ink);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.site-nav-link:hover {
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow);
+  color: #ffffff;
+}
+.site-nav-link-external {
+  opacity: 0.5;
+}
+.site-icon-button {
+  height: 2.6rem;
+  width: 2.6rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 999px;
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--site-ink);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.site-icon-button:hover {
+  transform: translateY(-1px);
+  color: var(--site-green-text);
+}
+.site-book-button {
+  height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--site-navy-button-border);
+  border-radius: 999px;
+  padding: 0 1.25rem;
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.site-book-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.15);
+}
+.site-sign-in-compact {
+  padding: 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--site-ink);
+  white-space: nowrap;
+}
+.site-mobile-menu {
+  margin: 0 1.25rem 0.85rem;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 24px;
+  padding: 0.6rem;
+  background: var(--site-panel);
+  box-shadow: var(--site-glass-shadow);
+}
+.site-mobile-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 14px;
+  padding: 0.85rem 0.9rem;
+  font-weight: 500;
+  color: var(--site-ink);
+}
+.site-mobile-link:hover {
+  background: rgba(140, 198, 63, 0.14);
+}
+/* Search */
+.site-search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 1rem 1rem;
+  background: rgba(18, 31, 47, 0.3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+:root[data-theme="dark"] .site-search-overlay {
+  background: rgba(0, 0, 0, 0.65);
+}
+.site-search-panel {
+  width: 100%;
+  max-width: 36rem;
+  overflow: hidden;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 24px;
+  background: var(--site-panel);
+  box-shadow: 0 40px 80px -30px rgba(18, 31, 47, 0.55);
+  color: var(--site-ink);
+}
+.site-search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--site-line);
+  padding: 1rem 1.15rem;
+}
+.site-search-field-icon {
+  color: var(--site-green-text);
+}
+.site-search-input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--site-ink);
+}
+.site-search-input:focus-visible {
+  outline: none;
+}
+.site-search-key {
+  border: 1px solid var(--site-line);
+  border-radius: 8px;
+  padding: 0.1rem 0.45rem;
+  font-family: inherit;
+  font-size: 0.72rem;
+  color: var(--site-muted);
+}
+.site-search-results {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+.site-search-result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 14px;
+  padding: 0.7rem 0.8rem;
+  font-size: 0.92rem;
+}
+.site-search-result:hover,
+.site-search-result:focus-visible {
+  background: rgba(140, 198, 63, 0.14);
+  outline: none;
+}
+.site-search-result-hint {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  background: var(--site-soft-fill);
+  font-size: 0.72rem;
+  color: var(--site-muted);
+}
+.site-search-result-arrow {
+  flex-shrink: 0;
+  opacity: 0.45;
+}
+.site-search-empty {
+  padding: 1.25rem 1.15rem;
+  font-size: 0.92rem;
+  color: var(--site-muted);
+}
+/* Footer */
+.site-footer {
+  position: relative;
+  color: var(--site-muted);
+}
+.site-footer-card {
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 24px;
+  padding: 1.1rem 1.4rem;
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.site-footer-link {
+  transition: color 0.15s ease;
+}
+.site-footer-link:hover {
+  color: var(--site-green-text);
+}
+
+/* Home page */
+.home-page {
+  position: relative;
+  overflow-x: clip;
+  color: var(--site-ink);
+}
+.home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--site-ink-soft);
+}
+.home-eyebrow::before {
+  content: "";
+  height: 2px;
+  width: 1.4rem;
+  border-radius: 2px;
+  background: var(--site-green);
+}
+.home-eyebrow-on-navy {
+  color: rgba(255, 255, 255, 0.78);
+}
+.home-eyebrow-on-green {
+  color: rgba(255, 255, 255, 0.92);
+}
+.home-eyebrow-on-green::before {
+  background: #ffffff;
+}
+.home-section-title {
+  margin-top: 0.9rem;
+  max-width: 26rem;
+  font-size: clamp(1.75rem, 2.3vw, 2.15rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  background: var(--site-heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Icons: navy (white in dark) lines with a green fill, like the sample. */
+.home-duo-icon {
+  color: var(--site-ink);
+}
+.home-duo-icon svg [opacity] {
+  fill: var(--site-green);
+  opacity: 0.8;
+}
+
+/* Buttons */
+.home-button {
+  display: inline-flex;
+  height: 3.1rem;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  padding: 0 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+.home-button:hover {
+  transform: translateY(-2px);
+}
+.home-button-navy {
+  border: 1px solid var(--site-navy-button-border);
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow);
+  color: #ffffff;
+}
+.home-button-navy:hover {
+  filter: brightness(1.15);
+}
+.home-button-glass {
+  padding-right: 0.5rem;
+  border: 1px solid var(--site-glass-edge);
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--site-ink);
+}
+.home-button-glass:hover {
+  box-shadow: var(--site-glass-shadow-hover);
+}
+.home-play-bubble {
+  display: inline-flex;
+  height: 2.1rem;
+  width: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6b7480, #3d4652);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  padding-left: 2px;
+}
+.home-button-green {
+  border: 1px solid rgba(92, 154, 28, 0.6);
+  background: var(--site-green-button);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 14px 28px -14px rgba(92, 154, 28, 0.9);
+  color: #0f1a10;
+}
+.home-button-green:hover {
+  filter: brightness(1.05);
+}
+
+/* 1. Hero */
+.home-hero {
+  position: relative;
+}
+.home-hero-streaks {
+  position: absolute;
+  top: -5rem;
+  left: 0;
+  height: 46rem;
+  width: 100%;
+  pointer-events: none;
+}
+.home-streak {
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+.home-streak-faint {
+  stroke: rgba(255, 255, 255, 0.6);
+}
+.home-streak-wide {
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 80;
+  filter: blur(22px);
+}
+:root[data-theme="dark"] .home-streak {
+  stroke: rgba(140, 198, 63, 0.22);
+}
+:root[data-theme="dark"] .home-streak-faint {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+:root[data-theme="dark"] .home-streak-wide {
+  stroke: rgba(140, 198, 63, 0.05);
+}
+.home-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--site-green-text);
+}
+.home-hero-eyebrow-dot {
+  height: 5px;
+  width: 5px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.home-hero-title {
+  margin-top: 1rem;
+  font-size: clamp(2.4rem, 3.85vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  background: var(--site-heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (min-width: 1024px) {
+  .home-hero-title > span {
+    white-space: nowrap;
+  }
+}
+.home-hero-title-dot {
+  color: var(--site-green);
+  -webkit-text-fill-color: var(--site-green);
+}
+.home-hero-lead {
+  margin-top: 1.25rem;
+  max-width: 33rem;
+  font-size: 1.12rem;
+  line-height: 1.6;
+  color: var(--site-muted);
+}
+/* The hero layout: the copy on the left; the chrome and glass artwork (Three.js, components/home/chrome-glass-hero.tsx)
+   behind it on the right, and below the copy on phones. */
+.home-hero-copy {
+  padding-top: 2.5rem;
+}
+@media (min-width: 1024px) {
+  .home-hero-copy {
+    max-width: 52rem;
+    padding: 5rem 0 7rem;
+  }
+}
+.home-hero-scene {
+  position: relative;
+  height: 18rem;
+  margin: 0.5rem -1.25rem 1.25rem;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .home-hero-scene {
+    height: 24rem;
+    margin-right: -2rem;
+    margin-left: -2rem;
+  }
+}
+@media (min-width: 1024px) {
+  .home-hero-scene {
+    position: absolute;
+    z-index: 0;
+    top: -5rem;
+    right: -8rem;
+    bottom: 2.5rem;
+    width: 72%;
+    height: auto;
+    margin: 0;
+  }
+}
+/* The soft glow behind the artwork: shows at once, and stays if 3D cannot run here (pale blue-grey, icy blue and a
+   little lime; in dark, sky and green on black). */
+.home-hero-scene::before {
+  content: "";
+  position: absolute;
+  inset: 8% 6% 6% 16%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 55% 45%, rgba(124, 196, 255, 0.38), transparent),
+    radial-gradient(closest-side at 70% 75%, rgba(140, 198, 63, 0.2), transparent),
+    radial-gradient(closest-side at 40% 60%, rgba(205, 220, 230, 0.6), transparent);
+  filter: blur(24px);
+}
+:root[data-theme="dark"] .home-hero-scene::before {
+  background:
+    radial-gradient(closest-side at 55% 45%, rgba(47, 134, 204, 0.22), transparent),
+    radial-gradient(closest-side at 70% 75%, rgba(140, 198, 63, 0.2), transparent);
+}
+/* The 3D picture fades in once drawn; the ribbons fade in from the left (behind the headline) and out at the bottom
+   (under the stats bar). */
+.home-hero-canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 94%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 94%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 93%, transparent 100%);
+  mask-composite: intersect;
+}
+@media (max-width: 1023px) {
+  .home-hero-canvas {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to top, transparent 0%, #000 14%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to top, transparent 0%, #000 14%);
+  }
+}
+.home-hero-scene-ready .home-hero-canvas {
+  opacity: 1;
+}
+/* Once the 3D has drawn, the soft glow underneath fades away (it would tint the faded edges). */
+.home-hero-scene::before {
+  transition: opacity 0.9s ease;
+}
+.home-hero-scene-ready::before {
+  opacity: 0;
+}
+
+/* "Glass 3D panels" (pricing card and closing band) */
+.home-glass-stack {
+  position: absolute;
+  pointer-events: none;
+}
+.hs2-gp-line {
+  fill: none;
+  stroke-linecap: round;
+}
+.hs2-gp-1 { stop-color: #ffffff; stop-opacity: 0.7; }
+.hs2-gp-3 { stop-color: #ffffff; stop-opacity: 0.2; }
+.hs2-gp-green { stop-color: #b9e08c; stop-opacity: 0.45; }
+.hs2-gp-mint { stop-color: #cfeedd; stop-opacity: 0.4; }
+.hs2-gp-sky { stop-color: #b9dcf5; stop-opacity: 0.4; }
+.hs2-gp-edge { stroke: rgba(255, 255, 255, 0.95); }
+.hs2-gp-line { stroke: rgba(255, 255, 255, 0.7); }
+:root[data-theme="dark"] .hs2-gp-1 { stop-color: #ffffff; stop-opacity: 0.14; }
+:root[data-theme="dark"] .hs2-gp-3 { stop-color: #ffffff; stop-opacity: 0.03; }
+:root[data-theme="dark"] .hs2-gp-green { stop-color: #8cc63f; stop-opacity: 0.22; }
+:root[data-theme="dark"] .hs2-gp-mint { stop-color: #8cc63f; stop-opacity: 0.12; }
+:root[data-theme="dark"] .hs2-gp-sky { stop-color: #2f86cc; stop-opacity: 0.2; }
+:root[data-theme="dark"] .hs2-gp-edge { stroke: rgba(255, 255, 255, 0.3); }
+:root[data-theme="dark"] .hs2-gp-line { stroke: rgba(255, 255, 255, 0.18); }
+/* On the green pricing card the panels are clear white glass. */
+.home-pricing-panels .hs2-gp-tint {
+  stop-color: #ffffff;
+  stop-opacity: 0.2;
+}
+.home-pricing-panels {
+  right: -0.75rem;
+  bottom: -1.25rem;
+  width: 15rem;
+  opacity: 0.9;
+}
+.home-cta-panels {
+  right: 13rem;
+  bottom: -2.25rem;
+  width: 12.5rem;
+}
+@media (max-width: 1023px) {
+  .home-cta-panels {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .home-pricing-panels {
+    width: 10rem;
+    opacity: 0.6;
+  }
+}
+/* The arrows on navy buttons are green, like the design guide's buttons. */
+.home-button-navy svg,
+.site-book-button svg {
+  color: var(--site-green);
+}
+
+/* 2. Stats bar (overlaps the bottom of the scene) */
+.home-stats-bar {
+  position: relative;
+  margin-top: -1.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 26px;
+  padding: 0.35rem;
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+.home-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+}
+.home-stat:nth-child(even) {
+  border-left: 1px solid var(--site-line);
+}
+.home-stat:nth-child(n + 3) {
+  border-top: 1px solid var(--site-line);
+}
+@media (min-width: 1024px) {
+  .home-stats-bar {
+    margin-top: -2.5rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0.5rem;
+  }
+  .home-stat {
+    padding: 1.1rem 1.75rem;
+  }
+  .home-stat:nth-child(n + 3) {
+    border-top: 0;
+  }
+  .home-stat + .home-stat {
+    border-left: 1px solid var(--site-line);
+  }
+}
+.home-stat-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.home-stat-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--site-ink-soft);
+}
+.home-stat-value {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.1rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--site-ink);
+}
+.home-stat-star {
+  color: var(--site-green);
+}
+
+/* 3. Services */
+.home-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding-bottom: 0.4rem;
+  background: linear-gradient(90deg, var(--site-green), rgba(140, 198, 63, 0)) left bottom / 75% 2px no-repeat;
+  font-weight: 600;
+  color: var(--site-ink);
+  transition: gap 0.15s ease, color 0.15s ease;
+}
+.home-text-link:hover {
+  gap: 0.8rem;
+  color: var(--site-green-text);
+}
+.home-service-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 22px;
+  padding: 0.95rem 0.85rem 0.95rem 1rem;
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.home-service-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--site-glass-shadow-hover);
+}
+.home-service-icon {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+.home-service-title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--site-ink);
+}
+.home-service-list {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--site-muted);
+}
+.home-service-price {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--site-green-text);
+}
+.home-round-arrow {
+  display: inline-flex;
+  height: 2.1rem;
+  width: 2.1rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--site-line);
+  border-radius: 999px;
+  background: var(--site-round-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 14px -8px rgba(18, 31, 47, 0.45);
+  color: var(--site-ink);
+  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+.group:hover .home-round-arrow {
+  transform: translateX(2px);
+  background: var(--site-navy-button);
+  color: #ffffff;
+}
+
+/* 4. Products band */
+.home-products-band {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 30px;
+  padding: 2.25rem 1.75rem;
+  background:
+    radial-gradient(32rem 18rem at 102% 105%, rgba(140, 198, 63, 0.6), transparent 70%),
+    radial-gradient(24rem 14rem at 88% -10%, rgba(124, 196, 255, 0.18), transparent 70%),
+    var(--site-band);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 40px 80px -40px rgba(18, 31, 47, 0.75);
+  color: #ffffff;
+}
+:root[data-theme="dark"] .home-products-band {
+  border-color: rgba(140, 198, 63, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 60px -20px rgba(140, 198, 63, 0.3);
+}
+@media (min-width: 1024px) {
+  .home-products-band {
+    padding: 2.5rem 2.25rem;
+  }
+}
+.home-band-streaks {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.home-band-streak {
+  stroke: rgba(140, 198, 63, 0.55);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.home-band-streak-faint {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+.home-products-title {
+  max-width: 38rem;
+  margin-top: 0.9rem;
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.home-products-grid {
+  display: grid;
+  margin-top: 1.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 1.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 1.25rem;
+}
+@media (min-width: 640px) {
+  .home-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .home-products-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+  }
+  .home-product {
+    padding: 0.1rem 1.4rem;
+  }
+  .home-product:first-child {
+    padding-left: 0;
+  }
+  .home-product + .home-product {
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+  }
+}
+.home-product-icon {
+  display: inline-flex;
+  color: var(--site-green);
+}
+.home-product-icon svg [opacity] {
+  opacity: 0.35;
+}
+.home-product-name {
+  margin-top: 0.85rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+.home-product-text {
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* 5. Industries */
+.home-industry-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 20px;
+  padding: 0.85rem 0.95rem;
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.home-industry-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--site-glass-shadow-hover);
+}
+.home-industry-icon {
+  display: inline-flex;
+  height: 2.6rem;
+  width: 2.6rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 14px;
+  background: var(--site-round-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 14px -8px rgba(18, 31, 47, 0.35);
+}
+.home-industry-name {
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--site-ink);
+}
+
+/* 6. Pricing: a glossy green card with two glass panes in the corner */
+.home-pricing-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(140, 198, 63, 0.75);
+  border-radius: 30px;
+  padding: 2.25rem 2rem;
+  background:
+    radial-gradient(24rem 14rem at 0% 0%, rgba(255, 255, 255, 0.3), transparent 70%),
+    linear-gradient(155deg, #82c03a 0%, #5c9a1c 55%, #3e7313 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 30px 60px -30px rgba(79, 138, 23, 0.85);
+  color: #ffffff;
+}
+.home-pricing-title {
+  margin-top: 0.9rem;
+  font-size: clamp(1.75rem, 2.6vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.home-pricing-text {
+  margin-top: 0.9rem;
+  max-width: 26rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+}
+/* 7. FAQ */
+.home-faq {
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 18px;
+  padding: 1rem 1.15rem;
+  background: var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.home-faq[open] {
+  box-shadow: var(--site-glass-shadow-hover);
+}
+.home-faq-question {
+  display: flex;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--site-ink);
+}
+.home-faq-question::-webkit-details-marker {
+  display: none;
+}
+.home-faq-toggle {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--site-soft-fill);
+  color: var(--site-ink);
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.home-faq[open] .home-faq-toggle {
+  transform: rotate(45deg);
+  background: var(--site-navy-button);
+  color: #ffffff;
+}
+.home-faq-answer {
+  margin-top: 0.7rem;
+  max-width: 40rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--site-muted);
+}
+
+/* 8. Closing band */
+.home-cta-band {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 30px;
+  padding: 2.5rem 2.25rem;
+  background:
+    radial-gradient(26rem 14rem at 0% 100%, rgba(140, 198, 63, 0.3), transparent 70%),
+    radial-gradient(26rem 14rem at 100% 0%, rgba(124, 196, 255, 0.32), transparent 70%),
+    var(--site-glass);
+  box-shadow: var(--site-glass-shadow);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.home-cta-band .home-band-streak {
+  stroke: rgba(255, 255, 255, 0.95);
+}
+:root[data-theme="dark"] .home-cta-band .home-band-streak {
+  stroke: rgba(140, 198, 63, 0.35);
+}
+.home-cta-title {
+  position: relative;
+  max-width: 34rem;
+  font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  background: var(--site-heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (max-width: 639px) {
+  .home-products-band,
+  .home-pricing-card,
+  .home-cta-band {
+    border-radius: 24px;
+    padding: 1.75rem 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-canvas,
+  .site-header {
+    animation: none;
+  }
+}
+/* Hero atmosphere over the 3D picture: glass ribbons and soft green mist (faded at the edges like the picture). */
+.home-hero-ribbons,
+.home-hero-mist {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 94%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0%, #000 26%, #000 94%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 93%, transparent 100%);
+  mask-composite: intersect;
+}
+.home-hero-scene-ready .home-hero-ribbons {
+  opacity: 1;
+}
+.home-hero-scene-ready .home-hero-mist {
+  opacity: 1;
+}
+:root[data-theme="dark"] .home-hero-scene-ready .home-hero-ribbons {
+  opacity: 0.35;
+}
+:root[data-theme="dark"] .home-hero-scene-ready .home-hero-mist {
+  opacity: 0.7;
+  mix-blend-mode: screen;
+}
+
+/* Phones: no hero artwork (the copy and buttons stand alone; the 3D is not even loaded). */
+@media (max-width: 767px) {
+  .home-hero-scene {
+    display: none;
+  }
+}
+
+/* The menu pill: high gloss (a bright glass top that fades, a soft lower shade, a crisp white edge and inner glow). */
+:root:not([data-theme="dark"]) .site-nav-pill {
+  border-color: #ffffff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.7) 48%, rgba(255, 255, 255, 0.35) 50%, rgba(222, 236, 245, 0.75) 100%);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 0 18px rgba(255, 255, 255, 0.7), inset 0 -2px 4px rgba(18, 31, 47, 0.06), 0 0 0 1px rgba(18, 31, 47, 0.06), 0 14px 32px -14px rgba(18, 31, 47, 0.4);
+}
+:root[data-theme="dark"] .site-nav-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.02) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(140, 198, 63, 0.18), 0 14px 32px -14px rgba(0, 0, 0, 0.9);
+}
+
+/* The landing page uses the dashboard's own glass and background (Hari, 1 Dec 2026): the same frosted cards (sheen,
+   bright edge, inner glow, soft shadow, strong blur), the same green and sky page colour, and a glossy search card. */
+:root,
+:root[data-theme="dark"] {
+  --site-glass: var(--ui-glass-sheen);
+  --site-glass-edge: var(--ui-glass-edge);
+  --site-glass-shadow: var(--ui-glass-panel-shadow);
+}
+body:has(.home-page),
+:root[data-theme="dark"] body:has(.home-page) {
+  background: var(--ui-page-bg);
+  background-attachment: fixed;
+}
+:is(.home-stats-bar, .home-service-card, .home-industry-tile, .home-faq, .home-cta-band, .site-footer-card, .site-icon-button, .home-button-glass) {
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.home-stats-bar,
+.home-cta-band {
+  border-radius: 24px;
+}
+.site-search-panel {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(248, 251, 250, 0.72);
+  box-shadow: var(--ui-glass-panel-shadow), 0 40px 80px -30px rgba(18, 31, 47, 0.45);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+}
+:root[data-theme="dark"] .site-search-panel {
+  background: var(--ui-glass-sheen), rgba(10, 12, 14, 0.78);
+}
+.site-search-overlay {
+  background: rgba(18, 31, 47, 0.18);
+}
+
+/* Footer (1 Dec 2026): a rounded card. Light: glossy glass (the dashboard's) holding two glossy cards; dark: black with
+   a green glow and smoked-glass cards. Then a giant faded "CRM Workspace", a glowing line with Back to top, and the © line. */
+.site-footer-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 30px;
+  padding: 2.25rem 2.25rem 1.5rem;
+  background:
+    radial-gradient(40rem 20rem at 100% 0%, rgba(124, 196, 255, 0.22), transparent 70%),
+    radial-gradient(40rem 20rem at 0% 100%, rgba(140, 198, 63, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(240, 245, 248, 0.6));
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  color: var(--site-ink-soft);
+}
+:root[data-theme="dark"] .site-footer-panel {
+  border-color: rgba(140, 198, 63, 0.25);
+  background:
+    radial-gradient(40rem 20rem at 100% 0%, rgba(140, 198, 63, 0.2), transparent 70%),
+    radial-gradient(40rem 22rem at 50% 100%, rgba(140, 198, 63, 0.14), transparent 70%),
+    #030405;
+  box-shadow: none;
+}
+.site-footer-inner {
+  container-type: inline-size;
+}
+.site-footer-top {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 1024px) {
+  .site-footer-top {
+    grid-template-columns: 1.5fr 1fr;
+    align-items: stretch;
+  }
+}
+/* The glossy cards: the dashboard's own glass. */
+.site-footer-glass {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 24px;
+  padding: 1.6rem 1.75rem;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.site-footer-contact {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 34rem;
+  margin-top: 1.35rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.site-footer-contact li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+.site-footer-contact-icon {
+  display: inline-flex;
+  height: 2.1rem;
+  width: 2.1rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--site-glass-edge);
+  border-radius: 999px;
+  background: rgba(140, 198, 63, 0.14);
+  color: var(--site-green-text);
+}
+.site-footer-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.site-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.site-footer-panel .site-footer-link {
+  color: var(--site-ink);
+  transition: color 0.15s ease;
+}
+.site-footer-panel .site-footer-link:hover {
+  color: var(--site-green-text);
+}
+.site-footer-website {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--site-navy-button-border);
+  border-radius: 999px;
+  padding: 0.65rem 1.15rem;
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: filter 0.18s ease;
+}
+.site-footer-website svg {
+  color: var(--site-green);
+}
+.site-footer-website:hover {
+  filter: brightness(1.15);
+}
+/* The giant faded wordmark (sized to the space, always one line), the glowing line and Back to top. */
+.site-footer-wordmark {
+  margin-top: 2.5rem;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 11.5cqw;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, rgba(18, 31, 47, 0.2) 0%, rgba(18, 31, 47, 0.03) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme="dark"] .site-footer-wordmark {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.site-footer-glow-line {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: -0.3rem;
+}
+.site-footer-glow-line::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4%;
+  right: 4%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(140, 198, 63, 0.9) 50%, transparent);
+  box-shadow: 0 0 18px 2px rgba(140, 198, 63, 0.4);
+}
+.site-footer-glow-line::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 25%;
+  right: 25%;
+  height: 5rem;
+  transform: translateY(-50%);
+  background: radial-gradient(closest-side, rgba(140, 198, 63, 0.2), transparent);
+  pointer-events: none;
+}
+.site-footer-top-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--site-navy-button-border);
+  border-radius: 999px;
+  padding: 0.6rem 1.15rem;
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow), 0 0 22px -6px rgba(140, 198, 63, 0.55);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.site-footer-top-button svg {
+  color: var(--site-green);
+}
+.site-footer-legal {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--site-muted);
+}
+@media (max-width: 639px) {
+  .site-footer-panel {
+    border-radius: 24px;
+    padding: 1.25rem 1rem 1.25rem;
+  }
+  .site-footer-glass {
+    padding: 1.25rem;
+  }
+}
+/* One card, three columns (after Hari's reference): contact on the left, Site map and Resources on the right. */
+@media (min-width: 1024px) {
+  .site-footer-top {
+    grid-template-columns: 1.7fr 1fr 1fr;
+    gap: 2rem;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .site-footer-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .site-footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+.site-footer-top {
+  padding: 0.5rem 0.75rem 0;
+}
+.site-footer-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.95rem;
+}
+.site-footer-heading {
+  margin-bottom: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+}
+.site-footer-column .site-footer-link svg {
+  color: var(--site-green-text);
+}
+/* The footer card is navy like the Products band, in light and dark (Hari, 1 Dec 2026). */
+.site-footer-panel,
+:root[data-theme="dark"] .site-footer-panel {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(32rem 18rem at 102% 0%, rgba(140, 198, 63, 0.35), transparent 70%),
+    radial-gradient(30rem 16rem at 50% 100%, rgba(140, 198, 63, 0.16), transparent 70%),
+    var(--site-band);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 40px 80px -40px rgba(18, 31, 47, 0.75);
+  color: rgba(255, 255, 255, 0.78);
+}
+:root[data-theme="dark"] .site-footer-panel {
+  border-color: rgba(140, 198, 63, 0.22);
+}
+.site-footer-panel .site-footer-link {
+  color: rgba(255, 255, 255, 0.85);
+}
+.site-footer-panel .site-footer-link:hover,
+.site-footer-column .site-footer-link svg {
+  color: var(--site-green);
+}
+.site-footer-heading {
+  color: rgba(255, 255, 255, 0.5);
+}
+.site-footer-contact-icon {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--site-green);
+}
+.site-footer-wordmark,
+:root[data-theme="dark"] .site-footer-wordmark {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.site-footer-legal {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* Sign in and Services (1 Dec 2026): the dashboard's glossy look, design only. */
+body:has(:is(.signin-page, .svc-page)) {
+  background: var(--ui-page-bg);
+  background-attachment: fixed;
+}
+.signin-card,
+.svc-card {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 28px;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.signin-card {
+  padding: 3rem 1.5rem;
+}
+@media (min-width: 640px) {
+  .signin-card {
+    padding: 4rem 2.5rem;
+  }
+}
+:is(.signin-page h1, .svc-title) {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  background: var(--site-heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.signin-page .ui-input {
+  min-height: 3rem;
+  border-color: var(--ui-glass-edge);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06), 0 0 0 1px rgba(18, 31, 47, 0.06);
+}
+:root[data-theme="dark"] .signin-page .ui-input {
+  background: rgba(255, 255, 255, 0.05);
+}
+.signin-page .ui-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.35), 0 0 0 1px rgba(140, 198, 63, 0.8);
+}
+.signin-page .ui-button {
+  min-height: 3rem;
+  border-radius: 999px;
+  font-weight: 600;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.signin-page .ui-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.signin-page .ui-button-primary {
+  border: 1px solid var(--site-navy-button-border);
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow);
+  color: #ffffff;
+}
+.signin-page .ui-button-secondary {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.45);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: var(--site-ink);
+}
+:root[data-theme="dark"] .signin-page .ui-button-secondary {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+:is(.signin-page, .svc-page) :is(.border-amber, .border-red) {
+  border-radius: 14px;
+}
+.signin-page button.flex.border-border {
+  border-color: var(--ui-glass-edge);
+  border-radius: 14px;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.45);
+}
+.signin-page .border-border.bg-surface-raised {
+  border-radius: 14px;
+}
+.signin-page button.underline {
+  color: var(--site-green-text);
+  text-decoration-line: none;
+  font-weight: 600;
+}
+.signin-aside {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 28px;
+  background:
+    radial-gradient(32rem 18rem at 102% 105%, rgba(140, 198, 63, 0.55), transparent 70%),
+    radial-gradient(24rem 14rem at 88% -10%, rgba(124, 196, 255, 0.18), transparent 70%),
+    var(--site-band);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 40px 80px -40px rgba(18, 31, 47, 0.75);
+}
+/* Services: each group a glossy card with a dashboard-style icon; the price table inside. */
+.svc-card {
+  padding: 1.5rem 1.25rem 0.75rem;
+}
+@media (min-width: 640px) {
+  .svc-card {
+    padding: 1.75rem 1.75rem 1rem;
+  }
+}
+.svc-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--site-ink);
+}
+.svc-card-icon {
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 14px;
+  background: var(--site-round-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 14px -8px rgba(18, 31, 47, 0.35);
+  color: var(--site-ink);
+}
+.svc-card-icon svg [opacity] {
+  fill: var(--site-green);
+  opacity: 0.8;
+}
+.svc-page table {
+  background: transparent;
+}
+.svc-page tbody tr {
+  transition: background 0.15s ease;
+}
+.svc-page tbody tr:hover {
+  background: rgba(140, 198, 63, 0.08);
+}
+.svc-page tbody tr:last-child {
+  border-bottom: 0;
+}
+/* Sign in: the right side as a glossy mint-to-sky glass panel with our illustration (1 Dec 2026). */
+.signin-aside {
+  border: 1px solid #ffffff;
+  background:
+    radial-gradient(28rem 18rem at 20% 10%, rgba(255, 255, 255, 0.85), transparent 70%),
+    radial-gradient(26rem 18rem at 100% 100%, rgba(124, 196, 255, 0.38), transparent 70%),
+    radial-gradient(24rem 16rem at 0% 100%, rgba(140, 198, 63, 0.26), transparent 70%),
+    linear-gradient(160deg, #eef8f0 0%, #e2f0f8 55%, #cfe6f4 100%);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 0 40px rgba(255, 255, 255, 0.5), 0 30px 70px -34px rgba(18, 31, 47, 0.45);
+  color: var(--site-ink);
+}
+:root[data-theme="dark"] .signin-aside {
+  border-color: rgba(140, 198, 63, 0.25);
+  background:
+    radial-gradient(28rem 18rem at 100% 100%, rgba(47, 134, 204, 0.25), transparent 70%),
+    radial-gradient(26rem 18rem at 0% 0%, rgba(140, 198, 63, 0.2), transparent 70%),
+    linear-gradient(160deg, #07110b 0%, #0a141c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 70px -34px rgba(0, 0, 0, 0.9);
+  color: #eef1f5;
+}
+.signin-aside-eyebrow,
+.signin-aside-list,
+.signin-aside-version {
+  color: var(--site-muted);
+}
+.signin-aside-title {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  background: var(--site-heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.signin-aside-title .text-green {
+  -webkit-text-fill-color: var(--site-green);
+}
+.signin-art {
+  filter: drop-shadow(0 18px 30px rgba(18, 31, 47, 0.12));
+}
+/* Sign in v3 (1 Dec 2026): the page on its own (no public header or footer), one glossy card: our character on the left
+   over a faded "CRM WORKSPACE", the form on the right. */
+body:has(.signin-page) :is(.site-header, .site-footer) {
+  display: none;
+}
+.signin-page {
+  min-height: 100vh;
+}
+.signin-shell {
+  overflow: hidden;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 32px;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow), 0 40px 90px -40px rgba(18, 31, 47, 0.45);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.signin-art-panel {
+  position: relative;
+  margin: 0.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  border: 1px solid #ffffff;
+  border-radius: 26px;
+  padding: 2rem 1.5rem 1.5rem;
+  background:
+    radial-gradient(28rem 18rem at 20% 0%, rgba(255, 255, 255, 0.85), transparent 70%),
+    radial-gradient(26rem 18rem at 100% 100%, rgba(124, 196, 255, 0.4), transparent 70%),
+    radial-gradient(24rem 16rem at 0% 100%, rgba(140, 198, 63, 0.28), transparent 70%),
+    linear-gradient(165deg, #eef8f0 0%, #e2f0f8 55%, #cfe6f4 100%);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 0 40px rgba(255, 255, 255, 0.5);
+  container-type: inline-size;
+}
+:root[data-theme="dark"] .signin-art-panel {
+  border-color: rgba(140, 198, 63, 0.25);
+  background:
+    radial-gradient(28rem 18rem at 100% 100%, rgba(47, 134, 204, 0.28), transparent 70%),
+    radial-gradient(26rem 18rem at 0% 0%, rgba(140, 198, 63, 0.22), transparent 70%),
+    linear-gradient(165deg, #0a1610 0%, #0b1720 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+/* The faded wordmark behind the character */
+.signin-art-word {
+  position: absolute;
+  top: 2.25rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 11cqw;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, rgba(18, 31, 47, 0.16) 0%, rgba(18, 31, 47, 0.02) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .signin-art-word {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.02) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+:root[data-theme="dark"] .signin-art {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35));
+}
+.signin-form-side {
+  padding: 2.5rem 1.5rem;
+}
+@media (min-width: 640px) {
+  .signin-form-side {
+    padding: 3.5rem 3rem;
+  }
+}
+/* Sign in (Hari, 1 Dec 2026): the glossy mint-to-sky panel, the faded wordmark at the top, and the team picture
+   (background removed) right under it, however tall the form side grows. */
+.signin-art-panel {
+  justify-content: flex-start;
+  padding: 6.5rem 1.5rem 2rem;
+}
+.signin-art-scene {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 22px 26px rgba(18, 31, 47, 0.14));
+}
+:root[data-theme="dark"] .signin-art-scene {
+  filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.45));
+}
+/* Book-a-call popup (Hari, 1 Dec 2026): the discovery-call form in a glossy card over a dimmed, blurred page. Used by
+   every "Book a call" button (components/home/enquiry-popup.tsx); the form styles also dress the /enquiry page. */
+.enquiry-popup {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 1.5rem 1rem;
+  background: transparent;
+  color: var(--site-ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.enquiry-popup[open] {
+  display: flex;
+}
+.enquiry-popup::backdrop {
+  background: rgba(10, 18, 28, 0.42);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.enquiry-popup-card {
+  position: relative;
+  width: min(40rem, 100%);
+  margin: auto;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 28px;
+  padding: 2.25rem 1.25rem 1.5rem;
+  background:
+    radial-gradient(26rem 16rem at 0% 0%, rgba(140, 198, 63, 0.16), transparent 70%),
+    radial-gradient(26rem 16rem at 100% 100%, rgba(124, 196, 255, 0.2), transparent 70%),
+    var(--ui-glass-sheen),
+    rgba(255, 255, 255, 0.86);
+  box-shadow: var(--ui-glass-panel-shadow), 0 40px 90px -30px rgba(18, 31, 47, 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  animation: enquiry-popup-in 0.22s ease-out;
+}
+@media (min-width: 640px) {
+  .enquiry-popup-card {
+    padding: 2.75rem 2.5rem 2.25rem;
+  }
+}
+:root[data-theme="dark"] .enquiry-popup-card {
+  background:
+    radial-gradient(26rem 16rem at 0% 0%, rgba(140, 198, 63, 0.14), transparent 70%),
+    radial-gradient(26rem 16rem at 100% 100%, rgba(47, 134, 204, 0.2), transparent 70%),
+    var(--ui-glass-sheen),
+    rgba(12, 20, 30, 0.9);
+}
+@keyframes enquiry-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enquiry-popup-card {
+    animation: none;
+  }
+}
+.enquiry-popup-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  height: 2.4rem;
+  width: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.5);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: var(--site-ink);
+  transition: transform 0.15s ease;
+}
+:root[data-theme="dark"] .enquiry-popup-close {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.05);
+}
+.enquiry-popup-close:hover {
+  transform: rotate(90deg);
+}
+.enquiry-popup-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--site-green-text);
+}
+.enquiry-popup-title {
+  margin-top: 0.5rem;
+  padding-right: 2.5rem;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  background: var(--site-heading);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.enquiry-popup-lead {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--color-ink-muted);
+}
+/* The form (popup and /enquiry page) */
+.enquiry-field {
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 14px;
+  padding: 0.7rem 1rem;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06), 0 0 0 1px rgba(18, 31, 47, 0.06);
+  color: var(--site-ink);
+  font: inherit;
+}
+:root[data-theme="dark"] .enquiry-field {
+  background: rgba(255, 255, 255, 0.05);
+}
+.enquiry-field::placeholder {
+  color: var(--color-ink-muted);
+}
+.enquiry-field:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.35), 0 0 0 1px rgba(140, 198, 63, 0.8);
+}
+textarea.enquiry-field {
+  resize: vertical;
+}
+.enquiry-interest-box {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 18px;
+  padding: 0.5rem 1rem 1rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.4);
+  box-shadow: var(--ui-glass-panel-shadow);
+}
+:root[data-theme="dark"] .enquiry-interest-box {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.03);
+}
+.enquiry-interest-title {
+  padding: 0 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--site-ink);
+}
+.enquiry-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+/* Tick boxes in the dashboard's soft style: a glass rounded square; ticked, a glossy green square with a white tick. */
+.enquiry-checkbox {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  height: 1.25rem;
+  width: 1.25rem;
+  flex-shrink: 0;
+  margin: 0;
+  border: 1.5px solid rgba(18, 31, 47, 0.18);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #ffffff, #eef3f7);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(18, 31, 47, 0.08);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+:root[data-theme="dark"] .enquiry-checkbox {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.enquiry-checkbox:hover {
+  border-color: rgba(140, 198, 63, 0.8);
+}
+.enquiry-checkbox::after {
+  content: "";
+  height: 0.8rem;
+  width: 0.8rem;
+  background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: scale(0);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.enquiry-checkbox:checked {
+  border-color: #5c9a1c;
+  background: linear-gradient(180deg, #a6dc5c 0%, #8cc63f 55%, #6fae2a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -3px rgba(92, 154, 28, 0.7);
+}
+.enquiry-checkbox:checked::after {
+  transform: scale(1);
+}
+.enquiry-checkbox:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .enquiry-checkbox::after {
+    transition: none;
+  }
+}
+.enquiry-link {
+  font-weight: 600;
+  color: var(--site-green-text);
+}
+.enquiry-error {
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  border-radius: 14px;
+  padding: 0.6rem 0.9rem;
+  background: rgba(220, 38, 38, 0.08);
+  font-size: 0.9rem;
+  color: var(--color-red, #dc2626);
+}
+.enquiry-submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+.enquiry-submit:disabled {
+  opacity: 0.6;
+  transform: none;
+}
+.enquiry-sent {
+  border: 1px solid rgba(140, 198, 63, 0.55);
+  border-radius: 18px;
+  padding: 1.5rem;
+  background: linear-gradient(160deg, rgba(140, 198, 63, 0.18), rgba(140, 198, 63, 0.06));
+}
+/* Services page: fixed glass waves behind the page (Hari, 1 Dec 2026), after the home hero's ribbons. */
+.svc-page {
+  position: relative;
+  isolation: isolate;
+}
+.svc-waves {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 24px 40px rgba(47, 134, 204, 0.12));
+}
+.svc-wave-stop-a {
+  stop-color: #ffffff;
+  stop-opacity: 0.75;
+}
+.svc-wave-stop-b {
+  stop-color: #9fd4ff;
+  stop-opacity: 0.4;
+}
+.svc-wave-stop-c {
+  stop-color: #cdeeb0;
+  stop-opacity: 0.45;
+}
+.svc-wave-body {
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 1;
+}
+.svc-wave-shine {
+  stroke: #ffffff;
+  stroke-linecap: round;
+  opacity: 0.95;
+}
+.svc-wave-shine-faint {
+  opacity: 0.55;
+}
+.svc-wave-arc {
+  stroke: #ffffff;
+  opacity: 0.7;
+}
+.svc-wave-arc-faint {
+  opacity: 0.4;
+}
+:root[data-theme="dark"] .svc-waves {
+  filter: none;
+}
+:root[data-theme="dark"] .svc-wave-stop-a {
+  stop-color: #ffffff;
+  stop-opacity: 0.1;
+}
+:root[data-theme="dark"] .svc-wave-stop-b {
+  stop-color: #2f86cc;
+  stop-opacity: 0.18;
+}
+:root[data-theme="dark"] .svc-wave-stop-c {
+  stop-color: #8cc63f;
+  stop-opacity: 0.12;
+}
+:root[data-theme="dark"] .svc-wave-body {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="dark"] .svc-wave-shine {
+  opacity: 0.3;
+}
+:root[data-theme="dark"] .svc-wave-arc {
+  opacity: 0.12;
+}
+/* Package builder (Hari, 1 Dec 2026): the Services page's look; service rows as glass rows, tiers as pills, the summary
+   as a glass panel. Design only. */
+.pkg-service-row {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 12px -8px rgba(18, 31, 47, 0.25);
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+:root[data-theme="dark"] .pkg-service-row {
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.pkg-service-row:hover {
+  border-color: rgba(140, 198, 63, 0.55);
+}
+.pkg-service-row-picked {
+  border-color: rgba(140, 198, 63, 0.8);
+  background: linear-gradient(160deg, rgba(140, 198, 63, 0.14), rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 10px 22px -14px rgba(92, 154, 28, 0.6);
+}
+:root[data-theme="dark"] .pkg-service-row-picked {
+  background: linear-gradient(160deg, rgba(140, 198, 63, 0.14), rgba(255, 255, 255, 0.03));
+}
+.pkg-from-price {
+  font-size: 0.85rem;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+.pkg-tier-button {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 14px;
+  padding: 0.55rem 0.75rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 8px -6px rgba(18, 31, 47, 0.3);
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--site-ink);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+:root[data-theme="dark"] .pkg-tier-button {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.pkg-tier-button:hover {
+  transform: translateY(-1px);
+}
+.pkg-tier-button-active,
+:root[data-theme="dark"] .pkg-tier-button-active {
+  border-color: var(--site-navy-button-border);
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow);
+  color: #ffffff;
+}
+.pkg-qty-field {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+}
+.pkg-summary {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 28px;
+  padding: 1.5rem;
+  background:
+    radial-gradient(20rem 12rem at 0% 0%, rgba(140, 198, 63, 0.14), transparent 70%),
+    radial-gradient(20rem 12rem at 100% 100%, rgba(124, 196, 255, 0.18), transparent 70%),
+    var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.pkg-bundle-note {
+  border: 1px solid rgba(140, 198, 63, 0.55);
+  border-radius: 14px;
+  padding: 0.6rem 0.85rem;
+  background: rgba(140, 198, 63, 0.14);
+  font-size: 0.875rem;
+}
+.pkg-lines > li + li {
+  border-top: 1px solid var(--ui-glass-edge);
+}
+:root[data-theme="dark"] .pkg-lines > li + li {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+.pkg-totals {
+  border-top: 1px solid var(--ui-glass-edge);
+}
+:root[data-theme="dark"] .pkg-totals {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+/* Privacy notice (Hari, 1 Dec 2026): the Services look; rights as green-dot rows, the request choice as pills. */
+.privacy-rights-list > li {
+  position: relative;
+  padding-left: 1.4rem;
+}
+.privacy-rights-list > li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.5em;
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 999px;
+  background: var(--site-green);
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.2);
+}
+.privacy-mode-pill {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 8px -6px rgba(18, 31, 47, 0.3);
+  font-weight: 500;
+  color: var(--site-ink);
+}
+:root[data-theme="dark"] .privacy-mode-pill {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.privacy-mode-pill:has(:checked),
+:root[data-theme="dark"] .privacy-mode-pill:has(:checked) {
+  border-color: var(--site-navy-button-border);
+  background: var(--site-navy-button);
+  box-shadow: var(--site-navy-button-shadow);
+  color: #ffffff;
+}
+.privacy-mode-pill:has(:focus-visible) {
+  outline: 2px solid var(--site-green);
+  outline-offset: 2px;
+}
+.svc-page select.enquiry-field {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235e6672' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 14px;
+}
+/* Sign in: the glass waves behind the card (Hari, 1 Dec 2026). */
+.signin-page {
+  position: relative;
+  isolation: isolate;
+}
+/* Header icons (Hari, 1 Dec 2026): a glossy name tag under each round icon on hover or keyboard focus; the CRM link
+   is a round icon too once you're signed in. */
+.site-tooltip-anchor {
+  position: relative;
+}
+.site-tooltip-anchor::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  left: 50%;
+  z-index: 60;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.88);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  color: var(--site-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+:root[data-theme="dark"] .site-tooltip-anchor::after {
+  background: var(--ui-glass-sheen), rgba(18, 28, 40, 0.92);
+}
+/* The tag shows after the pointer has rested on the icon for 2 seconds (Hari, 1 Dec 2026), and hides at once. */
+@media (hover: hover) {
+  .site-tooltip-anchor:hover::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 2s;
+  }
+}
+.site-tooltip-anchor:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* Home on phones: no 3D picture there, so the stats bar sits below the hero buttons instead of overlapping them. */
+@media (max-width: 767px) {
+  .home-stats-bar {
+    margin-top: 2rem;
   }
 }
