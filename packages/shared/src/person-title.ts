@@ -2,10 +2,10 @@
 // people see their job (specialty) instead, or their department when no job is set.
 import { craftSpecialtyLabel } from "./craft-flows.js";
 import { hierarchyData } from "./data/hierarchy.js";
-import { roleLabel } from "./roles.js";
+import { roleDisplayName, roleLabel } from "./roles.js";
 
 /** A role as the API sends it ({ name, baseRole }) or a bare base-role id ("producer"). */
-export type RoleLike = string | { name: string; baseRole: string };
+export type RoleLike = string | { name: string; baseRole: string; isCustom?: boolean };
 
 const RANK = new Map<string, number>(hierarchyData.team_roles.map((r) => [r.id, r.rank]));
 
@@ -19,7 +19,8 @@ export function producerJob(who: { specialty?: string | null; department?: strin
  * "Department Head + Developer". Custom roles (e.g. "SEO Executive") keep their own name.
  */
 export function personRoleTitle(roles: readonly RoleLike[], who: { specialty?: string | null; department?: string | null } = {}): string {
-  const rows = roles.map((r) => (typeof r === "string" ? { name: roleLabel(r), baseRole: r } : r));
+  // Built-in roles show their current name even if the database still has an old one ("Admin / Director").
+  const rows = roles.map((r) => (typeof r === "string" ? { name: roleLabel(r), baseRole: r } : { name: roleDisplayName(r), baseRole: r.baseRole }));
   const sorted = [...rows].sort((a, b) => (RANK.get(a.baseRole) ?? 99) - (RANK.get(b.baseRole) ?? 99));
   const job = craftSpecialtyLabel(who.specialty);
   const names = sorted.map((r) =>

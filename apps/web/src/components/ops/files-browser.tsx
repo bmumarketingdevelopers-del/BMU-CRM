@@ -24,10 +24,10 @@ type Shared = "" | "clients" | "to_client" | "from_client" | "internal";
 type F = { q: string; folder: "" | OpsFileFolder; client: string; project: string; archived: boolean; shared?: Shared; dept?: string };
 const DIRECTION_TONE = { to_client: "green", from_client: "amber", internal: "neutral" } as const;
 
-export function FilesBrowser({ clientOrgId, engagementId, compact, shared = "" }: { clientOrgId?: string; engagementId?: string; compact?: boolean; shared?: Shared }) {
+export function FilesBrowser({ clientOrgId, engagementId, compact, shared = "", q = "" }: { clientOrgId?: string; engagementId?: string; compact?: boolean; shared?: Shared; /** v61: start already searched (from Ctrl/Cmd+K). */ q?: string }) {
   const { openNew, canNew, notify, version, changed } = useActions();
   const EMPTY: F = { q: "", folder: "", client: clientOrgId ?? "", project: engagementId ?? "", archived: false, shared };
-  const [f, setF] = useState<F>(EMPTY);
+  const [f, setF] = useState<F>({ ...EMPTY, q });
   const archivedRef = useRef(false);
   const list = useLoad(() => api.ops.files.list({ clientOrgId, engagementId, archived: archivedRef.current ? "1" : undefined }));
   const [editing, setEditing] = useState<OpsFileRow | null>(null);
@@ -183,9 +183,10 @@ export function FilesBrowser({ clientOrgId, engagementId, compact, shared = "" }
             ))}
           </Select>
         )}
-        {!engagementId && (
-          <Select aria-label="Filter by project" value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} disabled={!client}>
-            <option value="">{client ? "Every project" : "Pick a client first"}</option>
+        {/* The project filter appears once a client is picked (no greyed-out "Pick a client first" box). */}
+        {!engagementId && client && (
+          <Select aria-label="Filter by project" value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })}>
+            <option value="">Every project</option>
             {client?.engagements.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.name}

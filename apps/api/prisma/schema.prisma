@@ -1063,7 +1063,8 @@ model Payment {
 model Thread {
   id             String   @id @default(cuid())
   orgId          String
-  clientOrgId    String
+  /// v59: empty for an internal discussion that is not about a client
+  clientOrgId    String?
   engagementId   String?
   type           String   @default("client_am")
   /// v11 ops: project threads and internal discussions (team only): a title, who started it and who is in it
@@ -1072,7 +1073,7 @@ model Thread {
   participantIds String[] @default([])
   createdAt      DateTime @default(now())
 
-  clientOrg  ClientOrg   @relation(fields: [clientOrgId], references: [id])
+  clientOrg  ClientOrg?  @relation(fields: [clientOrgId], references: [id])
   engagement Engagement? @relation(fields: [engagementId], references: [id])
   messages   Message[]
 
@@ -1089,6 +1090,8 @@ model Message {
   isInternal  Boolean       @default(false)
   source      MessageSource @default(app)
   createdAt   DateTime      @default(now())
+  /// v62: when the author last edited it (discussions); the earlier text is in the Audit Log
+  editedAt    DateTime?
 
   thread Thread @relation(fields: [threadId], references: [id])
 
@@ -1303,6 +1306,8 @@ model Notification {
   /// v20: the record a phone quick action works on (approval id, thread id, task id)
   ref          String?
   createdAt    DateTime  @default(now())
+  /// v63: cleared from the bell (✕, swipe or "Mark all read"); kept, just no longer listed
+  dismissedAt  DateTime?
 
   @@index([userId, readAt])
   @@map("notifications")
@@ -4040,6 +4045,8 @@ model Quotation {
   declineReason    String?
   advanceInvoiceId String?
   balanceInvoiceId String?
+  /// v70: when the CM or leadership finalized it (editing locked; the PDF has no DRAFT mark). Sending finalizes it too.
+  finalizedAt      DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

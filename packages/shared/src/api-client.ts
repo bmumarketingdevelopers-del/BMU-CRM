@@ -409,6 +409,8 @@ export function createApiClient(baseUrl: string, options: Options = {}) {
     notifications: {
       list: () => request<{ unread: number; items: NotificationView[] }>("/notifications"),
       read: (ids: string[] | "all") => post<{ unread: number; items: NotificationView[] }>("/notifications/read", { ids }),
+      /** v63: clear from the bell (counts as read; no longer listed). */
+      dismiss: (ids: string[] | "all") => post<{ unread: number; items: NotificationView[] }>("/notifications/dismiss", { ids }),
     },
 
     tasks: {

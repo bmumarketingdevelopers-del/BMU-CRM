@@ -73,6 +73,26 @@ export class QuotesController {
     return this.quotes.cancel(me, id, ip);
   }
 
+  /** v70: finalize a draft (editing locks; the PDF loses its DRAFT mark). */
+  @Post(':id/finalize')
+  @HttpCode(200)
+  finalize(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.quotes.finalize(me, id, ip);
+  }
+
+  /** v70: back to an editable draft (until it is sent). */
+  @Post(':id/reopen')
+  @HttpCode(200)
+  reopen(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.quotes.reopen(me, id, ip);
+  }
+
+  /** v69: delete a draft quotation. */
+  @Delete(':id')
+  deleteDraft(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.quotes.deleteDraft(me, id, ip);
+  }
+
   @Get(':id/signed-copy')
   signedCopy(@CurrentUser() me: Me, @Param('id') id: string, @Res() res: Response) {
     return this.quotes.signedCopy(me, id, res);

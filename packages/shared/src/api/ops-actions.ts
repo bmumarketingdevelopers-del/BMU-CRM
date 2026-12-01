@@ -40,6 +40,7 @@ import type {
   OpsThreadView,
   SentFile,
   SentLink,
+  CrmFilePick,
 } from "../ops-actions.js";
 
 const qs = (params: Record<string, string | undefined>) => {
@@ -52,7 +53,8 @@ export type OpsLeadOptions = { team: { id: string; name: string; manager: boolea
 /** An engagement with a price-book plan carries today's plan price and catalogue note, so the invoice line can start from them. */
 export type OpsFinanceOptions = { clients: { id: string; name: string; gstin: string | null; engagements: { id: string; name: string; tier: string; planPricePaise: number | null; planNote: string | null }[] }[]; gstRatePct: number };
 export type OpsDraftInvoice = { id: string; number: string; client: string; clientId: string | null; totalPaise: number; dueDate: string; createdAt: string };
-export type OpsThreadOptions = { clients: { id: string; name: string; engagements: { id: string; name: string }[] }[]; people: { id: string; name: string }[] };
+/** v62: people carry their department and job title, for the grouped, searchable picker. */
+export type OpsThreadOptions = { clients: { id: string; name: string; engagements: { id: string; name: string }[] }[]; people: { id: string; name: string; department?: string | null; title?: string | null }[] };
 export type OpsClientFiles = {
   uploads: { id: string; name: string; tags: string[]; sizeBytes: number | null; at: string; url: string }[];
   released: { id: string; name: string; tags: string[]; sizeBytes: number | null; at: string; url: string }[];
@@ -84,6 +86,8 @@ export const opsActionsApi = (t: Transport) => ({
       describe: (body: OpsInvoiceDescribe) => t.post<OpsInvoiceDescribeResult>("/ops/finance/invoices/describe", body),
       drafts: () => t.get<OpsDraftInvoice[]>("/ops/finance/drafts"),
       issue: (id: string) => t.post<Msg & { id: string }>(`/ops/finance/invoices/${id}/issue`),
+      /** v69: delete a draft (the newest of its series), or cancel it when newer invoices follow it. */
+      deleteDraft: (id: string) => t.del<Msg & { id: string; deleted: boolean }>(`/ops/finance/invoices/${id}/draft`),
       offlinePayment: (id: string, body: OpsOfflinePayment) => t.post<FinanceInvoiceDetail>(`/ops/finance/invoices/${id}/offline-payment`, body),
       dueDate: (id: string, body: OpsDueDate) => t.post<OpsMaybeApproval & { undo?: CoreUndo }>(`/ops/finance/invoices/${id}/due-date`, body),
       proposePayout: (body: OpsPayoutPropose) => t.post<OpsMaybeApproval>("/ops/finance/payouts", body),
@@ -141,6 +145,10 @@ export const opsActionsApi = (t: Transport) => ({
       create: (body: OpsThreadCreate) => t.post<Msg & { id: string }>("/ops/threads", body),
       get: (id: string) => t.get<OpsThreadView>(`/ops/threads/${id}`),
       post: (id: string, body: string, attachmentIds: string[] = []) => t.post<OpsThreadView>(`/ops/threads/${id}/messages`, { body, attachmentIds }),
+      /** v62: edit my message (returns the updated discussion). */
+      editMessage: (id: string, messageId: string, body: string) => t.patch<OpsThreadView>(`/ops/threads/${id}/messages/${messageId}`, { body }),
+      /** v62: delete my message, within 5 minutes of sending it (returns the updated discussion). */
+      deleteMessage: (id: string, messageId: string) => t.del<OpsThreadView>(`/ops/threads/${id}/messages/${messageId}`),
       /** v38: upload a file to send with the next message (it goes to Files for the people in the discussion). */
       attach: (id: string, file: Blob) => {
         const form = new FormData();
@@ -149,6 +157,8 @@ export const opsActionsApi = (t: Transport) => ({
       },
       /** v39: a Drive (or any) link to send with the next message, for files over the upload limit. */
       link: (id: string, body: SentLink) => t.post<SentFile>(`/ops/threads/${id}/links`, body),
+      /** v60: a file already in the CRM's Files, to send with the next message. */
+      crmFile: (id: string, body: CrmFilePick) => t.post<SentFile>(`/ops/threads/${id}/crm-files`, body),
       toRequest: (body: OpsMessageToRequest) => t.post<Msg & { id: string; href: string }>("/ops/messages/to-request", body),
       /** Discussion info: change the title, add or remove people. Returns the updated discussion. */
       update: (id: string, body: OpsThreadUpdate) => t.patch<OpsThreadView>(`/ops/threads/${id}`, body),

@@ -298,6 +298,27 @@ describe('finance', () => {
     await http().post(`/ops/finance/invoices/${draft.body.id}/issue`).set(as('finance')).expect(200);
   });
 
+  it('v69: delete a draft invoice: the newest is deleted (its number is reused); an older one is cancelled (no gap); finalized ones stay', async () => {
+    const due = dayAhead(10);
+    const mk = async () => (await http().post('/ops/finance/invoices').set(as('finance')).send({ clientOrgId: ids.sunrise, dueDate: due, issue: false, lines: [{ label: `Draft ${stamp}`, kind: 'service', amountPaise: 10_000 }] }).expect(201)).body as { id: string; number: string };
+    const older = await mk();
+    const newer = await mk();
+    // A finalized invoice can't be deleted (a credit note corrects it).
+    await http().delete(`/ops/finance/invoices/${ids.invoice}/draft`).set(as('finance')).expect(400);
+    // The older draft has a newer invoice after it: cancelled, keeping its number.
+    const a = (await http().delete(`/ops/finance/invoices/${older.id}/draft`).set(as('finance')).expect(200)).body;
+    expect(a.deleted).toBe(false);
+    expect((await prisma.invoice.findUniqueOrThrow({ where: { id: older.id } })).status).toBe('void');
+    // The newest draft: deleted, and the next invoice takes its number.
+    const b = (await http().delete(`/ops/finance/invoices/${newer.id}/draft`).set(as('finance')).expect(200)).body;
+    expect(b.deleted).toBe(true);
+    expect(await prisma.invoice.findUnique({ where: { id: newer.id } })).toBeNull();
+    const next = await mk();
+    expect(next.number).toBe(newer.number);
+    await http().delete(`/ops/finance/invoices/${next.id}/draft`).set(as('finance')).expect(200);
+    expect(await prisma.auditEvent.count({ where: { entityId: { in: [older.id, newer.id] }, action: { in: ['invoice.draft_cancelled', 'invoice.draft_deleted'] } } })).toBe(2);
+  });
+
   it('offline payment needs amount, date, reference and proof', async () => {
     const base = { amountPaise: 200_000, method: 'bank', ref: `UTR${tail}`, at: dayAhead(0) };
     await http().post(`/ops/finance/invoices/${ids.invoice}/offline-payment`).set(as('am')).send({ ...base, proofFileId: 'x' }).expect(403);
@@ -511,6 +532,75 @@ describe('communication', () => {
     expect(v.body.messages).toHaveLength(2);
     const list = (await http().get('/ops/threads').set(as('am')).expect(200)).body as { id: string }[];
     expect(list.map((t) => t.id)).toEqual(expect.arrayContaining([p.body.id, i.body.id]));
+  });
+
+  it('v59: an internal discussion needs no client; project threads and client chats still do', async () => {
+    await http().post('/ops/threads').set(as('am')).send({ kind: 'project', title: `No client ${stamp}`, participantIds: [ids.producer] }).expect(400);
+    await http().post('/ops/threads').set(as('am')).send({ kind: 'client_staff', title: 'Chat' }).expect(400);
+    const i = await http().post('/ops/threads').set(as('am')).send({ kind: 'internal', title: `Team only ${stamp}`, message: 'Q4 planning', participantIds: [ids.head] }).expect(201);
+    expect((await prisma.thread.findUniqueOrThrow({ where: { id: i.body.id } })).clientOrgId).toBeNull();
+    expect(await prisma.notification.count({ where: { userId: ids.head, link: `/team/discussions/${i.body.id}`, body: 'Internal discussion: Q4 planning' } })).toBe(1);
+    // Only the people in it (and leadership) see it; it reads "no client" everywhere.
+    await http().get(`/ops/threads/${i.body.id}`).set(as('producer')).expect(404);
+    const v = await http().post(`/ops/threads/${i.body.id}/messages`).set(as('head')).send({ body: 'Agree' }).expect(201);
+    expect(v.body.client).toBeNull();
+    expect(v.body.messages).toHaveLength(2);
+    const mine = (await http().get('/ops/threads').set(as('am')).expect(200)).body as { id: string; client: unknown }[];
+    expect(mine.find((t) => t.id === i.body.id)?.client).toBeNull();
+    // Never shows up among client conversations (the Founder sees every client thread there).
+    await http().get(`/threads/${i.body.id}`).set(as('founder')).expect(404);
+  });
+
+  it('v60: CRM files: send a file from Files that you may see; the people in the discussion can open it', async () => {
+    // No client and no department: in Files only for the person who uploaded it and leadership.
+    const src = await prisma.file.create({ data: { orgId: ids.org, path: `crm-${stamp}.pdf`, kind: 'document', name: `Brief ${stamp}.pdf`, mimeType: 'application/pdf', sizeBytes: 1200, folder: 'general', uploadedById: ids.am } });
+    const i = (await http().post('/ops/threads').set(as('am')).send({ kind: 'internal', title: `Files ${stamp}`, participantIds: [ids.head] }).expect(201)).body;
+    // Someone who can't see the file in Files can't send it.
+    const other = (await http().post('/ops/threads').set(as('head')).send({ kind: 'internal', title: `Other ${stamp}`, participantIds: [ids.producer] }).expect(201)).body;
+    await http().post(`/ops/threads/${other.id}/crm-files`).set(as('producer')).send({ fileId: src.id }).expect(404);
+    const sent = (await http().post(`/ops/threads/${i.id}/crm-files`).set(as('am')).send({ fileId: src.id }).expect(201)).body;
+    expect(sent.name).toBe(`Brief ${stamp}.pdf`);
+    const copy = await prisma.file.findUniqueOrThrow({ where: { id: sent.id } });
+    expect(copy.path).toBe(src.path);
+    expect(copy.tags).toContain('discussion-file');
+    const v = (await http().post(`/ops/threads/${i.id}/messages`).set(as('am')).send({ body: 'Here it is', attachmentIds: [sent.id] }).expect(201)).body;
+    expect(v.messages.at(-1).attachments[0].id).toBe(sent.id);
+    // Not in chats with the client.
+    const chat = (await http().post('/ops/threads').set(as('am')).send({ kind: 'client_staff', clientOrgId: ids.sunrise, title: 'Chat' }).expect(201)).body;
+    await http().post(`/ops/threads/${chat.id}/crm-files`).set(as('am')).send({ fileId: src.id }).expect(400);
+  });
+
+  it('v61: search finds files by name, only for people who may see them in Files', async () => {
+    // No client and no department: in Files only for the person who uploaded it and leadership.
+    const f = await prisma.file.create({ data: { orgId: ids.org, path: `search-${stamp}.pdf`, kind: 'document', name: `Quarterly moodboard ${stamp}.pdf`, mimeType: 'application/pdf', folder: 'general', uploadedById: ids.am } });
+    const find = async (who: string, q: string) => ((await http().get(`/team-flows/search?q=${encodeURIComponent(q)}&kinds=file`).set(as(who)).expect(200)).body.groups as { kind: string; items: { id: string; href: string }[] }[]).flatMap((g) => g.items);
+    const mine = await find('am', `moodboard ${stamp}`);
+    expect(mine.map((x) => x.id)).toContain(f.id);
+    expect(mine.find((x) => x.id === f.id)?.href).toBe(`/team/files?q=${encodeURIComponent(`Quarterly moodboard ${stamp}.pdf`)}`);
+    expect((await find('founder', `moodboard ${stamp}`)).map((x) => x.id)).toContain(f.id);
+    expect((await find('producer', `moodboard ${stamp}`)).map((x) => x.id)).not.toContain(f.id);
+  });
+
+  it('v62: edit my message any time ("Edited"); delete it within 5 minutes; never someone else\'s', async () => {
+    const t = (await http().post('/ops/threads').set(as('am')).send({ kind: 'internal', title: `Edits ${stamp}`, message: 'Hello tema', participantIds: [ids.head] }).expect(201)).body;
+    const first = (await http().get(`/ops/threads/${t.id}`).set(as('am')).expect(200)).body.messages[0];
+    expect(first.deletableUntil).toBeTruthy();
+    // Edit: the text changes, "Edited" shows, the earlier text is in the Audit Log.
+    const edited = (await http().patch(`/ops/threads/${t.id}/messages/${first.id}`).set(as('am')).send({ body: 'Hello team' }).expect(200)).body;
+    expect(edited.messages[0].body).toBe('Hello team');
+    expect(edited.messages[0].editedAt).toBeTruthy();
+    expect(await prisma.auditEvent.count({ where: { action: 'thread.message_edited', entityId: t.id } })).toBe(1);
+    // Someone else can't edit or delete it.
+    await http().patch(`/ops/threads/${t.id}/messages/${first.id}`).set(as('head')).send({ body: 'Hijack' }).expect(403);
+    await http().delete(`/ops/threads/${t.id}/messages/${first.id}`).set(as('head')).expect(403);
+    // Delete within 5 minutes: gone for everyone, kept in the Audit Log.
+    const after = (await http().delete(`/ops/threads/${t.id}/messages/${first.id}`).set(as('am')).expect(200)).body;
+    expect(after.messages).toHaveLength(0);
+    expect(await prisma.auditEvent.count({ where: { action: 'thread.message_deleted', entityId: t.id } })).toBe(1);
+    // After 5 minutes it stays (it can still be edited).
+    const old = await prisma.message.create({ data: { orgId: ids.org, threadId: t.id, authorId: ids.am, body: 'Old one', isInternal: true, createdAt: new Date(Date.now() - 6 * 60_000) } });
+    await http().delete(`/ops/threads/${t.id}/messages/${old.id}`).set(as('am')).expect(400);
+    await http().patch(`/ops/threads/${t.id}/messages/${old.id}`).set(as('am')).send({ body: 'Old one, fixed' }).expect(200);
   });
 
   it('convert a client message into a request (linked to the message)', async () => {

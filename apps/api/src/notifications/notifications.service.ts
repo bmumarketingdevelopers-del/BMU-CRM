@@ -271,9 +271,10 @@ export class NotificationsService {
   }
 
   async list(me: Me): Promise<{ unread: number; items: NotificationView[] }> {
+    // v63: cleared ones (✕, swipe, "Mark all read") are no longer listed.
     const [items, unread] = await Promise.all([
-      this.prisma.notification.findMany({ where: { userId: me.id, OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: new Date() } }] }, orderBy: { createdAt: 'desc' }, take: 50 }),
-      this.prisma.notification.count({ where: { userId: me.id, readAt: null, OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: new Date() } }] } }),
+      this.prisma.notification.findMany({ where: { userId: me.id, dismissedAt: null, OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: new Date() } }] }, orderBy: { createdAt: 'desc' }, take: 50 }),
+      this.prisma.notification.count({ where: { userId: me.id, readAt: null, dismissedAt: null, OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: new Date() } }] } }),
     ]);
     return {
       unread,
@@ -286,6 +287,17 @@ export class NotificationsService {
       where: { userId: me.id, readAt: null, ...(ids === 'all' ? {} : { id: { in: ids } }) },
       data: { readAt: new Date() },
     });
+    return this.list(me);
+  }
+
+  /** v63: clear notifications from the bell (one, several or all). They count as read and are no longer listed. */
+  async dismiss(me: Me, ids: string[] | 'all') {
+    const now = new Date();
+    const mine = { userId: me.id, dismissedAt: null, ...(ids === 'all' ? {} : { id: { in: ids } }) };
+    await this.prisma.$transaction([
+      this.prisma.notification.updateMany({ where: { ...mine, readAt: null }, data: { readAt: now } }),
+      this.prisma.notification.updateMany({ where: mine, data: { dismissedAt: now } }),
+    ]);
     return this.list(me);
   }
 }
@@ -305,5 +317,13 @@ export class NotificationsController {
   read(@CurrentUser() me: Me, @Body() body: unknown) {
     const { ids } = parse(z.object({ ids: z.union([z.array(z.string()), z.literal('all')]) }), body);
     return this.notifications.markRead(me, ids);
+  }
+
+  /** v63: clear from the bell (✕ on one, swipe, or "Mark all read"). */
+  @Post('dismiss')
+  @HttpCode(200)
+  dismiss(@CurrentUser() me: Me, @Body() body: unknown) {
+    const { ids } = parse(z.object({ ids: z.union([z.array(z.string()).max(200), z.literal('all')]) }), body);
+    return this.notifications.dismiss(me, ids);
   }
 }

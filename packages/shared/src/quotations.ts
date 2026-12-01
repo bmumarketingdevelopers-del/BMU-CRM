@@ -243,10 +243,13 @@ export type QuoteView = {
   advanceInvoice: { id: string; number: string; status: string; totalPaise: number } | null;
   balanceInvoice: { id: string; number: string; status: string; totalPaise: number } | null;
   createdBy: string | null;
-  can: { edit: boolean; send: boolean; cancel: boolean; raiseAdvance: boolean; raiseBalance: boolean; confirmPayment: boolean; decide: boolean; notifyPaid: boolean };
+  /** v70: finalized (or already sent): the PDF has no DRAFT mark. A draft that is not finalized prints "DRAFT". */
+  finalized: boolean;
+  /** v70: finalize (locks editing) and reopen (back to an editable draft, only while not sent). */
+  can: { edit: boolean; send: boolean; cancel: boolean; raiseAdvance: boolean; raiseBalance: boolean; confirmPayment: boolean; decide: boolean; notifyPaid: boolean; finalize: boolean; reopen: boolean };
 };
 
-export type QuoteRow = { id: string; number: string; title: string; client: { id: string; name: string }; status: QuoteStatus; totalPaise: number; date: string; validUntil: string; createdBy: string | null };
+export type QuoteRow = { id: string; number: string; title: string; client: { id: string; name: string }; status: QuoteStatus; totalPaise: number; date: string; validUntil: string; createdBy: string | null; /** v70 */ finalized?: boolean };
 export type QuoteTemplateRow = QuoteContent & { id: string; name: string; serviceKey: string | null; updatedAt: string };
 /** The document part of a template (to start a quotation from it). */
 export const quoteTemplateContent = (t: QuoteTemplateRow): QuoteContent => ({

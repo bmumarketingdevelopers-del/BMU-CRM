@@ -3,8 +3,9 @@
 // v45: one quotation: the document, and (for the client's CM, leadership and Finance) edit while a draft, send /
 // send again, cancel, and raise the balance invoice once the client has accepted.
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
+import { useActionsMaybe } from "@/components/actions/actions-provider";
 import { formatINR, quoteDefaultValidUntil, quoteStatusLabels, type QuoteContent, type QuoteView } from "@bmu/shared";
 import { QuotationDocument } from "@/components/quotes/quotation-document";
 import { cleanContent, QuoteEditor, quoteProblem, SaveBar, useDocAutosave } from "@/components/quotes/quote-editor";
@@ -48,6 +49,8 @@ export default function QuotePage({ params }: { params: Promise<{ id: string }> 
   const [editing, setEditing] = useState<{ meta: QuoteMeta; content: QuoteContent }>();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>();
+  const router = useRouter();
+  const actions = useActionsMaybe();
   const q = fresh ?? loaded.data;
   // v52: autosave while editing a draft (about 4 seconds after a change, and when the tab is hidden).
   const auto = useDocAutosave({
@@ -85,12 +88,27 @@ export default function QuotePage({ params }: { params: Promise<{ id: string }> 
       setBusy(false);
     }
   };
+  // v69: delete a draft quotation (sent ones are cancelled instead).
+  async function deleteDraft() {
+    if (!q || !window.confirm(`Delete draft ${q.number}? This can't be undone.`)) return;
+    setBusy(true);
+    setMsg(undefined);
+    try {
+      const r = await api.quotes.deleteDraft(q.id);
+      actions?.notify(r.message);
+      router.push("/team/quotes");
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+      setBusy(false);
+    }
+  }
   function startEdit() {
     if (!q) return;
     // Older drafts have no quotation date or GST rate of their own: start from what they show.
     setEditing({ meta: { clientOrgId: q.client.id, engagementIds: q.engagementIds, templateId: q.templateId ?? "", preparedFor: q.client.preparedFor, validUntil: q.validUntil }, content: { ...q.content, quoteDate: q.content.quoteDate ?? q.date.slice(0, 10), gstRatePct: (q.content.gstRatePct ?? q.gstRatePct) as QuoteContent["gstRatePct"] } });
   }
-  const status = quoteStatusLabels[q.status].team;
+  // v70: a finalized draft (not sent yet) reads "Finalized".
+  const status = q.status === "draft" && q.finalized ? "Finalized" : quoteStatusLabels[q.status].team;
   return (
     <>
       <Link href="/team/quotes" className="link-back link-plain text-sm underline">
@@ -188,6 +206,17 @@ export default function QuotePage({ params }: { params: Promise<{ id: string }> 
                   Edit
                 </Button>
               )}
+              {/* v70: finalize → the clean PDF (no DRAFT mark) and editing locks; reopen it to change it before sending. */}
+              {q.can.finalize && (
+                <Button disabled={busy} onClick={() => window.confirm("Finalize this quotation? Editing locks and you can download the final PDF without the DRAFT mark. (You can reopen it as a draft until it is sent.)") && run(() => api.quotes.finalize(q.id))} data-testid="quote-finalize">
+                  Finalize
+                </Button>
+              )}
+              {q.can.reopen && (
+                <Button variant="secondary" disabled={busy} onClick={() => run(() => api.quotes.reopen(q.id))} data-testid="quote-reopen">
+                  Reopen as draft
+                </Button>
+              )}
               {q.can.send && (
                 <Button disabled={busy} onClick={() => run(() => api.quotes.send(q.id))} data-testid="quote-send">
                   {q.status === "sent" ? "Send again" : "Send to the client"}
@@ -212,7 +241,13 @@ export default function QuotePage({ params }: { params: Promise<{ id: string }> 
                   Raise balance invoice
                 </Button>
               )}
-              {q.can.cancel && (
+              {/* v69: a draft is deleted outright; a sent one is cancelled (the client may have seen it). */}
+              {q.can.cancel && q.status === "draft" && (
+                <button type="button" disabled={busy} onClick={deleteDraft} className="px-2 py-1.5 text-sm text-red underline hover:opacity-80 disabled:opacity-40" data-testid="quote-delete-draft">
+                  Delete draft
+                </button>
+              )}
+              {q.can.cancel && q.status !== "draft" && (
                 <Button variant="secondary" disabled={busy} onClick={() => window.confirm("Cancel this quotation?") && run(() => api.quotes.cancel(q.id), "Cancelled.")}>
                   Cancel quotation
                 </Button>

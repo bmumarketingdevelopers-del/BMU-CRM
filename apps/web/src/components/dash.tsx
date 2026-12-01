@@ -8,7 +8,26 @@ type Tone = "default" | "good" | "warn" | "bad";
 const toneText: Record<Tone, string> = { default: "text-ink", good: "text-[#5f8a12]", warn: "text-[#9a6b00]", bad: "text-[#b4432c]" };
 
 /** Big number with a label, optional change and hint. Links when given an href. */
-export function StatTile({ label, value, hint, delta, tone = "default", href }: { label: string; value: ReactNode; hint?: ReactNode; delta?: { value: string; up: boolean; good?: boolean }; tone?: Tone; href?: string }) {
+/** `href` opens a page; `onClick` makes the tile a button (e.g. show its results on the same page), `active` marks the open one. */
+export function StatTile({
+  label,
+  value,
+  hint,
+  delta,
+  tone = "default",
+  href,
+  onClick,
+  active,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  delta?: { value: string; up: boolean; good?: boolean };
+  tone?: Tone;
+  href?: string;
+  onClick?: () => void;
+  active?: boolean;
+}) {
   const body = (
     <>
       <p className="stat-tile-label text-[13px] text-ink-muted">{label}</p>
@@ -20,6 +39,12 @@ export function StatTile({ label, value, hint, delta, tone = "default", href }: 
     </>
   );
   const cls = "stat-tile block bg-surface-raised p-5 transition-colors";
+  if (onClick)
+    return (
+      <button type="button" onClick={onClick} aria-pressed={!!active} className={`${cls} w-full text-left hover:bg-canvas/50 ${active ? "shadow-[inset_0_-3px_0_0_#8BB72C]" : ""}`}>
+        {body}
+      </button>
+    );
   return href ? (
     <Link href={href} className={`${cls} hover:bg-canvas/50`}>
       {body}

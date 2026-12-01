@@ -171,6 +171,21 @@ describe('messages', () => {
     const after = await http().post('/notifications/read').set(as('owner')).send({ ids: 'all' }).expect(200);
     expect(after.body.unread).toBe(0);
   });
+
+  it('v63: clears notifications from the bell: one (✕ or swipe), or all ("Mark all read")', async () => {
+    // The test client's owner created in beforeAll (desk.owner.<stamp>@example.com).
+    const owner = await prisma.user.findFirstOrThrow({ where: { email: { startsWith: 'desk.owner.' } }, orderBy: { createdAt: 'desc' }, select: { id: true, orgId: true } });
+    const [a, b] = await Promise.all(['Clear me', 'Keep me'].map((title) => prisma.notification.create({ data: { orgId: owner.orgId, userId: owner.id, kind: 'test', title } })));
+    const one = (await http().post('/notifications/dismiss').set(as('owner')).send({ ids: [a.id] }).expect(200)).body as { items: { id: string }[] };
+    expect(one.items.map((n) => n.id)).not.toContain(a.id);
+    expect(one.items.map((n) => n.id)).toContain(b.id);
+    expect((await prisma.notification.findUniqueOrThrow({ where: { id: a.id } })).readAt).toBeTruthy();
+    const all = (await http().post('/notifications/dismiss').set(as('owner')).send({ ids: 'all' }).expect(200)).body;
+    expect(all.items).toHaveLength(0);
+    expect(all.unread).toBe(0);
+    // Kept, only no longer listed.
+    expect(await prisma.notification.count({ where: { id: { in: [a.id, b.id] } } })).toBe(2);
+  });
 });
 
 describe('final delivery (Gate 5)', () => {

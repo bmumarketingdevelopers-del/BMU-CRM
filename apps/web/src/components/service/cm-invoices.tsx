@@ -3,10 +3,11 @@
 // v29: the Client Manager's invoices: their own signature and signing password, the invoices of their clients that
 // wait for a signature (sign them here; they go to the client once signed), and the latest ones.
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useRef, useState } from "react";
 import { formatINR, INVOICE_IMAGE_MAX_BYTES, INVOICE_IMAGE_TYPES, invoiceKindLabels, type CmInvoiceRow, type SigningProfileView } from "@bmu/shared";
 import { Panel } from "@/components/dash";
-import { Badge, Button, Input, LoadState, PageTitle } from "@/components/ui";
+import { Badge, Button, Input, LoadState, PageTitle, Select } from "@/components/ui";
 import { useActionsMaybe } from "@/components/actions/actions-provider";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -47,11 +48,12 @@ export function CmInvoices() {
           <>
             {list.data.requireSignature && (
               <Panel title={`Waiting for your signature (${list.data.waiting.length})`} subtitle="These invoices go to the client only after they are signed." flush>
-                <Rows rows={list.data.waiting} empty="Nothing waiting." onSign={ready ? setSigning : undefined} />
+                <InvoiceTable rows={list.data.waiting} empty="Nothing waiting." onSign={ready ? setSigning : undefined} />
               </Panel>
             )}
-            <Panel title="Recent invoices" subtitle="Your clients' latest invoices." flush>
-              <Rows rows={list.data.recent} empty="No invoices yet." onSign={ready ? setSigning : undefined} />
+            {/* v65: every invoice of your clients, in columns, with search and filters. */}
+            <Panel title="All invoices" subtitle="Your clients' invoices, newest first. Search or filter by status, type and client." flush>
+              <InvoiceBrowser rows={list.data.recent} onSign={ready ? setSigning : undefined} />
             </Panel>
           </>
         )}
@@ -70,32 +72,155 @@ export function CmInvoices() {
   );
 }
 
-function Rows({ rows, empty, onSign }: { rows: CmInvoiceRow[]; empty: string; onSign?: (r: CmInvoiceRow) => void }) {
-  if (!rows.length) return <p className="px-5 py-6 text-center text-sm text-ink-muted">{empty}</p>;
+// ---------------------------------------------------------------------------------------------------------------
+// v65: invoices as a table (Invoice · Client · Type · Amount · Due date · Status), with search and filters.
+
+type InvoiceState = "draft" | "waiting" | "sent" | "part_paid" | "paid" | "overdue" | "credit_noted";
+const INVOICE_STATES: { value: InvoiceState; label: string; tone: "neutral" | "amber" | "green" | "red" | "dark" }[] = [
+  { value: "draft", label: "Draft", tone: "neutral" },
+  { value: "waiting", label: "Waiting for signature", tone: "amber" },
+  { value: "sent", label: "Sent", tone: "dark" },
+  { value: "part_paid", label: "Part paid", tone: "amber" },
+  { value: "paid", label: "Paid", tone: "green" },
+  { value: "overdue", label: "Overdue", tone: "red" },
+  { value: "credit_noted", label: "Credit note", tone: "neutral" },
+];
+/** Today in India as YYYY-MM-DD (due dates are whole days). */
+const todayIst = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+const istDate = (iso: string) => new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 10);
+
+/** Where an invoice stands, in one word the team uses: a sent, unpaid invoice past its due date is Overdue. */
+function invoiceState(r: CmInvoiceRow, today = todayIst()): InvoiceState {
+  if (r.status === "draft") return "draft";
+  if (r.held) return "waiting";
+  if (r.status === "paid") return "paid";
+  if (r.status === "credit_noted") return "credit_noted";
+  if (r.status === "overdue" || ((r.status === "issued" || r.status === "partially_paid") && istDate(r.dueDate) < today)) return "overdue";
+  if (r.status === "partially_paid") return "part_paid";
+  return "sent";
+}
+const stateOf = (s: InvoiceState) => INVOICE_STATES.find((x) => x.value === s)!;
+
+/** The search and filter bar above the invoices table, and the table. */
+function InvoiceBrowser({ rows, onSign }: { rows: CmInvoiceRow[]; onSign?: (r: CmInvoiceRow) => void }) {
+  const [q, setQ] = useState("");
+  const [state, setState] = useState("");
+  const [kind, setKind] = useState("");
+  const [client, setClient] = useState("");
+  const today = todayIst();
+  const clients = useMemo(() => [...new Set(rows.map((r) => r.client))].sort(), [rows]);
+  const kinds = useMemo(() => [...new Set(rows.map((r) => r.kind))], [rows]);
+  const needle = q.trim().toLowerCase();
+  const shown = rows.filter(
+    (r) =>
+      (!needle || [r.number, r.client, invoiceKindLabels[r.kind] ?? r.kind, r.signedBy].some((x) => x?.toLowerCase().includes(needle))) &&
+      (!state || invoiceState(r, today) === state) &&
+      (!kind || r.kind === kind) &&
+      (!client || r.client === client),
+  );
+  const filtered = !!(needle || state || kind || client);
   return (
-    <ul className="divide-y divide-border" data-testid="cm-invoice-rows">
-      {rows.map((r) => (
-        <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
-          <span className="min-w-0">
-            <Link href={`/team/invoices/${r.id}`} className="link-plain font-medium underline">
-              {r.number}
-            </Link>
-            <span className="text-ink-muted">
-              {" "}
-              · {r.client} · {invoiceKindLabels[r.kind] ?? r.kind} · {formatINR(r.totalPaise)} · due {day.format(new Date(r.dueDate))}
-            </span>
+    <>
+      <div className="grid gap-2 border-b border-border px-5 py-3 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]" data-testid="cm-invoice-filters">
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search invoice number or client" aria-label="Search invoices" />
+        <Select value={state} onChange={(e) => setState(e.target.value)} aria-label="Status">
+          <option value="">Any status</option>
+          {INVOICE_STATES.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </Select>
+        <Select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Type">
+          <option value="">Any type</option>
+          {kinds.map((k) => (
+            <option key={k} value={k}>
+              {invoiceKindLabels[k] ?? k}
+            </option>
+          ))}
+        </Select>
+        <Select value={client} onChange={(e) => setClient(e.target.value)} aria-label="Client">
+          <option value="">Any client</option>
+          {clients.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {filtered && (
+        <p className="flex items-center justify-between px-5 pt-2 text-xs text-ink-muted">
+          <span>
+            Showing {shown.length} of {rows.length}
           </span>
-          <span className="flex items-center gap-2">
-            {r.status === "draft" ? <Badge>Draft</Badge> : r.held ? <Badge tone="amber">Waiting for signature</Badge> : r.signed ? <Badge tone="green">Signed{r.signedBy ? ` by ${r.signedBy}` : ""}</Badge> : <Badge>Sent</Badge>}
-            {!r.signed && r.status !== "draft" && onSign && (
-              <Button variant="secondary" onClick={() => onSign(r)} data-testid="cm-sign">
-                Sign
-              </Button>
-            )}
-          </span>
-        </li>
-      ))}
-    </ul>
+          <button type="button" className="underline hover:text-ink" onClick={() => (setQ(""), setState(""), setKind(""), setClient(""))}>
+            Clear
+          </button>
+        </p>
+      )}
+      <InvoiceTable rows={shown} empty={filtered ? "No invoices match." : "No invoices yet."} onSign={onSign} />
+    </>
+  );
+}
+
+function InvoiceTable({ rows, empty, onSign }: { rows: CmInvoiceRow[]; empty: string; onSign?: (r: CmInvoiceRow) => void }) {
+  const router = useRouter();
+  const today = todayIst();
+  if (!rows.length) return <p className="px-5 py-6 text-center text-sm text-ink-muted">{empty}</p>;
+  // A click anywhere on a row opens the invoice (not on its link or Sign button).
+  const open = (e: React.MouseEvent, id: string) => {
+    if ((e.target as HTMLElement).closest("a, button")) return;
+    router.push(`/team/invoices/${id}`);
+  };
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[760px] text-sm" data-testid="cm-invoice-rows">
+        <thead>
+          <tr className="border-b border-border text-left text-xs text-ink-muted">
+            <th className="px-5 py-2 font-normal">Invoice</th>
+            <th className="px-3 py-2 font-normal">Client</th>
+            <th className="px-3 py-2 font-normal">Type</th>
+            <th className="px-3 py-2 text-right font-normal">Amount</th>
+            <th className="px-3 py-2 font-normal">Due date</th>
+            <th className="px-3 py-2 font-normal">Status</th>
+            <th className="px-5 py-2 font-normal">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const s = stateOf(invoiceState(r, today));
+            return (
+              <tr key={r.id} onClick={(e) => open(e, r.id)} className="cursor-pointer border-b border-border last:border-b-0 hover:bg-canvas/60">
+                <td className="px-5 py-2.5 whitespace-nowrap">
+                  <Link href={`/team/invoices/${r.id}`} className="link-plain font-medium underline">
+                    {r.number}
+                  </Link>
+                </td>
+                <td className="max-w-56 truncate px-3 py-2.5" title={r.client}>
+                  {r.client}
+                </td>
+                <td className="px-3 py-2.5 whitespace-nowrap text-ink-muted">{invoiceKindLabels[r.kind] ?? r.kind}</td>
+                <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">{formatINR(r.totalPaise)}</td>
+                <td className={`px-3 py-2.5 whitespace-nowrap ${s.value === "overdue" ? "text-red" : ""}`}>{day.format(new Date(r.dueDate))}</td>
+                <td className="px-3 py-2.5">
+                  <Badge tone={s.tone}>{s.label}</Badge>
+                  {r.signed && <span className="mt-0.5 block text-[11px] text-ink-muted">Signed{r.signedBy ? ` by ${r.signedBy}` : ""}</span>}
+                </td>
+                <td className="px-5 py-2.5 text-right">
+                  {!r.signed && r.status !== "draft" && onSign && (
+                    <Button variant="secondary" onClick={() => onSign(r)} data-testid="cm-sign">
+                      Sign
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

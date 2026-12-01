@@ -1,13 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ANY_DATE, DateFilter, FilterBar, FilterSelect, choices, matchesDate, type DateFilterValue } from "@/components/filters";
 import { Badge, LoadState, PageTitle } from "@/components/ui";
 import { when } from "@/components/request-bits";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 
+type Sort = "newest" | "oldest" | "waiting" | "client";
+const SORTS: [Sort, string][] = [
+  ["newest", "Latest message first"],
+  ["oldest", "Oldest message first"],
+  ["waiting", "Waiting for reply first"],
+  ["client", "Client A–Z"],
+];
+
 export default function TeamMessagesPage() {
+  const [client, setClient] = useState("");
+  const [date, setDate] = useState<DateFilterValue>(ANY_DATE);
+  const [sort, setSort] = useState<Sort>("newest");
   const list = useLoad(() => api.threads.list());
   const { reload } = list;
   useEffect(() => {
@@ -17,6 +29,19 @@ export default function TeamMessagesPage() {
   if (!list.data) return <LoadState loading={list.loading} error={list.error} />;
   const waiting = list.data.filter((t) => t.awaitingReply);
   const overdue = waiting.filter((t) => t.awaitingReply?.overdue);
+  const lastAt = (t: (typeof list.data)[number]) => t.lastMessage?.at ?? "";
+  const rows = list.data
+    .filter((t) => (!client || t.client.id === client) && matchesDate(t.lastMessage?.at ?? null, date))
+    .sort((a, b) =>
+      sort === "oldest"
+        ? lastAt(a).localeCompare(lastAt(b))
+        : sort === "client"
+          ? a.client.name.localeCompare(b.client.name)
+          : sort === "waiting"
+            ? Number(!!b.awaitingReply?.overdue) - Number(!!a.awaitingReply?.overdue) || Number(!!b.awaitingReply) - Number(!!a.awaitingReply) || lastAt(b).localeCompare(lastAt(a))
+            : lastAt(b).localeCompare(lastAt(a)),
+    );
+  const active = (client ? 1 : 0) + (date ? 1 : 0);
   return (
     <>
       <PageTitle
@@ -28,8 +53,32 @@ export default function TeamMessagesPage() {
         title="Messages"
         subtitle={`Client conversations. Reply the same working day.${waiting.length ? ` ${waiting.length} waiting for you${overdue.length ? `, ${overdue.length} overdue` : ""}.` : " Nobody is waiting."}`}
       />
+      <FilterBar
+        active={active}
+        onClear={() => {
+          setClient("");
+          setDate(ANY_DATE);
+        }}
+        shown={rows.length}
+        total={list.data.length}
+        noun="conversation"
+        testId="message-filters"
+      >
+        <FilterSelect label="Client" value={client} onChange={setClient} all="All clients" items={choices(list.data, (t) => t.client)} />
+        <DateFilter label="Last message" value={date} onChange={setDate} />
+        <label className="grid gap-1 text-xs text-ink-muted">
+          Sort
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="ui-select min-w-44 border border-border bg-surface-raised px-2 py-1.5 text-sm text-ink">
+            {SORTS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FilterBar>
       <div className="border-t border-border">
-        {list.data.map((t) => (
+        {rows.map((t) => (
           <Link key={t.id} href={`/team/messages/${t.id}`} className="flex items-center justify-between gap-3 border-b border-border py-4 text-sm hover:bg-canvas/40">
             <div className="min-w-0">
               <p className={t.unread ? "font-semibold" : "font-medium"}>
@@ -54,6 +103,7 @@ export default function TeamMessagesPage() {
           </Link>
         ))}
         {list.data.length === 0 && <p className="py-8 text-center text-sm text-ink-muted">No client conversations yet.</p>}
+        {list.data.length > 0 && rows.length === 0 && <p className="py-8 text-center text-sm text-ink-muted">No conversations match these filters.</p>}
       </div>
     </>
   );

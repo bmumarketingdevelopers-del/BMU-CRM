@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { formatINR, type ServiceTaxInvoice } from "@bmu/shared";
 import { documentName, usePrintTitle } from "@/lib/print-title";
+import { InvoiceDownloadButton } from "@/components/service/invoice-download-button";
 import { DocFooter, GREEN, INK, Logo, Qr, QD_CSS, SignBox } from "./quotation-document";
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -115,7 +116,8 @@ function Pages({ t }: { t: ServiceTaxInvoice }) {
         </div>
         <p className="mt-2 text-right text-[9px] text-[#4b5563]">Amount in words: {t.amountInWords}.</p>
 
-        <div className="flex flex-1 flex-col justify-between gap-5 pb-2 pt-5">
+        {/* v69: payment and terms follow each other closely; the signature and Thank-you band sit at the bottom. */}
+        <div className="flex flex-1 flex-col gap-5 pb-2 pt-5">
           {t.balancePaise > 0 && (
             <div className="qd-card flex items-center gap-6 border-l-[3px] px-5 py-3" style={{ borderLeftColor: GREEN }}>
               <div className="min-w-0 flex-1">
@@ -142,7 +144,7 @@ function Pages({ t }: { t: ServiceTaxInvoice }) {
               ))}
             </ul>
           </div>
-          <div className="ml-auto w-[80mm]" data-testid="invoice-signature">
+          <div className="mt-2 ml-auto w-[80mm]" data-testid="invoice-signature">
             <p className="qd-label">For {t.seller.legalName}</p>
             <SignBox signature={t.signatory.signatureUrl} seal={t.signatory.sealUrl} />
             <p className="mt-1 text-[9px] text-[#6b7280]">{[signer.name, signer.role].filter(Boolean).join(", ")}</p>
@@ -169,9 +171,8 @@ export function QuoteInvoice({ t, actions }: { t: ServiceTaxInvoice; actions?: R
     <>
       <style>{QD_CSS}</style>
       <div className="no-print mb-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => window.print()} className="bg-charcoal px-4 py-2 text-sm font-medium text-ivory">
-          Download PDF
-        </button>
+        {/* v68: downloads only once finalized (a draft shows "finalize the invoice to download it"). */}
+        <InvoiceDownloadButton draft={t.status === "draft"} />
         {actions}
         <span className="text-xs text-ink-muted">In the print window choose “Save as PDF” and turn off “Headers and footers”.</span>
       </div>

@@ -56,8 +56,8 @@ export class CreativeController {
   }
 
   @Get('results')
-  summary(@CurrentUser() me: Me, @Query('from') from?: string, @Query('to') to?: string) {
-    return this.creative.results(me, from, to);
+  summary(@CurrentUser() me: Me, @Query('from') from?: string, @Query('to') to?: string, @Query('clientOrgId') clientOrgId?: string) {
+    return this.creative.results(me, from, to, clientOrgId || undefined);
   }
 
   @Post('timers/run')

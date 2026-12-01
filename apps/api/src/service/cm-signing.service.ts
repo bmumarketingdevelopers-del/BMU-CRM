@@ -113,7 +113,8 @@ export class CmSigningService {
       where: { orgId: me.orgId, clientOrg: where, status: { not: 'void' } },
       include: { clientOrg: { select: { name: true } } },
       orderBy: { createdAt: 'desc' },
-      take: 150,
+      // v65: enough for the Invoices page's search and filters to reach older invoices.
+      take: 300,
     });
     const signers = await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.signedById).filter((x): x is string => !!x) } }, select: { id: true, name: true } });
     const view = (i: (typeof rows)[number]): CmInvoiceRow => ({
@@ -130,7 +131,7 @@ export class CmSigningService {
       held: i.status !== 'draft' && invoiceHeld(b, i),
     });
     const all = rows.map(view);
-    return { waiting: all.filter((r) => r.held), recent: all.filter((r) => !r.held).slice(0, 40), requireSignature: b.requireSignature };
+    return { waiting: all.filter((r) => r.held), recent: all.filter((r) => !r.held), requireSignature: b.requireSignature };
   }
 
   async taxInvoice(me: Me, id: string): Promise<ServiceTaxInvoice> {

@@ -49,7 +49,15 @@ export function NotificationBell({ look = "sidebar" }: { look?: "sidebar" | "top
   }, [open]);
 
   const unread = data?.unread ?? 0;
-  const markAll = () => api.notifications.read("all").then(setData, () => {});
+  // v63: "Mark all read" clears the list too; ✕ or a swipe clears one. They leave at once and the server catches up.
+  const clearAll = () => {
+    setData({ unread: 0, items: [] });
+    api.notifications.dismiss("all").then(setData, refresh);
+  };
+  const dismissOne = (id: string) => {
+    setData((d) => (d ? { unread: Math.max(0, d.unread - (d.items.some((n) => n.id === id && !n.read) ? 1 : 0)), items: d.items.filter((n) => n.id !== id) } : d));
+    api.notifications.dismiss([id]).then(setData, refresh);
+  };
   const markOne = (id: string) => api.notifications.read([id]).then(setData, () => {});
 
   return (
@@ -73,33 +81,16 @@ export function NotificationBell({ look = "sidebar" }: { look?: "sidebar" | "top
         <div className={top ? "top-bell-list design-glass-menu fixed left-4 right-4 top-16 z-50 text-ink sm:left-auto sm:right-6 sm:w-80" : "fixed left-4 right-4 top-16 z-50 border border-border bg-surface-raised text-ink shadow-xl sm:left-auto sm:right-4 sm:w-80 md:left-[15.5rem] md:right-auto md:top-4"}>
           <div className="flex items-center justify-between border-b border-border px-3 py-2 text-sm">
             <span className="font-semibold">Notifications</span>
-            {unread > 0 && (
-              <button className="text-xs underline" onClick={markAll}>
-                Mark all read
+            {!!data?.items.length && (
+              <button className="text-xs underline" onClick={clearAll} data-testid="notifications-clear-all">
+                {unread > 0 ? "Mark all read" : "Clear all"}
               </button>
             )}
           </div>
-          <ul className="max-h-96 divide-y divide-border overflow-y-auto text-sm">
-            {data?.items.map((n) => {
-              const inner = (
-                <>
-                  <p className={`${n.read ? "" : "font-semibold"} ${n.critical && !n.read ? "text-red" : ""}`}>{n.title}</p>
-                  {n.body && <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{n.body}</p>}
-                  <p className="mt-0.5 text-[11px] text-ink-muted">{when.format(new Date(n.at))}</p>
-                </>
-              );
-              return (
-                <li key={n.id} className={n.read ? "" : "bg-green/5"}>
-                  {n.link ? (
-                    <Link href={n.link} className="block px-3 py-2 hover:bg-canvas/50" onClick={() => (markOne(n.id), setOpen(false))}>
-                      {inner}
-                    </Link>
-                  ) : (
-                    <div className="px-3 py-2">{inner}</div>
-                  )}
-                </li>
-              );
-            })}
+          <ul className="max-h-96 divide-y divide-border overflow-x-hidden overflow-y-auto text-sm">
+            {data?.items.map((n) => (
+              <NotificationRow key={n.id} n={n} onOpen={() => (markOne(n.id), setOpen(false))} onDismiss={() => dismissOne(n.id)} />
+            ))}
             {data && data.items.length === 0 && <li className="px-3 py-6 text-center text-ink-muted">You&apos;re all caught up.</li>}
           </ul>
           {askPush && (
@@ -110,5 +101,107 @@ export function NotificationBell({ look = "sidebar" }: { look?: "sidebar" | "top
         </div>
       )}
     </div>
+  );
+}
+
+/** v63: how far (px) a finger must swipe a notification left or right to clear it. */
+const SWIPE_CLEAR_PX = 80;
+
+/**
+ * v63: one notification. Tap opens it (and marks it read); ✕ clears it; on a touch screen, swiping it left or right
+ * past SWIPE_CLEAR_PX slides it away and clears it (a shorter swipe springs back). Up/down still scrolls the list.
+ */
+function NotificationRow({ n, onOpen, onDismiss }: { n: NotificationView; onOpen: () => void; onDismiss: () => void }) {
+  const [dx, setDx] = useState(0);
+  const [leaving, setLeaving] = useState<0 | 1 | -1>(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; y: number; id: number; horizontal: boolean | null } | null>(null);
+  const swiped = useRef(false);
+
+  const leave = (dir: 1 | -1) => {
+    setLeaving(dir);
+    setTimeout(onDismiss, 180);
+  };
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, horizontal: null };
+    swiped.current = false;
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const mx = e.clientX - d.x;
+    const my = e.clientY - d.y;
+    // Decide once whether this is a sideways swipe or the list scrolling.
+    if (d.horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
+      d.horizontal = Math.abs(mx) > Math.abs(my);
+      if (d.horizontal) {
+        // Keep following the finger even if it slides off the row.
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setDragging(true);
+      }
+    }
+    if (!d.horizontal) return;
+    swiped.current = true;
+    setDx(mx);
+  };
+  const onPointerEnd = () => {
+    const d = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (!d?.horizontal) return;
+    if (Math.abs(dx) >= SWIPE_CLEAR_PX) leave(dx > 0 ? 1 : -1);
+    else setDx(0);
+  };
+
+  const inner = (
+    <>
+      <p className={`${n.read ? "" : "font-semibold"} ${n.critical && !n.read ? "text-red" : ""}`}>{n.title}</p>
+      {n.body && <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{n.body}</p>}
+      <p className="mt-0.5 text-[11px] text-ink-muted">{when.format(new Date(n.at))}</p>
+    </>
+  );
+  const offset = leaving ? `${leaving * 110}%` : `${dx}px`;
+  return (
+    <li
+      className={`relative touch-pan-y select-none ${n.read ? "" : "bg-green/5"}`}
+      style={{ transform: `translateX(${offset})`, opacity: leaving ? 0 : 1 - Math.min(0.6, Math.abs(dx) / 300), transition: dragging ? "none" : "transform 180ms ease, opacity 180ms ease" }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      // A swipe is not a tap: don't open the notification at the end of one.
+      onClickCapture={(e) => {
+        if (swiped.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          swiped.current = false;
+        }
+      }}
+      data-testid="notification-row"
+    >
+      {n.link ? (
+        <Link href={n.link} className="block py-2 pr-9 pl-3 hover:bg-canvas/50" onClick={onOpen} draggable={false}>
+          {inner}
+        </Link>
+      ) : (
+        <div className="py-2 pr-9 pl-3">{inner}</div>
+      )}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          leave(1);
+        }}
+        className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink"
+        aria-label={`Clear notification: ${n.title}`}
+        title="Clear"
+        data-testid="notification-dismiss"
+      >
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
+    </li>
   );
 }

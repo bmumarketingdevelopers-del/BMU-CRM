@@ -208,9 +208,11 @@ export class CreativeService implements OnModuleInit, OnModuleDestroy {
     const f = from ? new Date(from) : new Date(Date.now() - 30 * DAY);
     const t = to ? new Date(to) : new Date();
     if (Number.isNaN(f.getTime()) || Number.isNaN(t.getTime()) || t <= f) throw new BadRequestException('Pick a valid date range');
-    const where: Prisma.DeliverableWhereInput = clientOrgId
-      ? { orgId: me.orgId, status: 'published', publishedAt: { gte: f, lt: t }, cycle: { engagement: { clientOrgId } } }
-      : { orgId: me.orgId, status: 'published', publishedAt: { gte: f, lt: t }, cycle: { engagement: await visibleEngagementWhere(this.prisma, me) } };
+    // A client sees their own company; the team sees the clients they may see, optionally narrowed to one client
+    // (the Content calendar's client filter) — never a client outside their own visibility.
+    const engagement: Prisma.EngagementWhereInput =
+      me.type === 'client' && clientOrgId ? { clientOrgId } : { AND: [await visibleEngagementWhere(this.prisma, me), ...(clientOrgId ? [{ clientOrgId }] : [])] };
+    const where: Prisma.DeliverableWhereInput = { orgId: me.orgId, status: 'published', publishedAt: { gte: f, lt: t }, cycle: { engagement } };
     const posts = await this.prisma.deliverable.findMany({ where, select: { id: true, title: true, channel: true, liveUrl: true, cycle: { select: { engagement: { select: { clientOrg: { select: { id: true, name: true } } } } } } }, take: 2000 });
     const metrics = posts.length ? await this.prisma.postMetric.findMany({ where: { deliverableId: { in: posts.map((p) => p.id) } }, orderBy: { createdAt: 'desc' } }) : [];
     const latest = new Map<string, (typeof metrics)[number]>();

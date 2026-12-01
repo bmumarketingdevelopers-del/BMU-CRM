@@ -16,6 +16,11 @@ export const quotationsApi = (t: Transport) => ({
     update: (id: string, body: QuoteSaveInput) => t.patch<QuoteView>(`/quotes/${id}`, body),
     send: (id: string) => t.post<QuoteView & { message: string }>(`/quotes/${id}/send`),
     cancel: (id: string) => t.post<QuoteView>(`/quotes/${id}/cancel`),
+    /** v70: finalize a draft (editing locks; the PDF loses its DRAFT mark), or reopen it as a draft (until sent). */
+    finalize: (id: string) => t.post<QuoteView & { message: string }>(`/quotes/${id}/finalize`),
+    reopen: (id: string) => t.post<QuoteView & { message: string }>(`/quotes/${id}/reopen`),
+    /** v69: delete a draft quotation. */
+    deleteDraft: (id: string) => t.del<{ id: string; message: string }>(`/quotes/${id}`),
     overview: (body: QuoteOverviewInput) => t.post<{ text: string; ai: boolean }>("/quotes/overview", body),
     /** The GST % and BMU's own state, so the form can show CGST + SGST or IGST before saving. */
     formSettings: () => t.get<{ gstRatePct: number; sellerStateCode: string; sellerState: string; company: string }>("/quotes/form-settings"),

@@ -1189,7 +1189,8 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (p:
 // CSV export
 
 /** Download rows as a CSV file (opens in Excel / Google Sheets). Values are written as shown. */
-export function CsvButton<T>({ rows, columns, filename, label = "Export CSV" }: { rows: T[]; columns: { header: string; value: (row: T) => string | number | null | undefined }[]; filename: string; label?: string }) {
+/** v71: `className` replaces the default look (e.g. the bulk bar's light-on-dark button). */
+export function CsvButton<T>({ rows, columns, filename, label = "Export CSV", className }: { rows: T[]; columns: { header: string; value: (row: T) => string | number | null | undefined }[]; filename: string; label?: string; className?: string }) {
   const csv = useMemo(() => {
     const esc = (v: unknown) => {
       const s = v === null || v === undefined ? "" : String(v);
@@ -1209,7 +1210,7 @@ export function CsvButton<T>({ rows, columns, filename, label = "Export CSV" }: 
         a.click();
         URL.revokeObjectURL(url);
       }}
-      className="csv-button border border-border px-3 py-1.5 text-sm text-ink-muted hover:text-ink disabled:opacity-40"
+      className={`csv-button ${className ?? "border border-border px-3 py-1.5 text-sm text-ink-muted hover:text-ink disabled:opacity-40"}`}
     >
       {/* New design only: a green download icon so it reads as "download this table" (globals.css, section 24). */}
       <span aria-hidden className="csv-button-icon">
