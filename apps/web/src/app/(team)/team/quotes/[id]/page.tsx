@@ -93,8 +93,8 @@ export default function QuotePage({ params }: { params: Promise<{ id: string }> 
   const status = quoteStatusLabels[q.status].team;
   return (
     <>
-      <Link href="/team/quotes" className="text-sm underline">
-        ← Quotations
+      <Link href="/team/quotes" className="link-back link-plain text-sm underline">
+        <span className="classic-only">← </span>Quotations
       </Link>
       <PageTitle
         title={`${q.number} · ${q.content.title}`}

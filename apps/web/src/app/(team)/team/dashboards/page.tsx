@@ -17,8 +17,8 @@ export default async function TeamDashboardsPage() {
         subtitle="Dashboards made for you and your team."
         action={
           admin ? (
-            <Link href="/admin/dashboards" className="text-sm text-ink-muted hover:text-ink">
-              Dashboard Studio →
+            <Link href="/admin/dashboards" className="link-arrow text-sm text-ink-muted hover:text-ink">
+              Dashboard Studio<span className="classic-only"> →</span>
             </Link>
           ) : undefined
         }
@@ -33,7 +33,7 @@ export default async function TeamDashboardsPage() {
                     <span className="block font-medium">{d.name}</span>
                     {d.description && <span className="block truncate text-sm text-ink-muted">{d.description}</span>}
                   </span>
-                  <span className="shrink-0 text-sm text-ink-muted">Open →</span>
+                  <span className="link-arrow shrink-0 text-sm text-ink-muted">Open<span className="classic-only"> →</span></span>
                 </Link>
               </li>
             ))}

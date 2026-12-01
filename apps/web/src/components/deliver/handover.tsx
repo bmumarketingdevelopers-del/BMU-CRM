@@ -93,7 +93,7 @@ export function HandoverContents({ v, onChange }: { v: DeliverHandoverView; onCh
                   <p className="mt-1 whitespace-pre-wrap break-all font-mono text-xs">
                     {i.kind === "credential" && !reveal[i.id] ? "••••••••" : i.value}{" "}
                     {i.kind === "credential" && (
-                      <button className="font-sans underline" onClick={() => setReveal((r) => ({ ...r, [i.id]: !r[i.id] }))}>
+                      <button className="link-plain font-sans underline" onClick={() => setReveal((r) => ({ ...r, [i.id]: !r[i.id] }))}>
                         {reveal[i.id] ? "hide" : "show"}
                       </button>
                     )}

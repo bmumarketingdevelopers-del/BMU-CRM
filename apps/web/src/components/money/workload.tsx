@@ -92,8 +92,8 @@ export function Workload() {
         }
         action={
           <div className="flex gap-2 text-sm">
-            <Button variant="secondary" onClick={() => move(-1)}>← Earlier</Button>
-            <Button variant="secondary" onClick={() => move(1)}>Later →</Button>
+            <Button variant="secondary" className="link-back" onClick={() => move(-1)}><span className="classic-only">← </span>Earlier</Button>
+            <Button variant="secondary" className="link-next" onClick={() => move(1)}>Later<span className="classic-only"> →</span></Button>
             <Button variant={v.canBook ? "secondary" : "primary"} onClick={() => { setMsg({}); setDraft(null); setPassing(true); }} data-testid="pass-task">Pass a task</Button>
             {v.canBook && !tasksMode && <Button onClick={() => { setPassing(false); open(null, from); }} data-testid="new-booking">Book someone</Button>}
           </div>
@@ -172,7 +172,7 @@ export function Workload() {
                     )}
                     <span className="block text-xs text-ink-muted">
                       {(p.specialty ?? p.role).replaceAll("_", " ")} ·{" "}
-                      {v.canSetHours ? <button className="underline" onClick={() => setHours(p)}>{p.weeklyHours}h/week</button> : `${p.weeklyHours}h/week`}
+                      {v.canSetHours ? <button className="link-plain underline" onClick={() => setHours(p)}>{p.weeklyHours}h/week</button> : `${p.weeklyHours}h/week`}
                     </span>
                   </td>
                   {p.cells.map((c) => (
@@ -202,7 +202,7 @@ export function Workload() {
                         <ul className="space-y-1 text-xs">
                           {p.tasks.map((t) => (
                             <li key={t.id} className="flex flex-wrap justify-between gap-2">
-                              <a href={`/team/tasks/${t.id}`} className="underline">
+                              <a href={`/team/tasks/${t.id}`} className="link-plain underline">
                                 {t.title}
                               </a>
                               <span className="text-ink-muted">

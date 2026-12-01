@@ -57,7 +57,7 @@ type Service = ClientsDetail["services"][number];
 type Modal = { kind: "edit" | "invite" | "brand" | "health" | "offboard" | "archive" } | { kind: "tier" | "pause" | "gate" | "subs" | "remove"; service: Service } | null;
 type Notify = ReturnType<typeof useActions>["notify"];
 
-const addCls = "border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink";
+const addCls = "border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink ui-soft-button";
 const roleName = (r: string) => clientRoleLabels[r as ClientTeamRole]?.name ?? human(r);
 
 export default function Client360Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -96,8 +96,8 @@ export default function Client360Page({ params, searchParams }: { params: Promis
   if (!c)
     return (
       <div className="[&_.grid>*]:min-w-0">
-        <Link href="/team/clients" className="text-sm text-ink-muted hover:text-ink">
-          ← All clients
+        <Link href="/team/clients" className="text-sm text-ink-muted hover:text-ink link-back">
+          <span className="classic-only">← </span>All clients
         </Link>
         <div className="mt-6">
           <LoadState loading={!error} error={error} />
@@ -128,8 +128,8 @@ export default function Client360Page({ params, searchParams }: { params: Promis
 
   return (
     <div className="[&_.grid>*]:min-w-0">
-      <Link href="/team/clients" className="text-sm text-ink-muted hover:text-ink">
-        ← All clients
+      <Link href="/team/clients" className="text-sm text-ink-muted hover:text-ink link-back">
+        <span className="classic-only">← </span>All clients
       </Link>
       <PageTitle
         presence={{ entity: "ClientOrg", id: id }}
@@ -368,8 +368,8 @@ export default function Client360Page({ params, searchParams }: { params: Promis
                   + Add request
                 </button>
               )}
-              <Link href="/team/requests" className="text-xs text-ink-muted hover:text-ink">
-                Requests inbox →
+              <Link href="/team/requests" className="text-xs text-ink-muted hover:text-ink link-arrow">
+                Requests inbox<span className="classic-only"> →</span>
               </Link>
             </span>
           }
@@ -501,8 +501,8 @@ export default function Client360Page({ params, searchParams }: { params: Promis
                 + Add note
               </button>
               {threadId && (
-                <Link href={`/team/messages/${threadId}`} className="text-xs text-ink-muted hover:text-ink">
-                  Open conversation →
+                <Link href={`/team/messages/${threadId}`} className="text-xs text-ink-muted hover:text-ink link-arrow">
+                  Open conversation<span className="classic-only"> →</span>
                 </Link>
               )}
             </span>
@@ -695,7 +695,7 @@ function ArchiveDialog({ client, onClose, onDone }: { client: ClientsDetail; onC
           <button type="button" className={`px-4 py-2 text-sm font-medium text-ivory disabled:opacity-40 ${restore ? "bg-charcoal" : "bg-red"}`} disabled={busy || (!restore && reason.trim().length < 3)} onClick={submit}>
             {restore ? "Restore" : "Archive"}
           </button>
-          <button type="button" className="border border-border px-3 py-2 text-sm" onClick={onClose}>
+          <button type="button" className="border border-border px-3 py-2 text-sm ui-soft-button" onClick={onClose}>
             Cancel
           </button>
         </>

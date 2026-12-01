@@ -163,7 +163,7 @@ export function AddButton({ onClick, children = "+ Add", testId }: { onClick: ()
 
 export function GhostButton({ onClick, children, disabled, testId }: { onClick: () => void; children: ReactNode; disabled?: boolean; testId?: string }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink disabled:opacity-40" data-testid={testId}>
+    <button type="button" onClick={onClick} disabled={disabled} className="border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink disabled:opacity-40 ui-soft-button" data-testid={testId}>
       {children}
     </button>
   );

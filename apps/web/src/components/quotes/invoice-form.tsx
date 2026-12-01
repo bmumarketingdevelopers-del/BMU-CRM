@@ -147,8 +147,8 @@ export function InvoiceForm({ id, presetClientId = "" }: { id?: string; presetCl
   if (!loaded) return <LoadState loading={!error} error={error} />;
   return (
     <>
-      <Link href={id ? `/team/invoices/${id}` : "/team/invoices"} className="mb-4 inline-block text-sm underline">
-        ← {id ? "Back to the invoice" : "Invoices"}
+      <Link href={id ? `/team/invoices/${id}` : "/team/invoices"} className="link-back link-plain mb-4 inline-block text-sm underline">
+        <span className="classic-only">← </span>{id ? "Back to the invoice" : "Invoices"}
       </Link>
       <PageTitle title={id ? `Edit invoice ${number ?? ""}` : "New invoice"} subtitle="Choose the client: their services, Bill to and the overview are filled in for you. Check them, then save." />
       {locked && <p className="mb-4 border border-[#9a6b00] bg-[#9a6b00]/10 px-3 py-2 text-sm" data-testid="invoice-locked">{locked}</p>}

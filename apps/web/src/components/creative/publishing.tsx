@@ -134,7 +134,7 @@ export function PublishingSettings() {
                       <span key={c.id} className="mr-2 mb-1 inline-flex items-center gap-1 border border-border bg-canvas px-2 py-0.5 text-xs">
                         {deliverChannelLabels[c.platform]}:{" "}
                         {c.url ? (
-                          <a href={c.url} target="_blank" rel="noreferrer" className="underline">
+                          <a href={c.url} target="_blank" rel="noreferrer" className="link-plain underline">
                             {c.handle}
                           </a>
                         ) : (

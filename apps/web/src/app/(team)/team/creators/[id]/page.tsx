@@ -24,8 +24,8 @@ export default function CreatorPage({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="[&_.grid>*]:min-w-0">
-      <Link href="/team/creators" className="text-sm text-ink-muted hover:text-ink">
-        ← Creators
+      <Link href="/team/creators" className="link-back text-sm text-ink-muted hover:text-ink">
+        <span className="classic-only">← </span>Creators
       </Link>
       {!c ? (
         <div className="mt-6">

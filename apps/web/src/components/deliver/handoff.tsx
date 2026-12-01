@@ -109,7 +109,7 @@ function Row({ d, showProject, onChanged }: { d: HandoffDeliverable; showProject
           <span className="ml-2 text-xs capitalize text-ink-muted">{d.type}</span>
           {showProject && (
             <p className="text-xs text-ink-muted">
-              <Link href={`/team/projects/${d.project.id}`} className="underline">
+              <Link href={`/team/projects/${d.project.id}`} className="link-plain underline">
                 {d.project.client} · {d.project.service}
               </Link>
               {d.project.cm ? ` · CM ${d.project.cm.name}` : ""}

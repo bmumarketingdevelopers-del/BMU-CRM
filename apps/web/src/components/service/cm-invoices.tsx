@@ -77,7 +77,7 @@ function Rows({ rows, empty, onSign }: { rows: CmInvoiceRow[]; empty: string; on
       {rows.map((r) => (
         <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
           <span className="min-w-0">
-            <Link href={`/team/invoices/${r.id}`} className="font-medium underline">
+            <Link href={`/team/invoices/${r.id}`} className="link-plain font-medium underline">
               {r.number}
             </Link>
             <span className="text-ink-muted">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AirplaneTilt, CalendarBlank, CheckSquareOffset, Gauge } from "@phosphor-icons/react/dist/ssr";
 import { craftSpecialtyLabel, craftWorkspace, isCraftManager } from "@bmu/shared";
 import { CraftDashboard } from "@/components/craft/craft-dashboard";
 import { ManagerDashboard } from "@/components/craft/manager-dashboard";
@@ -32,12 +33,14 @@ export default async function MyDay() {
           title={`${greeting()}, ${me.name.split(" ")[0]}`}
           subtitle={`${today.format(new Date())}. Your ${craftSpecialtyLabel(me.specialty).toLowerCase()} workspace: what to do next, client feedback and how your work is trending.`}
           action={
-            <div className="flex gap-4 text-sm">
-              <Link href="/team/tasks" className="text-ink-muted hover:text-ink">
-                All tasks →
+            <div className="page-actions flex flex-wrap gap-4 text-sm">
+              <Link href="/team/tasks" className="page-action-link text-ink-muted hover:text-ink">
+                <CheckSquareOffset className="page-action-icon" size={18} weight="duotone" aria-hidden />
+                All tasks <span className="page-action-arrow">→</span>
               </Link>
-              <Link href="/team/profile" className="text-ink-muted hover:text-ink">
-                Leave & attendance →
+              <Link href="/team/profile" className="page-action-link text-ink-muted hover:text-ink">
+                <AirplaneTilt className="page-action-icon" size={18} weight="duotone" aria-hidden />
+                Leave &amp; attendance <span className="page-action-arrow">→</span>
               </Link>
               {customise}
             </div>
@@ -55,12 +58,14 @@ export default async function MyDay() {
           title={`${greeting()}, ${me.name.split(" ")[0]}`}
           subtitle={`${today.format(new Date())}. Assign work, keep clients moving and see who has room.`}
           action={
-            <div className="flex gap-4 text-sm">
-              <Link href="/team/tasks" className="text-ink-muted hover:text-ink">
-                Team tasks →
+            <div className="page-actions flex flex-wrap gap-4 text-sm">
+              <Link href="/team/tasks" className="page-action-link text-ink-muted hover:text-ink">
+                <CheckSquareOffset className="page-action-icon" size={18} weight="duotone" aria-hidden />
+                Team tasks <span className="page-action-arrow">→</span>
               </Link>
-              <Link href="/team/capacity" className="text-ink-muted hover:text-ink">
-                Capacity →
+              <Link href="/team/capacity" className="page-action-link text-ink-muted hover:text-ink">
+                <Gauge className="page-action-icon" size={18} weight="duotone" aria-hidden />
+                Capacity <span className="page-action-arrow">→</span>
               </Link>
               {customise}
             </div>
@@ -78,12 +83,14 @@ export default async function MyDay() {
         title={`${greeting()}, ${me.name.split(" ")[0]}`}
         subtitle={`${today.format(new Date())}. Your tasks, attendance and end-of-day report in one place.`}
         action={
-          <div className="flex gap-4 text-sm">
-            <Link href="/team/calendar" className="text-ink-muted hover:text-ink">
-              Calendar →
+          <div className="page-actions flex flex-wrap gap-4 text-sm">
+            <Link href="/team/calendar" className="page-action-link text-ink-muted hover:text-ink">
+              <CalendarBlank className="page-action-icon" size={18} weight="duotone" aria-hidden />
+              Calendar <span className="page-action-arrow">→</span>
             </Link>
-            <Link href="/team/profile" className="text-ink-muted hover:text-ink">
-              Leave & attendance →
+            <Link href="/team/profile" className="page-action-link text-ink-muted hover:text-ink">
+              <AirplaneTilt className="page-action-icon" size={18} weight="duotone" aria-hidden />
+              Leave &amp; attendance <span className="page-action-arrow">→</span>
             </Link>
             {customise}
           </div>

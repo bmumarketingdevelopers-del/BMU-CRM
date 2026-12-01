@@ -44,8 +44,8 @@ export function ContentWeekPanel() {
       title="Content this week"
       subtitle="Social posts in the next 7 days, work waiting on clients, posts past their time and failed auto-publishing."
       action={
-        <Link href="/team/content-calendar" className="text-xs text-ink-muted hover:text-ink">
-          Content calendar →
+        <Link href="/team/content-calendar" className="link-arrow text-xs text-ink-muted hover:text-ink">
+          Content calendar<span className="classic-only"> →</span>
         </Link>
       }
     >

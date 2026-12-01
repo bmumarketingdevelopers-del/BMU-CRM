@@ -146,7 +146,7 @@ export function PassRequests({ data, onDone, onError }: { data: TaskPassView; on
             {data.received.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <a href={`/team/tasks/${r.taskId}`} className="font-medium underline">{r.task}</a>
+                  <a href={`/team/tasks/${r.taskId}`} className="link-plain font-medium underline">{r.task}</a>
                   <span className="block text-xs text-ink-muted">From {r.from} · {r.deadline ? `due ${day(r.deadline)}` : "no deadline"}</span>
                   {r.note && <p className="mt-1 text-xs">Handover: {r.note}</p>}
                 </div>

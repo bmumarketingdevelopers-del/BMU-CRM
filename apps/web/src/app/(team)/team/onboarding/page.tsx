@@ -19,7 +19,7 @@ export default function MyOnboardingPage() {
       {mine.data && !open && (
         <Panel>
           <Empty>
-            You have no onboarding checklist of your own. <Link href="/team" className="underline">Back to My Day</Link>
+            You have no onboarding checklist of your own. <Link href="/team" className="link-back link-plain underline">Back to My Day</Link>
           </Empty>
         </Panel>
       )}

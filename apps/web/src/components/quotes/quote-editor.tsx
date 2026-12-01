@@ -438,7 +438,7 @@ export function QuoteEditor({
           (picking ? (
             <PriceListPicker onPick={addLine} onBlank={() => addLine(blankLine())} onCancel={() => setPicking(false)} />
           ) : (
-            <button type="button" className="justify-self-start border border-border px-3 py-1.5 text-sm hover:border-ink" onClick={() => setPicking(true)} data-testid="quote-add-line">
+            <button type="button" className="ui-soft-button justify-self-start border border-border px-3 py-1.5 text-sm hover:border-ink" onClick={() => setPicking(true)} data-testid="quote-add-line">
               Add item
             </button>
           ))}

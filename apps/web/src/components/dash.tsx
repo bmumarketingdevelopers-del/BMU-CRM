@@ -13,8 +13,8 @@ export function StatTile({ label, value, hint, delta, tone = "default", href }: 
     <>
       <p className="stat-tile-label text-[13px] text-ink-muted">{label}</p>
       <p className={`stat-tile-value mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums ${toneText[tone]}`}>{value}</p>
-      <div className="mt-2 flex min-h-4 items-center gap-2 text-xs text-ink-muted">
-        {delta && <span className={(delta.good ?? delta.up) ? toneText.good : toneText.bad}>{delta.up ? "▲" : "▼"} {delta.value}</span>}
+      <div className="stat-tile-foot mt-2 flex min-h-4 items-center gap-2 text-xs text-ink-muted">
+        {delta && <span className={(delta.good ?? delta.up) ? `stat-tile-delta stat-tile-delta-good ${toneText.good}` : `stat-tile-delta stat-tile-delta-bad ${toneText.bad}`}>{delta.up ? "▲" : "▼"} {delta.value}</span>}
         {hint}
       </div>
     </>

@@ -33,8 +33,8 @@ function Feed({ days, setDays }: { days: Days; setDays: (d: Days) => void }) {
       action={
         <span className="flex items-center gap-3">
           <Tabs value={days} onChange={setDays} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
-          <Link href="/team/files?shared=clients" className="text-xs text-ink-muted hover:text-ink">
-            All →
+          <Link href="/team/files?shared=clients" className="link-arrow text-xs text-ink-muted hover:text-ink">
+            All<span className="classic-only"> →</span>
           </Link>
         </span>
       }

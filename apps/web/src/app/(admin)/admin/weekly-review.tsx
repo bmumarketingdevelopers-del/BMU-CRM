@@ -171,8 +171,8 @@ function PlaceCard({ href, title, value, unit, hint, tone = "default" }: { href:
     <Link href={href} className="group flex h-full min-w-0 flex-col border border-border bg-surface-raised p-5 transition-colors hover:bg-canvas/50">
       <span className="flex items-center justify-between gap-3">
         <span className="text-[15px] font-semibold tracking-tight">{title}</span>
-        <span aria-hidden className="text-ink-muted transition-colors group-hover:text-ink">
-          →
+        <span aria-hidden className="link-arrow text-ink-muted transition-colors group-hover:text-ink">
+          <span className="classic-only">→</span>
         </span>
       </span>
       {value !== undefined && (
@@ -220,8 +220,8 @@ function Attention({ title, href, empty, children }: { title: string; href: stri
       title={title}
       flush
       action={
-        <Link href={href} className="text-xs text-ink-muted hover:text-ink">
-          See all →
+        <Link href={href} className="text-xs text-ink-muted hover:text-ink link-arrow">
+          See all<span className="classic-only"> →</span>
         </Link>
       }
     >

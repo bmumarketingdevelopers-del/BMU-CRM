@@ -2,7 +2,7 @@
 // Advanced chart kit (v9): line/area with forecast bands, funnel, heatmap, waterfall, cohort grid, donut,
 // plus a period picker and CSV export. Same quiet palette as dash.tsx: charcoal for data, green for the one
 // thing to notice, grey for comparison, amber/red only for problems. Pure SVG, no chart library.
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Empty } from "@/components/dash";
 
 export const chartColors = { dark: "#121F2F", green: "#8BB72C", grey: "#B9BDC4", muted: "#DCDDD8", amber: "#D9A400", red: "#C4553D", blue: "#4C6A92" } as const;
@@ -25,6 +25,7 @@ export function LineChart({
   format = (n) => String(Math.round(n)),
   height = 200,
   splitAt,
+  splitLabel = "Still to come",
 }: {
   labels: string[];
   series: LineSeries[];
@@ -34,6 +35,8 @@ export function LineChart({
   height?: number;
   /** Index from which the x axis is "future" (shaded background), e.g. forecast months. */
   splitAt?: number;
+  /** New design only: the small tag on the shaded "future" part (e.g. "Planned"). */
+  splitLabel?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 640;
@@ -69,14 +72,22 @@ export function LineChart({
     : "";
   const step = labels.length > 1 ? (W - pad.l - pad.r) / (labels.length - 1) : W;
   const tickEvery = Math.max(1, Math.ceil(labels.length / 8));
+  const future = splitAt !== undefined && splitAt < labels.length;
   return (
     <div>
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height }} preserveAspectRatio="none" role="img" aria-label={series.map((s) => s.label).join(", ")} onMouseLeave={() => setHover(null)}>
+        {/* New design only: the "future" part is a soft striped band behind the lines, with a small tag (globals.css,
+            section 25). The classic look keeps its plain shade (the rect in the chart below). */}
+        {future && (
+          <div aria-hidden className="chart-future-shade" style={{ left: `${(Math.max(0, x(splitAt) - step / 2) / W) * 100}%` }} data-testid="chart-future-shade">
+            <span className="chart-future-shade-label">{splitLabel}</span>
+          </div>
+        )}
+        <svg viewBox={`0 0 ${W} ${H}`} className="relative w-full" style={{ height }} preserveAspectRatio="none" role="img" aria-label={series.map((s) => s.label).join(", ")} onMouseLeave={() => setHover(null)}>
           {[0.25, 0.5, 0.75].map((f) => (
             <line key={f} x1={pad.l} x2={W - pad.r} y1={pad.t + f * (H - pad.t - pad.b)} y2={pad.t + f * (H - pad.t - pad.b)} stroke="#ebeae6" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           ))}
-          {splitAt !== undefined && splitAt < labels.length && <rect x={x(splitAt) - step / 2} y={0} width={W - x(splitAt) + step / 2} height={H} fill="#f6f5f1" />}
+          {future && <rect className="chart-future-shade-classic" x={x(splitAt) - step / 2} y={0} width={W - x(splitAt) + step / 2} height={H} fill="#f6f5f1" />}
           {bandPath && <path d={bandPath} fill={chartColors.green} opacity={0.14} />}
           {target && <line x1={pad.l} x2={W - pad.r} y1={y(target.value)} y2={y(target.value)} stroke={chartColors.amber} strokeDasharray="4 4" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
           {series.map((s) =>
@@ -186,6 +197,773 @@ export function FunnelChart({ steps, format = (n) => String(n) }: { steps: { lab
 // Heatmap
 
 /** Grid of cells shaded by value (e.g. requests by weekday × hour). Null cells are blank. */
+/** A smooth line through the points that never overshoots (monotone cubic, Fritsch–Carlson): no dips below zero. */
+function smoothPath(pts: { x: number; y: number }[]): string {
+  const n = pts.length;
+  if (!n) return "";
+  const f = (v: number) => v.toFixed(1);
+  if (n === 1) return `M${f(pts[0].x)},${f(pts[0].y)}`;
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1].x - pts[i].x;
+    m[i] = (pts[i + 1].y - pts[i].y) / (dx[i] || 1);
+  }
+  const t: number[] = new Array(n);
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) {
+      t[i] = 0;
+      t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const s = a * a + b * b;
+    if (s > 9) {
+      const k = 3 / Math.sqrt(s);
+      t[i] = k * a * m[i];
+      t[i + 1] = k * b * m[i];
+    }
+  }
+  let d = `M${f(pts[0].x)},${f(pts[0].y)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${f(pts[i].x + h)},${f(pts[i].y + t[i] * h)} ${f(pts[i + 1].x - h)},${f(pts[i + 1].y - t[i + 1] * h)} ${f(pts[i + 1].x)},${f(pts[i + 1].y)}`;
+  }
+  return d;
+}
+
+/** A round top for an axis: 1, 2, 2.5 or 5 × a power of ten. */
+function niceTop(v: number) {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const r = v / p;
+  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * p;
+}
+
+/**
+ * Weekly smooth curves (new design; Hari's sample after the pill bars): each series is a smooth line with a colour
+ * fade (e.g. BMU green into sky blue) and a soft glow; the first one has a faint area under it. `lines` are thin light
+ * sky blue lines from the bottom, one per week (like the sample's vertical lines): either the curve's own figures
+ * (no label: they rise to the curve) or another figure with its own label (e.g. tasks due under a tasks finished curve). A light grid with values on the left; weeks from
+ * `splitAt` on sit in a striped "still to come" band with a tag. Hovering a week shows a glowing dot and its numbers.
+ * Drawn at the real width (measured), so lines and glows stay crisp. Styles: globals.css, section 27.
+ */
+export function CurveWeekChart({
+  labels,
+  series,
+  splitAt,
+  splitLabel = "Still to come",
+  format = (n) => String(Math.round(n)),
+  height = 220,
+  lines,
+}: {
+  labels: string[];
+  series: { key: string; label: string; values: (number | null)[]; from: string; to: string }[];
+  splitAt?: number;
+  splitLabel?: string;
+  format?: (n: number) => string;
+  height?: number;
+  /** Thin vertical lines per week; with a label they are their own figure (shown in the tip and the legend). */
+  lines?: { label?: string; values: (number | null)[] };
+}) {
+  const [width, setWidth] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  // Measures the chart's real width whenever its box appears or resizes (React 19 ref callback with a cleanup).
+  const box = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const isNum = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
+  const nums = [...series.flatMap((s) => s.values), ...(lines?.values ?? [])].filter(isNum);
+  if (!labels.length || !nums.length) return <Empty>No data yet.</Empty>;
+
+  const n = labels.length;
+  const ints = nums.every((v) => Number.isInteger(v));
+  let top = niceTop(Math.max(...nums, 0) * 1.1);
+  if (ints) top = Math.max(2, Math.ceil(top / 2) * 2);
+  const H = height;
+  const pad = { l: 44, r: 12, t: 18, b: 10 };
+  const colW = width > 0 ? (width - pad.l - pad.r) / n : 0;
+  const x = (i: number) => pad.l + (i + 0.5) * colW;
+  const y = (v: number) => pad.t + (1 - v / top) * (H - pad.t - pad.b);
+  const split = splitAt !== undefined && splitAt >= 0 && splitAt < n ? splitAt : n;
+  const tickEvery = Math.max(1, Math.ceil(n / 8));
+  const ticks = [0, top / 2, top];
+  // Runs of weeks that have a figure (a week with none breaks the line).
+  const runs = (vals: (number | null)[]) => {
+    const out: { x: number; y: number }[][] = [];
+    let cur: { x: number; y: number }[] = [];
+    vals.forEach((v, i) => {
+      if (isNum(v)) {
+        cur.push({ x: x(i), y: y(v) });
+      } else if (cur.length) {
+        out.push(cur);
+        cur = [];
+      }
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  };
+  const main = series[0];
+  const tipLeft = hover === null ? 0 : Math.min(Math.max(x(hover) - 80, 0), Math.max(0, width - 160));
+
+  return (
+    <div className="curve-week-chart-wrap">
+      <div ref={box} className="curve-week-chart" style={{ height: H }} role="img" aria-label={`${[...series.map((s) => s.label), ...(lines?.label ? [lines.label] : [])].join(" and ")} per week. ${labels.map((l, i) => `${l}: ${[...series.map((s) => s.values[i]), ...(lines?.label ? [lines.values[i]] : [])].map((v) => (isNum(v) ? format(v) : "—")).join(" / ")}`).join(", ")}`} data-testid="curve-week-chart" onMouseLeave={() => setHover(null)}>
+        {width > 0 && (
+          <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block">
+            <defs>
+              {series.map((s) => (
+                <linearGradient key={s.key} id={`${uid}-${s.key}`} gradientUnits="userSpaceOnUse" x1={pad.l} y1="0" x2={width - pad.r} y2="0">
+                  <stop offset="0" stopColor={s.from} />
+                  <stop offset="1" stopColor={s.to} />
+                </linearGradient>
+              ))}
+              <linearGradient id={`${uid}-area`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={main.to} stopOpacity="0.22" />
+                <stop offset="1" stopColor={main.to} stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id={`${uid}-stem`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#5aa8ee" stopOpacity="0.9" />
+                <stop offset="1" stopColor="#7cc4ff" stopOpacity="0.08" />
+              </linearGradient>
+              <filter id={`${uid}-glow`} x="-20%" y="-50%" width="140%" height="200%">
+                <feGaussianBlur stdDeviation="5" />
+              </filter>
+              <pattern id={`${uid}-stripes`} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="12" height="12" className="curve-week-stripe-light" />
+                <rect width="6" height="12" className="curve-week-stripe-dark" />
+              </pattern>
+            </defs>
+            {split < n && <rect className="curve-week-planned" x={pad.l + split * colW + 2} y={2} width={Math.max(0, (n - split) * colW - 4)} height={H - 4} rx={14} fill={`url(#${uid}-stripes)`} />}
+            {[0.25, 0.5, 0.75, 1].map((f) => (
+              <line key={f} className="curve-week-grid" x1={pad.l} x2={width - pad.r} y1={y(top * f)} y2={y(top * f)} />
+            ))}
+            <line className="curve-week-baseline" x1={pad.l} x2={width - pad.r} y1={y(0)} y2={y(0)} />
+            {labels.map((_, i) => (i % tickEvery === 0 ? <line key={i} className="curve-week-grid curve-week-grid-v" x1={x(i)} x2={x(i)} y1={pad.t} y2={y(0)} /> : null))}
+            {ticks.map((v) => (
+              <text key={v} className="curve-week-axis" x={pad.l - 10} y={y(v)} textAnchor="end" dominantBaseline="middle">
+                {format(v)}
+              </text>
+            ))}
+            {lines?.values.map((v, i) =>
+              isNum(v) && v > 0 ? <rect key={i} className="curve-week-stem" x={x(i) - 1.5} y={y(v)} width={3} height={Math.max(0, y(0) - y(v))} rx={1.5} fill={`url(#${uid}-stem)`} data-value={v} /> : null,
+            )}
+            {runs(main.values).map((r, k) =>
+              r.length > 1 ? <path key={`a${k}`} d={`${smoothPath(r)}L${r[r.length - 1].x.toFixed(1)},${y(0).toFixed(1)}L${r[0].x.toFixed(1)},${y(0).toFixed(1)}Z`} fill={`url(#${uid}-area)`} /> : null,
+            )}
+            {series.map((s) =>
+              runs(s.values).map((r, k) => (
+                <g key={`${s.key}-${k}`}>
+                  <path d={smoothPath(r)} fill="none" stroke={`url(#${uid}-${s.key})`} strokeWidth="7" strokeLinecap="round" opacity="0.35" filter={`url(#${uid}-glow)`} />
+                  <path className="curve-week-line" d={smoothPath(r)} fill="none" stroke={`url(#${uid}-${s.key})`} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  {r.length === 1 && <circle cx={r[0].x} cy={r[0].y} r="3.5" fill={`url(#${uid}-${s.key})`} />}
+                </g>
+              )),
+            )}
+            {hover !== null && <line className="curve-week-guide" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={y(0)} />}
+            {hover !== null && lines?.label && isNum(lines.values[hover]) && lines.values[hover]! > 0 && <circle className="curve-week-stem-dot" cx={x(hover)} cy={y(lines.values[hover] as number)} r="3.5" />}
+            {hover !== null &&
+              series.map((s) =>
+                isNum(s.values[hover]) ? (
+                  <g key={`dot-${s.key}`}>
+                    <circle cx={x(hover)} cy={y(s.values[hover] as number)} r="9" fill={s.to} opacity="0.22" />
+                    <circle className="curve-week-dot" cx={x(hover)} cy={y(s.values[hover] as number)} r="5" stroke={s.to} />
+                  </g>
+                ) : null,
+              )}
+            {labels.map((_, i) => (
+              <rect key={`hit-${i}`} x={pad.l + i * colW} y={0} width={colW} height={H} fill="transparent" onMouseEnter={() => setHover(i)} data-week={labels[i]} />
+            ))}
+          </svg>
+        )}
+        {width > 0 && split < n && (
+          <span className="curve-week-tag" style={{ right: Math.max(0, width - (pad.l + n * colW) + 10) }}>
+            {splitLabel}
+          </span>
+        )}
+        {hover !== null && width > 0 && (
+          <div className="curve-week-tip" style={{ left: tipLeft }}>
+            <span className="curve-week-tip-week">{labels[hover]}</span>
+            {series.map((s) => (
+              <span key={s.key} className="curve-week-tip-row">
+                <span className="curve-week-tip-swatch" style={{ background: `linear-gradient(90deg, ${s.from}, ${s.to})` }} />
+                {s.label}: {isNum(s.values[hover]) ? format(s.values[hover] as number) : "—"}
+              </span>
+            ))}
+            {lines?.label && (
+              <span className="curve-week-tip-row">
+                <span className="curve-week-tip-swatch curve-week-tip-swatch-line" />
+                {lines.label}: {isNum(lines.values[hover]) ? format(lines.values[hover] as number) : "—"}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="curve-week-labels" aria-hidden>
+        {width > 0 &&
+          labels.map((l, i) =>
+            i % tickEvery === 0 ? (
+              <span key={i} className="curve-week-label" style={{ left: x(i) }}>
+                {l}
+              </span>
+            ) : null,
+          )}
+      </div>
+      <ul className="curve-week-legend">
+        {series.map((s) => (
+          <li key={s.key}>
+            <span className="curve-week-swatch" style={{ background: `linear-gradient(90deg, ${s.from}, ${s.to})` }} />
+            {s.label}
+          </li>
+        ))}
+        {lines?.label && (
+          <li>
+            <span className="curve-week-swatch-line" />
+            {lines.label}
+          </li>
+        )}
+        {split < n && (
+          <li>
+            <span className="curve-week-swatch curve-week-swatch-planned" />
+            {splitLabel}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAY_OFFSET: Record<string, number> = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 };
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+/** "12 Oct" (a week's Monday, no year) → that date, in the latest year that is not more than a week ahead of today. */
+function weekStartDate(label: string, today: Date): Date | null {
+  const m = label.trim().match(/^(\d{1,2})\s+([A-Za-z]{3})/);
+  if (!m) return null;
+  const month = MONTHS.findIndex((x) => x.toLowerCase() === m[2].toLowerCase());
+  if (month < 0) return null;
+  const d = new Date(today.getFullYear(), month, Number(m[1]));
+  if (d.getTime() > today.getTime() + 7 * 86_400_000) d.setFullYear(d.getFullYear() - 1);
+  return d;
+}
+
+/**
+ * "By day" as month calendars (new design; Hari's calendar sample): a frosted card per month, Sun → Sat, rounded day
+ * tiles with the date at the top; days with finished tasks get a BMU green tint (stronger for more) and the count with
+ * a small tick at the bottom; today has a sky blue ring. Wide panels show two months side by side, narrow ones one month;
+ * ‹ › move between the months that have data. Built from the same week × weekday figures as the classic grid.
+ * Styles: globals.css, section 29.
+ */
+export function MonthDayCalendar({ rows, cols, values, noun = "task finished", nounPlural = "tasks finished" }: { rows: string[]; cols: string[]; values: (number | null)[][]; noun?: string; nounPlural?: string }) {
+  const [width, setWidth] = useState(0);
+  const box = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const [shift, setShift] = useState(0);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const counts = new Map<string, number>();
+  const starts = cols.map((c) => weekStartDate(c, today));
+  starts.forEach((s, ci) => {
+    if (!s) return;
+    rows.forEach((r, ri) => {
+      const off = WEEKDAY_OFFSET[r.trim().slice(0, 3).toLowerCase()];
+      const v = values[ri]?.[ci];
+      if (off === undefined || v === null || v === undefined) return;
+      const d = new Date(s);
+      d.setDate(d.getDate() + off);
+      counts.set(dayKey(d), (counts.get(dayKey(d)) ?? 0) + v);
+    });
+  });
+  const known = starts.filter((s): s is Date => !!s);
+  if (!known.length) return <Empty>No data yet.</Empty>;
+  const first = new Date(Math.min(...known.map((s) => s.getTime())));
+  const lastWeek = new Date(Math.max(...known.map((s) => s.getTime())));
+  const last = new Date(Math.min(lastWeek.getTime() + 6 * 86_400_000, today.getTime()));
+  // Months that have days with data, oldest first.
+  const months: { y: number; m: number }[] = [];
+  let my = first.getFullYear();
+  let mm = first.getMonth();
+  while (my < last.getFullYear() || (my === last.getFullYear() && mm <= last.getMonth())) {
+    months.push({ y: my, m: mm });
+    mm += 1;
+    if (mm === 12) {
+      mm = 0;
+      my += 1;
+    }
+  }
+  const perView = width >= 860 ? 2 : 1;
+  const maxShift = Math.max(0, months.length - perView);
+  const at = Math.min(shift, maxShift);
+  const shown = months.slice(Math.max(0, months.length - perView - at), months.length - at);
+  const level = (n: number) => (n >= 4 ? 4 : n);
+
+  const card = ({ y, m }: { y: number; m: number }) => {
+    const lead = new Date(y, m, 1).getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    const cells: (number | null)[] = [...Array.from({ length: lead }, () => null), ...Array.from({ length: days }, (_, i) => i + 1)];
+    const monthTotal = Array.from({ length: days }, (_, i) => counts.get(dayKey(new Date(y, m, i + 1))) ?? 0).reduce((s, n) => s + n, 0);
+    return (
+      <section key={`${y}-${m}`} className="day-calendar-card" aria-label={`${MONTH_NAMES[m]} ${y}`} data-month={`${MONTH_NAMES[m]} ${y}`}>
+        <header className="day-calendar-head">
+          <h4 className="day-calendar-title">
+            {MONTH_NAMES[m]} {y}
+          </h4>
+          <span className="day-calendar-total">
+            {monthTotal} {monthTotal === 1 ? noun : nounPlural}
+          </span>
+        </header>
+        <div className="day-calendar-weekdays" aria-hidden>
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
+            <span key={w}>{w}</span>
+          ))}
+        </div>
+        <div className="day-calendar-grid" role="grid">
+          {cells.map((day, i) => {
+            if (day === null) return <span key={`b${i}`} className="day-tile day-tile-blank" aria-hidden />;
+            const date = new Date(y, m, day);
+            const n = counts.get(dayKey(date)) ?? 0;
+            const inRange = date >= first && date <= last;
+            const isToday = date.getTime() === today.getTime();
+            const future = date > today;
+            const label = `${date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} · ${n} ${n === 1 ? noun : nounPlural}`;
+            return (
+              <span
+                key={day}
+                role="gridcell"
+                className={`day-tile${n > 0 ? ` day-tile-level-${level(n)}` : ""}${isToday ? " day-tile-today" : ""}${future ? " day-tile-future" : ""}${!inRange ? " day-tile-outside" : ""}`}
+                title={inRange || n > 0 ? label : undefined}
+                aria-label={label}
+                data-date={dayKey(date)}
+                data-count={n}
+              >
+                <span className="day-tile-number">{day}</span>
+                {n > 0 && (
+                  <span className="day-tile-count">
+                    {n}
+                    <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m2.5 6.5 2.2 2.2L9.5 3.8" />
+                    </svg>
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
+  return (
+    <div className="day-calendar-wrap" ref={box} data-testid="day-calendar">
+      {months.length > perView && (
+        <div className="day-calendar-nav">
+          <button type="button" className="day-calendar-arrow" onClick={() => setShift((s) => Math.min(maxShift, s + 1))} disabled={at >= maxShift} aria-label="Earlier month">
+            ‹
+          </button>
+          <button type="button" className="day-calendar-arrow" onClick={() => setShift((s) => Math.max(0, s - 1))} disabled={at <= 0} aria-label="Later month">
+            ›
+          </button>
+        </div>
+      )}
+      {width > 0 && <div className="day-calendar-months" style={{ "--day-calendar-months": shown.length } as CSSProperties}>{shown.map(card)}</div>}
+      <div className="day-calendar-legend" aria-hidden>
+        <span>Fewer</span>
+        {[0, 1, 2, 3, 4].map((l) => (
+          <span key={l} className={`day-tile day-tile-legend${l ? ` day-tile-level-${l}` : ""}`} />
+        ))}
+        <span>More</span>
+      </div>
+    </div>
+  );
+}
+
+/** A round step for an axis of whole numbers: 1, 2 or 5 × a power of ten. */
+function niceIntStep(v: number) {
+  if (!(v > 1)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const r = v / p;
+  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p;
+}
+
+/**
+ * Weekly 3D layered ridges (new design; Hari picked this from his 3D sample for the Tasks tab): smooth ridges in
+ * perspective, the first layer at the back (up and to the right), the last at the front, on a floor with depth lines,
+ * a slanted week axis, round values on the right and a soft reflection under the front ridge. Weeks from `splitAt` on
+ * are "still to come" (striped floor + tag). Hovering a week shows a guide, a dot on each ridge and the numbers.
+ * Colours follow light/dark through CSS names (globals.css, section 28). Drawn at the real width (measured).
+ */
+export function RidgeWeekChart({
+  labels,
+  layers,
+  splitAt,
+  splitLabel = "Still to come",
+  unit,
+  format = (n) => String(Math.round(n)),
+  height = 330,
+}: {
+  labels: string[];
+  /** Back to front. */
+  layers: { key: string; label: string; values: (number | null)[]; tone: "sky" | "green" }[];
+  splitAt?: number;
+  splitLabel?: string;
+  /** The small heading on the value axis (e.g. "Tasks"). */
+  unit?: string;
+  format?: (n: number) => string;
+  height?: number;
+}) {
+  const [width, setWidth] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const box = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const isNum = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
+  const nums = layers.flatMap((l) => l.values).filter(isNum);
+  if (!labels.length || !layers.length || !nums.length) return <Empty>No data yet.</Empty>;
+
+  const n = labels.length;
+  const L = layers.length;
+  const ints = nums.every((v) => Number.isInteger(v));
+  const peak = Math.max(...nums, 0) * 1.08;
+  const step = ints ? niceIntStep(peak / 4) : niceTop(peak / 4);
+  const top = Math.max(step, step * Math.ceil(peak / step));
+  const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, k) => k * step);
+  const H = height;
+  const pad = { l: 24, r: 70, t: 58, b: 46 };
+  const dx = Math.min(34, width * 0.028);
+  const dy = 22;
+  // No tilt (Hari): the floor, week axis and value lines stay straight; the depth (dx, dy) still gives the 3D look.
+  const rise = 0;
+  // Floor depth: one step per layer behind the front one, and at least one, so a single ridge still stands on a floor.
+  const D = Math.max(1, L - 1);
+  const plotW = Math.max(1, width - pad.l - pad.r - D * dx);
+  const yBase = H - pad.b;
+  const colW = plotW / Math.max(1, n - 1);
+  const baseY = (i: number) => yBase - (i / Math.max(1, n - 1)) * rise;
+  const hAvail = Math.max(10, yBase - pad.t - D * dy - rise);
+  /** Week i, depth d (0 = front), value v → screen point. */
+  const P = (i: number, d: number, v: number) => ({ x: pad.l + i * colW + d * dx, y: baseY(i) - d * dy - (v / top) * hAvail });
+  const front = (i: number) => P(i, 0, 0);
+  const back = (i: number) => P(i, D, 0);
+  const pt = (q: { x: number; y: number }) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`;
+  const split = splitAt !== undefined && splitAt > 0 && splitAt < n ? splitAt : n;
+  const tickEvery = Math.max(1, Math.ceil(n / (width < 520 ? 4 : 10)));
+  const angle = (Math.atan2(-rise, plotW) * 180) / Math.PI;
+  const axisX = back(n - 1).x + 22;
+  /** Height of value v on the front plane at screen x (the front floor line rises to the right). */
+  const frontY = (xx: number, v: number) => yBase - ((xx - pad.l) / plotW) * rise - (v / top) * hAvail;
+  const val = (v: number | null | undefined) => (isNum(v) ? v : 0);
+  const tipLeft = hover === null ? 0 : Math.min(Math.max(front(hover).x - 80, 0), Math.max(0, width - 170));
+
+  return (
+    <div className="ridge-week-chart-wrap" data-testid="ridge-week-chart">
+      <ul className="ridge-week-legend">
+        {layers.map((l) => (
+          <li key={l.key}>
+            <span className={`ridge-week-swatch ridge-week-swatch-${l.tone}`} />
+            {l.label}
+          </li>
+        ))}
+        {split < n && (
+          <li>
+            <span className="ridge-week-swatch ridge-week-swatch-planned" />
+            {splitLabel}
+          </li>
+        )}
+      </ul>
+      <div
+        ref={box}
+        className="ridge-week-chart"
+        style={{ height: H }}
+        role="img"
+        aria-label={`${layers.map((l) => l.label).join(" and ")} per week. ${labels.map((lb, i) => `${lb}: ${layers.map((l) => (isNum(l.values[i]) ? format(l.values[i] as number) : "—")).join(" / ")}`).join(", ")}`}
+        onMouseLeave={() => setHover(null)}
+      >
+        {width > 0 && (
+          <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block">
+            <defs>
+              {layers.map((l) => (
+                <linearGradient key={l.key} id={`${uid}-${l.key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" style={{ stopColor: `var(--ridge-${l.tone}-top)` }} />
+                  <stop offset="1" style={{ stopColor: `var(--ridge-${l.tone}-bottom)` }} />
+                </linearGradient>
+              ))}
+              <linearGradient id={`${uid}-refl`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" style={{ stopColor: `var(--ridge-${layers[L - 1].tone}-bottom)`, stopOpacity: 0.14 }} />
+                <stop offset="1" style={{ stopColor: `var(--ridge-${layers[L - 1].tone}-bottom)`, stopOpacity: 0 }} />
+              </linearGradient>
+              <linearGradient id={`${uid}-floor`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" style={{ stopColor: "var(--ridge-floor-a)" }} />
+                <stop offset="1" style={{ stopColor: "var(--ridge-floor-b)" }} />
+              </linearGradient>
+              <pattern id={`${uid}-stripes`} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="10" height="10" className="ridge-week-stripe-light" />
+                <rect width="5" height="10" className="ridge-week-stripe-dark" />
+              </pattern>
+              <filter id={`${uid}-soft`} x="-5%" y="-20%" width="110%" height="140%">
+                <feGaussianBlur stdDeviation="6" />
+              </filter>
+            </defs>
+
+            {/* Floor, the striped planned weeks, depth lines */}
+            <path d={`M${pt(front(0))} L${pt(front(n - 1))} L${pt(back(n - 1))} L${pt(back(0))} Z`} fill={`url(#${uid}-floor)`} />
+            {split < n && (
+              <path
+                className="ridge-week-planned"
+                d={`M${pt({ x: pad.l + (split - 0.5) * colW, y: baseY(split - 0.5) })} L${pt({ x: front(n - 1).x + colW * 0.45, y: front(n - 1).y })} L${pt({ x: back(n - 1).x + colW * 0.45, y: back(n - 1).y })} L${pt({ x: pad.l + (split - 0.5) * colW + D * dx, y: baseY(split - 0.5) - D * dy })} Z`}
+                fill={`url(#${uid}-stripes)`}
+              />
+            )}
+            {labels.map((_, i) => (
+              <line key={`depth-${i}`} className="ridge-week-faint" x1={front(i).x} y1={front(i).y} x2={back(i).x} y2={back(i).y} />
+            ))}
+
+            {/* Value axis on the right, round numbers. Its guide lines run across the FRONT plane, slanted like the
+                floor, so a front ridge's peak sits exactly on its number (reading straight across a 3D chart misleads). */}
+            <line className="ridge-week-faint ridge-week-axis-line" x1={axisX} y1={frontY(axisX, 0)} x2={axisX} y2={frontY(axisX, top)} />
+            {ticks.map((v) => (
+              <g key={v}>
+                {v > 0 && <line className="ridge-week-level" x1={front(0).x} y1={frontY(front(0).x, v)} x2={axisX} y2={frontY(axisX, v)} />}
+                <line className="ridge-week-tick" x1={axisX - 4} y1={frontY(axisX - 4, v)} x2={axisX} y2={frontY(axisX, v)} />
+                {v > 0 && (
+                  <text className="ridge-week-text" x={axisX + 6} y={frontY(axisX + 6, v)} dominantBaseline="middle">
+                    {format(v)}
+                  </text>
+                )}
+              </g>
+            ))}
+            {unit && (
+              <text className="ridge-week-text ridge-week-unit" x={axisX + 2} y={frontY(axisX + 2, top) - 14}>
+                {unit}
+              </text>
+            )}
+
+            {/* Ridges, back to front; a soft reflection under the front one */}
+            {layers.map((l, k) => {
+              const d = L - 1 - k;
+              const tops = labels.map((_, i) => P(i, d, val(l.values[i])));
+              const crest = smoothPath(tops);
+              const bottom = labels
+                .map((_, i) => P(i, d, 0))
+                .reverse()
+                .map((q) => `L${pt(q)}`)
+                .join("");
+              const reflection =
+                k === L - 1
+                  ? smoothPath(labels.map((_, i) => ({ x: P(i, d, 0).x, y: P(i, d, 0).y + (val(l.values[i]) / top) * hAvail * 0.16 })))
+                  : "";
+              return (
+                <g key={l.key}>
+                  {reflection && <path d={`${reflection}${bottom}Z`} fill={`url(#${uid}-refl)`} />}
+                  <path d={`${crest}${bottom}Z`} style={{ fill: `var(--ridge-${l.tone}-top)` }} opacity={0.35} filter={`url(#${uid}-soft)`} transform="translate(4,6)" />
+                  <path d={`${crest}${bottom}Z`} fill={`url(#${uid}-${l.key})`} opacity={0.86 + 0.14 * (k / Math.max(1, L - 1))} />
+                  <path className="ridge-week-crest" d={crest} fill="none" />
+                </g>
+              );
+            })}
+
+            {/* Week axis (slanted) */}
+            <line className="ridge-week-axis" x1={front(0).x} y1={front(0).y} x2={front(n - 1).x} y2={front(n - 1).y} />
+            {labels.map((lb, i) => {
+              const q = front(i);
+              return (
+                <g key={`label-${i}`}>
+                  <line className="ridge-week-axis" x1={q.x} y1={q.y} x2={q.x} y2={q.y + 5} />
+                  {i % tickEvery === 0 && (
+                    <text className="ridge-week-text ridge-week-label" x={q.x} y={q.y + 18} textAnchor="middle" transform={`rotate(${angle.toFixed(2)} ${q.x} ${q.y + 18})`}>
+                      {lb}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {/* Hover: a guide across the depth and a dot on each ridge */}
+            {hover !== null && <line className="ridge-week-guide" x1={front(hover).x} y1={front(hover).y} x2={front(hover).x} y2={frontY(front(hover).x, top)} />}
+            {hover !== null &&
+              layers.map((l, k) => {
+                const q = P(hover, L - 1 - k, val(l.values[hover]));
+                return <circle key={`dot-${l.key}`} className={`ridge-week-dot ridge-week-dot-${l.tone}`} cx={q.x} cy={q.y} r={5} />;
+              })}
+            {labels.map((lb, i) => {
+              const f = front(i);
+              const b = back(i);
+              const half = colW / 2;
+              return (
+                <polygon
+                  key={`hit-${i}`}
+                  points={`${pt({ x: f.x - half, y: f.y + 24 })} ${pt({ x: f.x + half, y: f.y + 24 })} ${pt({ x: b.x + half, y: b.y - hAvail })} ${pt({ x: b.x - half, y: b.y - hAvail })}`}
+                  fill="transparent"
+                  onMouseEnter={() => setHover(i)}
+                  data-week={lb}
+                />
+              );
+            })}
+          </svg>
+        )}
+        {/* The floating tag only where there is room (on phones it would sit on a ridge; the legend names it). */}
+        {width >= 520 && split < n && (
+          <span className="ridge-week-tag" style={{ left: back(n - 1).x - 66, top: back(n - 1).y - hAvail * 0.06 - 30 }}>
+            {splitLabel}
+          </span>
+        )}
+        {hover !== null && width > 0 && (
+          <div className="curve-week-tip ridge-week-tip" style={{ left: tipLeft }}>
+            <span className="curve-week-tip-week">{labels[hover]}</span>
+            {[...layers].reverse().map((l) => (
+              <span key={l.key} className="curve-week-tip-row">
+                <span className={`ridge-week-swatch ridge-week-swatch-${l.tone}`} />
+                {l.label}: {isNum(l.values[hover]) ? format(l.values[hover] as number) : "—"}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Weekly pill bars (new design; Hari picked this from three samples). One rounded pill per week on a faint pill track:
+ * `up` grows from the bottom in BMU green; with `down`, a second series grows down from a middle line in sky blue
+ * (e.g. tasks finished up, tasks due down). The latest week that has happened glows. Weeks from `splitAt` on are still
+ * to come: they sit in a striped band with a small tag (e.g. "Planned"). Hovering a week shows its numbers.
+ * A zero shows as a small dot; a week with no figure shows only its track. Styles: globals.css, section 26.
+ */
+export function PillWeekChart({
+  labels,
+  up,
+  down,
+  splitAt,
+  splitLabel = "Still to come",
+  format = (n) => String(Math.round(n)),
+  height = 200,
+}: {
+  labels: string[];
+  up: { label: string; values: (number | null)[] };
+  down?: { label: string; values: (number | null)[] };
+  splitAt?: number;
+  splitLabel?: string;
+  format?: (n: number) => string;
+  height?: number;
+}) {
+  const nums = [...up.values, ...(down?.values ?? [])].filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v));
+  if (!labels.length || !nums.length) return <Empty>No data yet.</Empty>;
+  const max = Math.max(1, ...nums);
+  const split = splitAt !== undefined && splitAt >= 0 && splitAt < labels.length ? splitAt : labels.length;
+  const tickEvery = Math.max(1, Math.ceil(labels.length / 8));
+  const share = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : Math.max(0, Math.min(100, (v / max) * 100)));
+  const weeks = labels.map((_, i) => i);
+  const past = weeks.slice(0, split);
+  const ahead = weeks.slice(split);
+  const edge = (i: number) => (i < 2 ? " pill-week-tip-start" : i > labels.length - 3 ? " pill-week-tip-end" : "");
+
+  const half = (side: "up" | "down", v: number | null | undefined) => {
+    const h = share(v);
+    return (
+      <div className={`pill-week-half pill-week-half-${side}`}>
+        <span className="pill-week-track" />
+        {h === 0 ? (
+          <span className={`pill-week-bar pill-week-bar-${side} pill-week-bar-zero`} />
+        ) : h !== null ? (
+          <span className={`pill-week-bar pill-week-bar-${side}`} style={{ height: `max(var(--pill-week-width), ${h}%)` }} />
+        ) : null}
+      </div>
+    );
+  };
+  const column = (i: number) => {
+    const u = up.values[i];
+    const d = down?.values[i];
+    return (
+      <div key={i} className={`pill-week${i >= split ? " pill-week-future" : ""}${i === split - 1 ? " pill-week-current" : ""}`} data-week={labels[i]}>
+        {half("up", u)}
+        {down && half("down", d)}
+        <span className={`pill-week-tip${edge(i)}`}>
+          <span className="pill-week-tip-week">{labels[i]}</span>
+          <span>
+            {up.label}: {u === null || u === undefined ? "—" : format(u)}
+          </span>
+          {down && (
+            <span>
+              {down.label}: {d === null || d === undefined ? "—" : format(d)}
+            </span>
+          )}
+        </span>
+      </div>
+    );
+  };
+  const label = (i: number) => (
+    <span key={i} className="pill-week-label">
+      {i % tickEvery === 0 ? labels[i] : ""}
+    </span>
+  );
+  const summary = labels.map((l, i) => `${l}: ${[up.values[i], down?.values[i]].filter((v): v is number => v !== null && v !== undefined).map(format).join(" / ") || "—"}`).join(", ");
+
+  return (
+    <div className="pill-week-chart-wrap">
+      <div className={`pill-week-chart${down ? " pill-week-chart-diverging" : ""}`} style={{ height }} role="img" aria-label={`${up.label}${down ? ` and ${down.label}` : ""} per week. ${summary}`} data-testid="pill-week-chart">
+        <div className="pill-week-group" style={{ flexGrow: past.length }}>
+          {past.map(column)}
+        </div>
+        {ahead.length > 0 && (
+          <div className="pill-week-group pill-week-planned" style={{ flexGrow: ahead.length }}>
+            <span className="pill-week-planned-tag">{splitLabel}</span>
+            {ahead.map(column)}
+          </div>
+        )}
+      </div>
+      <div className="pill-week-labels" aria-hidden>
+        <div className="pill-week-group" style={{ flexGrow: past.length }}>
+          {past.map(label)}
+        </div>
+        {ahead.length > 0 && (
+          <div className="pill-week-group pill-week-planned-labels" style={{ flexGrow: ahead.length }}>
+            {ahead.map(label)}
+          </div>
+        )}
+      </div>
+      <ul className="pill-week-legend">
+        <li>
+          <span className="pill-week-swatch pill-week-swatch-up" />
+          {up.label}
+        </li>
+        {down && (
+          <li>
+            <span className="pill-week-swatch pill-week-swatch-down" />
+            {down.label}
+          </li>
+        )}
+        {ahead.length > 0 && (
+          <li>
+            <span className="pill-week-swatch pill-week-swatch-planned" />
+            {splitLabel}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
 export function Heatmap({ rows, cols, values, format = (n) => String(n), tone = "dark", cellTitle }: { rows: string[]; cols: string[]; values: (number | null)[][]; format?: (n: number) => string; tone?: "dark" | "green" | "red"; cellTitle?: (r: number, c: number, v: number | null) => string }) {
   const flat = values.flat().filter((v): v is number => v !== null);
   if (!flat.length) return <Empty>No data yet.</Empty>;
@@ -431,8 +1209,15 @@ export function CsvButton<T>({ rows, columns, filename, label = "Export CSV" }: 
         a.click();
         URL.revokeObjectURL(url);
       }}
-      className="border border-border px-3 py-1.5 text-sm text-ink-muted hover:text-ink disabled:opacity-40"
+      className="csv-button border border-border px-3 py-1.5 text-sm text-ink-muted hover:text-ink disabled:opacity-40"
     >
+      {/* New design only: a green download icon so it reads as "download this table" (globals.css, section 24). */}
+      <span aria-hidden className="csv-button-icon">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 2.5v7.25M5 6.75 8 9.75l3-3" />
+          <path d="M3 10.5v1.75A1.75 1.75 0 0 0 4.75 14h6.5A1.75 1.75 0 0 0 13 12.25V10.5" />
+        </svg>
+      </span>
       {label}
     </button>
   );

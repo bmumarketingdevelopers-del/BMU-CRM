@@ -55,7 +55,7 @@ export default function DeliverablePage({ params }: { params: Promise<{ id: stri
         title={d.title}
         subtitle={`${d.client.name} · ${d.serviceName} · ${d.type}`}
         action={
-          <Link href={`/team/projects/${d.engagementId}`} className="text-sm underline">
+          <Link href={`/team/projects/${d.engagementId}`} className="link-back link-plain text-sm underline">
             Back to project
           </Link>
         }

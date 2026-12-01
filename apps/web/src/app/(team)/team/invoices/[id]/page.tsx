@@ -37,15 +37,15 @@ export default function TeamInvoicePage() {
   }, [state.error, id, router]);
   return (
     <>
-      <Link href="/team/invoices" className="no-print mb-4 inline-block text-sm underline">
-        ← Invoices
+      <Link href="/team/invoices" className="no-print mb-4 inline-block text-sm underline link-back link-plain">
+        <span className="classic-only">← </span>Invoices
       </Link>
       {msg && <p className={`no-print mb-3 text-sm ${msg.ok ? "text-green" : "text-red"}`}>{msg.text}</p>}
       {state.data ? (
         <>
           {draft && (
             <div className="no-print mb-4 flex flex-wrap items-center gap-3" data-testid="invoice-draft-actions">
-              <Link href={`/team/invoices/${id}/edit`} className="border border-border px-3 py-1.5 text-sm hover:border-ink" data-testid="invoice-edit">
+              <Link href={`/team/invoices/${id}/edit`} className="border border-border px-3 py-1.5 text-sm hover:border-ink ui-soft-button" data-testid="invoice-edit">
                 Edit
               </Link>
               <Button onClick={issue} disabled={busy} data-testid="invoice-issue">

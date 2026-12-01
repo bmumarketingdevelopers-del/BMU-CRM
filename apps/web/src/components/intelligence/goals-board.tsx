@@ -141,7 +141,7 @@ function GoalRow({ g, onChange }: { g: GoalView; onChange: () => void }) {
       </div>
       {g.checkIns.length > 0 && (
         <button
-          className="text-left text-xs text-ink-muted underline"
+          className="link-plain text-left text-xs text-ink-muted underline"
           onClick={() => setOpen((o) => !o)}
         >
           {open ? "Hide" : "Show"} {g.checkIns.length} check-in

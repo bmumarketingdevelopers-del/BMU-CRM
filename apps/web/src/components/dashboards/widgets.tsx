@@ -141,8 +141,8 @@ function ReportWidget({ w }: { w: DashboardWidgetOf<"report"> }) {
       title={w.title || r.name}
       subtitle={`${fmtDay(r.range.from)} – ${fmtDay(r.range.to)}${r.ownOnly ? " · your own numbers" : ""} · total ${valueText(r.unit, r.total)}`}
       action={
-        <Link href="/admin/analytics/explore" className="text-xs text-ink-muted hover:text-ink">
-          Report Builder →
+        <Link href="/admin/analytics/explore" className="link-arrow text-xs text-ink-muted hover:text-ink">
+          Report Builder<span className="classic-only"> →</span>
         </Link>
       }
     >
@@ -170,8 +170,8 @@ function ListWidget({ w }: { w: DashboardWidgetOf<"list"> }) {
       subtitle={d.total > d.rows.length ? `${d.rows.length} of ${d.total}` : d.total ? `${d.total}` : undefined}
       flush
       action={
-        <Link href={d.href} className="text-xs text-ink-muted hover:text-ink">
-          See all →
+        <Link href={d.href} className="link-arrow text-xs text-ink-muted hover:text-ink">
+          See all<span className="classic-only"> →</span>
         </Link>
       }
     >
@@ -228,12 +228,12 @@ function LinksWidget({ w }: { w: DashboardWidgetOf<"links"> }) {
         {w.links.map((l, i) => (
           <li key={`${l.href}-${i}`}>
             {l.href.startsWith("/") ? (
-              <Link href={l.href} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-canvas/40">
-                {l.label} <span className="text-ink-muted">→</span>
+              <Link href={l.href} className="link-arrow flex items-center justify-between px-5 py-3 text-sm hover:bg-canvas/40">
+                {l.label} <span className="classic-only text-ink-muted">→</span>
               </Link>
             ) : (
-              <a href={l.href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-5 py-3 text-sm hover:bg-canvas/40">
-                {l.label} <span className="text-ink-muted">↗</span>
+              <a href={l.href} target="_blank" rel="noopener noreferrer" className="link-arrow flex items-center justify-between px-5 py-3 text-sm hover:bg-canvas/40">
+                {l.label} <span className="classic-only text-ink-muted">↗</span>
               </a>
             )}
           </li>

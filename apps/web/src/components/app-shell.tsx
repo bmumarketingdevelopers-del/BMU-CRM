@@ -13,6 +13,7 @@ import { NewButton } from "./actions/new-button";
 import { TopBar } from "./actions/top-bar";
 import { LiveProvider } from "@/lib/live";
 import { outfit } from "@/lib/design-font";
+import { DesignDatePicker } from "./tasks/design-date";
 import { LiveStatus } from "./live/live-status";
 import { BrowserAlertsPrompt } from "./service/browser-alerts-prompt";
 import { InstallAppButton } from "./service/install-app-button";
@@ -127,6 +128,8 @@ export function AppShell({ me, surface, nav, children, brand, themeSwitch = fals
   return toolsOnTop ? (
     <div className={`design-scope contents ${outfit.variable} ${outfit.className}`} style={{ "--font-albert-sans": "var(--font-outfit)" } as React.CSSProperties}>
       {app}
+      {/* Every plain date field opens the Tasks calendar instead of the browser's own one (design only). */}
+      <DesignDatePicker />
     </div>
   ) : (
     app

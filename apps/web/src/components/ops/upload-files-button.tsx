@@ -10,7 +10,7 @@ export function UploadFilesButton({ prefill, onSaved }: { prefill: NewPrefill; o
   if (!actions?.canNew("file")) return null;
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" onClick={() => actions.openNew("file", prefill, onSaved)} className="border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink" data-testid="upload-files-here">
+      <button type="button" onClick={() => actions.openNew("file", prefill, onSaved)} className="border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink ui-soft-button" data-testid="upload-files-here">
         Upload files
       </button>
       <Link href="/team/files" className="text-sm underline">

@@ -1,6 +1,9 @@
+import Image from "next/image";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
-import { APP_VERSION } from "@bmu/shared";
+import { GlassWaves } from "@/components/home/glass-waves";
+import { Logo } from "@/components/logo";
+import { outfit } from "@/lib/design-font";
 import { serverApi } from "@/lib/session";
 import { SignInForm } from "./sign-in-form";
 
@@ -10,29 +13,28 @@ export default async function SignInPage() {
   // Still signed in (came here from the public site, a bookmark…): the form takes them straight back in, no new code.
   const me = (await cookies()).has("bmu_session") ? await (await serverApi()).auth.me().catch(() => undefined) : undefined;
   return (
-    <main className="grid flex-1 lg:grid-cols-[1fr_1fr]">
-      <div className="mx-auto w-full max-w-md px-5 py-16 sm:py-24">
-        <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">BMU Hub</p>
-        <h1 className="font-display mt-3 text-3xl sm:text-4xl">Sign in</h1>
-        <p className="mt-3 mb-10 text-ink-muted">Use the email or mobile number BMU has on file. We&apos;ll send you a 6-digit code.</p>
-        <Suspense>
-          <SignInForm me={me} />
-        </Suspense>
-      </div>
-      <aside className="hidden flex-col justify-between bg-charcoal p-12 text-ivory lg:flex">
-        <p className="text-sm text-grey">One place for every proposal, approval, file and report.</p>
-        <div>
-          <p className="font-display max-w-md text-3xl leading-tight">
-            Building smarter growth systems<span className="text-green">.</span>
-          </p>
-          <ul className="mt-8 space-y-3 text-sm text-grey">
-            <li>Clients: approve work, raise requests, pay and download files.</li>
-            <li>Team: My Day, tasks, QC, Review Studio and client conversations.</li>
-            <li>Leadership: revenue, collections, capacity and client health.</li>
-          </ul>
+    // v55 (Hari, 1 Dec 2026): one glossy card on its own (the public header and footer are hidden on this page): our
+    // character on the left over a faded "CRM WORKSPACE", the sign-in form on the right. Design only; the form is
+    // unchanged (globals.css section 31, signin-*).
+    <main className={`signin-page flex flex-1 items-center justify-center px-4 py-8 sm:px-8 ${outfit.variable} ${outfit.className}`} style={{ "--font-albert-sans": "var(--font-outfit)" } as React.CSSProperties}>
+      <GlassWaves />
+      <div className="signin-shell grid w-full max-w-[72rem] lg:grid-cols-[1.05fr_1fr]">
+        <div aria-hidden className="signin-art-panel hidden lg:flex">
+          <span className="signin-art-word">CRM WORKSPACE</span>
+          {/* Hari's picture (three people at a table), background removed. */}
+          <Image src="/sign-in/team-scene.png" alt="" width={589} height={437} className="signin-art-scene" priority />
         </div>
-        <p className="text-xs text-grey">{APP_VERSION}</p>
-      </aside>
+        <div className="signin-form-side">
+          <div className="mx-auto w-full max-w-md">
+            <Logo size={36} seeThrough />
+            <h1 className="font-display mt-8 text-3xl sm:text-4xl">Sign in</h1>
+            <p className="mt-3 mb-10 text-ink-muted">Use the email or mobile number BMU has on file. We&apos;ll send you a 6-digit code.</p>
+            <Suspense>
+              <SignInForm me={me} />
+            </Suspense>
+          </div>
+        </div>
+      </div>
     </main>
   );
 }

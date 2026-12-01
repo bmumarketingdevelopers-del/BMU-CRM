@@ -114,8 +114,8 @@ export function JobRow({ job, extra, showPriority = false }: { job: CraftJob; ex
 /** Columns of jobs by stage, scrolling sideways on a phone. */
 export function StageBoard({ stages, empty = "Nothing here", render }: { stages: { key: string; label: string; items: CraftJob[] }[]; empty?: string; render?: (j: CraftJob) => ReactNode }) {
   return (
-    <div className="-mx-5 overflow-x-auto px-5">
-      <div className="grid min-w-max auto-cols-[minmax(220px,1fr)] grid-flow-col gap-3">
+    <div className="stage-board-scroll -mx-5 overflow-x-auto px-5">
+      <div className="grid auto-cols-[minmax(200px,1fr)] grid-flow-col gap-3">
         {stages.map((s) => (
           <div key={s.key} className="border border-border bg-surface p-3" data-stage={s.key}>
             <p className="mb-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
@@ -126,9 +126,15 @@ export function StageBoard({ stages, empty = "Nothing here", render }: { stages:
             ) : (
               <ul className="space-y-2">
                 {s.items.map((j) => (
-                  <li key={`${j.deliverableId}-${j.taskId}`} className="border border-border bg-surface-raised p-2.5">
-                    <Link href={j.href} className="block text-sm font-medium leading-snug hover:underline">
+                  <li key={`${j.deliverableId}-${j.taskId}`} className="stage-card border border-border bg-surface-raised p-2.5">
+                    <Link href={j.href} className="block text-sm font-medium leading-snug">
                       {j.title}
+                      {/* New design only: a small sky blue arrow that slides in when the card is hovered (globals.css, section 22). */}
+                      <span aria-hidden className="stage-card-arrow">
+                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3.5 8.5 8.5 3.5M4.75 3.5H8.5v3.75" />
+                        </svg>
+                      </span>
                     </Link>
                     <p className="mt-1 text-xs text-ink-muted">
                       {j.client.name} · <span className={j.overdue ? "font-medium text-red" : ""}>{dueLabel(j.due, j.overdue)}</span>
@@ -304,7 +310,7 @@ export function BrandKitCard({ kit: initial, readOnly }: { kit: CraftBrandKitVie
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <p className="text-sm font-semibold">{kit.client}</p>
         {!readOnly && !editing && (
-          <button className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline" onClick={() => setEditing(true)}>
+          <button className="ui-soft-button text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline" onClick={() => setEditing(true)}>
             Edit kit
           </button>
         )}
@@ -454,7 +460,7 @@ export function BrandKitCard({ kit: initial, readOnly }: { kit: CraftBrandKitVie
                 e.target.value = "";
               }}
             />
-            <button className="mt-2 text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline" disabled={!!busy} onClick={() => fileRef.current?.click()}>
+            <button className="ui-soft-button mt-2 text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline" disabled={!!busy} onClick={() => fileRef.current?.click()}>
               {busy === "file" ? "Uploading…" : "+ Add brand file"}
             </button>
           </>

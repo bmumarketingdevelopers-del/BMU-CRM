@@ -65,9 +65,18 @@ export function TopBar({ themeSwitch = false, tools }: { themeSwitch?: boolean; 
   useEffect(() => {
     if (!themeSwitch && readTheme() === "dark") delete document.documentElement.dataset.theme;
   }, [themeSwitch]);
+  // v54: the bar sticks to the top while the page scrolls; once scrolled it sits in a glass capsule (globals.css).
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!themeSwitch) return;
+    const onScroll = () => setStuck(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [themeSwitch]);
   if (!themeSwitch && pending <= 0) return null;
   return (
-    <div className={`top-bar -mt-3 mb-5 flex flex-wrap items-center justify-end gap-2 md:-mt-5 ${themeSwitch ? designFont : ""}`}>
+    <div data-stuck={stuck || undefined} className={`top-bar -mt-3 mb-5 flex flex-wrap items-center justify-end gap-2 md:-mt-5 ${themeSwitch ? designFont : ""}`}>
       {pending > 0 && (
         <Link href="/team/approvals" className="flex items-center gap-1.5 border border-border px-2.5 py-1 text-xs hover:border-ink" data-testid="needs-you-link">
           Needs you <span className="bg-green px-1.5 font-semibold text-charcoal">{pending}</span>

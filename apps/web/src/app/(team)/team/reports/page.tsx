@@ -50,7 +50,7 @@ function Day({ date }: { date?: string }) {
           />
         </label>
         {!isToday && (
-          <Link href="/team/reports" className="pb-2 text-sm underline">
+          <Link href="/team/reports" className="link-back link-plain pb-2 text-sm underline">
             Back to today
           </Link>
         )}

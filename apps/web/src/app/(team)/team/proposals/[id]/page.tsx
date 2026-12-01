@@ -126,7 +126,7 @@ function ProposalDetail({ id }: { id: string }) {
                 {[...(v.versions ?? [])].reverse().map((x) => (
                   <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span>
-                      {x.id === v.id ? <strong>v{x.version} (this one)</strong> : <Link href={`/team/proposals/${x.id}`} className="underline">v{x.version}</Link>} · {formatINR(x.totalPaise)}
+                      {x.id === v.id ? <strong>v{x.version} (this one)</strong> : <Link href={`/team/proposals/${x.id}`} className="link-plain underline">v{x.version}</Link>} · {formatINR(x.totalPaise)}
                       {x.changeNote && <span className="block text-xs text-ink-muted">{x.changeNote}</span>}
                     </span>
                     <span className="text-xs text-ink-muted">
