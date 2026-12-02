@@ -12,7 +12,7 @@ import { taskMenuItems, useTaskActionDialogs } from "@/components/actions/tasks/
 import { SendFileControls, SentFileList } from "@/components/sent-files";
 
 const day = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" ? "amber" : s === "in_progress" ? "dark" : "neutral");
+const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" || s === "in_qc" ? "amber" : s === "in_progress" ? "dark" : "neutral");
 const btn = "ui-soft-button border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink disabled:opacity-40";
 const primary = "bg-charcoal px-3 py-1.5 text-sm font-medium text-ivory disabled:opacity-40";
 
@@ -278,7 +278,6 @@ export function TaskDetailView({ id }: { id: string }) {
                 {t.createdBy ? ` by ${t.createdBy}` : ""}
               </dd>
             </dl>
-            <Watchers task={t} />
             <Tags task={t} onSaved={reload} />
           </aside>
         </div>
@@ -610,32 +609,6 @@ function Dependencies({ task, onSaved }: { task: CoreTaskDetail; onSaved: (t: Co
           </ul>
         </>
       )}
-    </section>
-  );
-}
-
-function Watchers({ task }: { task: CoreTaskDetail }) {
-  const { me, notify } = useActions();
-  const [people, setPeople] = useState(task.watchers);
-  const watching = people.some((p) => p.id === me.id);
-  async function toggleWatch() {
-    try {
-      const r = watching ? await api.actions.watchers.unwatch("task", task.id) : await api.actions.watchers.watch("task", task.id);
-      setPeople(r.people);
-      notify(r.watching ? "You'll be told when it changes" : "Stopped watching");
-    } catch (e) {
-      notify((e as Error).message, null, "error");
-    }
-  }
-  return (
-    <section>
-      <h2 className="flex items-center justify-between font-semibold">
-        Watchers
-        <button type="button" className="text-xs font-normal underline" onClick={toggleWatch}>
-          {watching ? "Stop watching" : "Watch"}
-        </button>
-      </h2>
-      <p className="text-xs text-ink-muted">{people.length ? people.map((p) => p.name).join(", ") : "Nobody else. Watch to hear about every change."}</p>
     </section>
   );
 }

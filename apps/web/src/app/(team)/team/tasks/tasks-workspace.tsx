@@ -25,7 +25,7 @@ const EMPTY: Filters = { q: "", scope: "mine", show: "open", ownerId: "", client
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const LAYOUT_KEY = "bmu.tasks.layout";
 // The original look (everyone not in the redesign preview).
-const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" ? "amber" : s === "in_progress" ? "dark" : "neutral");
+const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" || s === "in_qc" ? "amber" : s === "in_progress" ? "dark" : "neutral");
 const toggle = (active: boolean) => `border px-3 py-1 text-sm ${active ? "border-charcoal bg-charcoal text-ivory" : "border-border bg-surface-raised"}`;
 const selectCls = "border border-border bg-surface-raised px-2 py-1.5 text-sm";
 
@@ -127,7 +127,8 @@ export function TasksWorkspace({ redesign = false }: { redesign?: boolean }) {
     const list = rows ?? [];
     return {
       todo: list.filter((t) => t.status === "todo").length,
-      progress: list.filter((t) => t.status === "in_progress" || t.status === "in_qc").length,
+      // v74: tasks waiting for the QC reviewer are not in progress (they sit under Blocked or waiting).
+      progress: list.filter((t) => t.status === "in_progress").length,
       overdue: list.filter((t) => t.overdue && !["done", "cancelled"].includes(t.status)).length,
       done: list.filter((t) => t.status === "done").length,
     };

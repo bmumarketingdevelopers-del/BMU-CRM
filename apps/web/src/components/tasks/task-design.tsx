@@ -90,7 +90,7 @@ export function StatTile({ value, label, badge, tone = "default", testId }: { va
 const statusBg: Record<string, string> = {
   todo: "bg-ui-status-todo",
   in_progress: "bg-ui-status-progress",
-  in_qc: "bg-ui-status-progress",
+  in_qc: "bg-ui-status-waiting",
   waiting: "bg-ui-status-waiting",
   blocked: "bg-ui-status-blocked",
   done: "bg-ui-status-done",
