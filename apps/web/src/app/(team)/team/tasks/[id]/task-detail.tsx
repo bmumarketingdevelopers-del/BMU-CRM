@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { coreTaskQcStateLabels, taskStatusLabels, type CoreTaskDetail, type CoreTaskFormOptions, type CoreTaskRow, type TaskStatus } from "@bmu/shared";
+import { coreTaskQcStateLabels, taskFlowStatusLabels as taskStatusLabels, type CoreTaskDetail, type CoreTaskFormOptions, type CoreTaskRow, type TaskStatus } from "@bmu/shared";
 import { Badge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useActions, useActionShortcuts } from "@/components/actions/actions-provider";
@@ -10,14 +10,19 @@ import { HistoryTab } from "@/components/actions/history-tab";
 import { RowMenu } from "@/components/actions/row-menu";
 import { taskMenuItems, useTaskActionDialogs } from "@/components/actions/tasks/task-menu";
 import { SendFileControls, SentFileList } from "@/components/sent-files";
+import { PauseDialog, useStartWork } from "@/components/actions/tasks/task-pause-dialog";
+import { TaskTimeline } from "@/components/actions/tasks/task-timeline";
 
 const day = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" || s === "in_qc" ? "amber" : s === "in_progress" ? "dark" : "neutral");
+const dayTime = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+// v75: Paused is amber (waiting, with a reason), not red.
+const statusTone = (s: string) => (s === "done" ? "green" : s === "waiting" || s === "in_qc" || s === "blocked" ? "amber" : s === "in_progress" ? "dark" : "neutral");
 const btn = "ui-soft-button border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink disabled:opacity-40";
 const primary = "bg-charcoal px-3 py-1.5 text-sm font-medium text-ivory disabled:opacity-40";
 
 export function TaskDetailView({ id }: { id: string }) {
-  const { openNew, notify, version } = useActions();
+  const { me, openNew, notify, version } = useActions();
+  const [pausing, setPausing] = useState(false);
   const [task, setTask] = useState<CoreTaskDetail>();
   const [error, setError] = useState<string>();
   const [tab, setTab] = useState<"details" | "history">("details");
@@ -25,6 +30,15 @@ export function TaskDetailView({ id }: { id: string }) {
   const [n, setN] = useState(0);
   const reload = useCallback(() => setN((x) => x + 1), []);
   const { actions, dialogs } = useTaskActionDialogs(task, reload);
+  // v75: Start / Resume asks to pause other work in progress (with a reason) first.
+  const start = useStartWork(
+    (m, u, mut) => {
+      if (mut) setTask(mut.task);
+      else reload();
+      notify(m, u);
+    },
+    (m) => notify(m, null, "error"),
+  );
 
   useEffect(() => {
     let live = true;
@@ -84,7 +98,10 @@ export function TaskDetailView({ id }: { id: string }) {
   const t = task;
   const open = !["done", "cancelled"].includes(t.status) && !t.archivedAt && !t.isDraft;
   const manual = t.kind === "work" || t.kind === "planning";
-  const items = taskMenuItems(t, actions).filter((i) => !["edit", "reassign", "deadline"].includes(i.key));
+  const items = taskMenuItems(t, actions).filter((i) => !["edit", "reassign", "deadline", "blocked"].includes(i.key));
+  // v75: with a QC reviewer, finished work is sent to them, and needs the work attached first.
+  const sendsToQc = !!t.qc?.reviewer && t.qc.reviewer.id !== t.owner?.id;
+  const hasWork = (t.files?.length ?? 0) > 0;
 
   return (
     <div data-testid="task-detail">
@@ -102,9 +119,14 @@ export function TaskDetailView({ id }: { id: string }) {
                 </Link>{" "}
                 · Gate {t.engagement.gate}
               </>
+            ) : t.client ? (
+              t.client.name
             ) : t.isInternal ? (
-              "Internal"
+              "Internal work"
             ) : null}
+            {" · "}
+            {t.assignedBy ? `Assigned by ${t.assignedBy}` : "Self-assigned"}
+            {t.deadline ? ` · ${day.format(new Date(t.deadline))}` : ""}
             {t.deliverable && (
               <>
                 {" "}
@@ -126,7 +148,7 @@ export function TaskDetailView({ id }: { id: string }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={statusTone(t.status)}>{t.archivedAt ? "Archived" : t.isDraft ? "Draft" : taskStatusLabels[t.status]}</Badge>
+          <Badge tone={t.overdue ? "red" : statusTone(t.status)}>{t.archivedAt ? "Archived" : t.isDraft ? "Draft" : t.overdue ? `Overdue · ${taskStatusLabels[t.status]}` : taskStatusLabels[t.status]}</Badge>
           {t.priority !== "normal" && <Badge tone={t.priority === "urgent" ? "red" : t.priority === "high" ? "amber" : "neutral"}>{t.priority}</Badge>}
           {t.qc?.state === "failed" && t.status !== "done" && (
             <span data-testid="qc-not-passed-badge">
@@ -138,18 +160,33 @@ export function TaskDetailView({ id }: { id: string }) {
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {open && manual && t.can.status && (t.status === "todo" || t.status === "blocked" || t.status === "waiting") && (
-          <button type="button" className={primary} disabled={busy || !t.ready} title={t.ready ? undefined : `Waiting on ${t.waitingOn.join(", ")}`} onClick={() => setStatus("in_progress")}>
+          <button
+            type="button"
+            className={primary}
+            disabled={busy || start.busy || !t.ready}
+            title={t.ready ? undefined : `Waiting on ${t.waitingOn.join(", ")}`}
+            onClick={() => (t.owner?.id === me.id ? start.begin(t) : setStatus("in_progress"))}
+            data-testid="task-start"
+          >
             {t.status === "todo" ? "Start" : "Resume"}
           </button>
         )}
+        {/* v75: finished work goes to the QC reviewer with the files or links of the work attached. */}
         {open && manual && t.can.status && t.status === "in_progress" && (
-          <button type="button" className={primary} disabled={busy || !!t.can.blocked.status} title={t.can.blocked.status} onClick={() => setStatus("done")}>
-            {t.qc?.reviewer && t.qc.reviewer.id !== t.owner?.id ? `Mark done · send to ${t.qc.reviewer.name} for QC` : "Mark done"}
+          <button
+            type="button"
+            className={primary}
+            disabled={busy || !!t.can.blocked.status || (!!sendsToQc && !hasWork)}
+            title={t.can.blocked.status ?? (sendsToQc && !hasWork ? "Attach your work (a file or a link) first" : undefined)}
+            onClick={() => setStatus("done")}
+            data-testid="task-finish"
+          >
+            {sendsToQc ? `Send to ${t.qc!.reviewer!.name} (QC)` : "Mark completed"}
           </button>
         )}
-        {open && manual && t.can.status && t.status !== "blocked" && (
-          <button type="button" className={btn} onClick={actions.blocked}>
-            Blocked
+        {open && manual && t.can.status && (t.status === "in_progress" || t.status === "todo") && (
+          <button type="button" className={btn} onClick={() => setPausing(true)} data-testid="task-pause">
+            Pause
           </button>
         )}
         {t.can.edit && !t.archivedAt && (
@@ -187,9 +224,10 @@ export function TaskDetailView({ id }: { id: string }) {
           )}
         </p>
       )}
+      {open && manual && t.status === "in_progress" && sendsToQc && !hasWork && t.owner?.id === me.id && <p className="mt-2 text-xs text-ink-muted">Finished? Attach your work below (a file or a link), then send it to {t.qc!.reviewer!.name}.</p>}
       {t.blocked && (
-        <div className="mt-4 border border-red bg-red/5 px-4 py-3 text-sm" data-testid="blocked-box">
-          <p className="font-semibold">Blocked{t.blocked.since ? ` since ${day.format(new Date(t.blocked.since))}` : ""}</p>
+        <div className="mt-4 border border-amber bg-amber/10 px-4 py-3 text-sm" data-testid="blocked-box">
+          <p className="font-semibold">Paused{t.blocked.since ? ` at ${dayTime.format(new Date(t.blocked.since))}` : ""}</p>
           {t.blocked.reason && <p>{t.blocked.reason}</p>}
           <p className="text-xs text-ink-muted">
             {t.blocked.waitingFor && `Waiting for ${t.blocked.waitingFor}`}
@@ -222,6 +260,8 @@ export function TaskDetailView({ id }: { id: string }) {
       ) : (
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-6">
+            {/* v75: the work itself comes first: attach it, then send it to the QC reviewer. */}
+            <TaskFiles task={t} onSaved={setTask} notify={notify} />
             {(t.description || t.brief) && (
               <section>
                 {t.description && <p className="whitespace-pre-wrap text-sm">{t.description}</p>}
@@ -251,7 +291,6 @@ export function TaskDetailView({ id }: { id: string }) {
                 </ul>
               </section>
             )}
-            <TaskFiles task={t} onSaved={setTask} notify={notify} />
             <Checklist task={t} onSaved={setTask} />
             <Subtasks task={t} onAdd={() => openNew("task", { parentId: t.id, engagementId: t.engagementId ?? undefined, internal: t.isInternal ? "1" : undefined }, reload)} />
             <Dependencies task={t} onSaved={setTask} />
@@ -260,6 +299,12 @@ export function TaskDetailView({ id }: { id: string }) {
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               <dt className="text-ink-muted">Owner</dt>
               <dd>{t.owner?.name ?? "Unassigned"}</dd>
+              <dt className="text-ink-muted">Given by</dt>
+              <dd>{t.assignedBy ?? "Self-assigned"}</dd>
+              <dt className="text-ink-muted">Client</dt>
+              <dd>{t.client?.name ?? "Internal"}</dd>
+              <dt className="text-ink-muted">QC reviewer</dt>
+              <dd>{t.qc?.reviewer?.name ?? "—"}</dd>
               <dt className="text-ink-muted">Deadline</dt>
               <dd className={t.overdue ? "font-semibold text-red" : ""}>{t.deadline ? `${day.format(new Date(t.deadline))}${t.overdue ? " (late)" : ""}` : "None"}</dd>
               <dt className="text-ink-muted">Department</dt>
@@ -278,11 +323,24 @@ export function TaskDetailView({ id }: { id: string }) {
                 {t.createdBy ? ` by ${t.createdBy}` : ""}
               </dd>
             </dl>
+            <TaskTimeline entries={t.timeline} />
             <Tags task={t} onSaved={reload} />
           </aside>
         </div>
       )}
       {dialogs}
+      {start.dialog}
+      {pausing && (
+        <PauseDialog
+          task={t}
+          onClose={() => setPausing(false)}
+          onDone={(m, u, mut) => {
+            setPausing(false);
+            if (mut) setTask(mut.task);
+            notify(m, u);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -322,7 +380,7 @@ function QcBox({ task, onSaved, onError }: { task: CoreTaskDetail; onSaved: (m: 
           {qc.note}
         </p>
       )}
-      {failed && <p className="mt-1 text-xs text-ink-muted">Fix it, then mark it done again to send it back for QC.</p>}
+      {failed && <p className="mt-1 text-xs text-ink-muted">Rework it, attach the new version, then send it to the QC reviewer again.</p>}
       {qc.state === "passed" && qc.note && <p className="mt-1 whitespace-pre-wrap">{qc.note}</p>}
       {!qc.state && qc.reviewer && <p className="mt-1 text-xs text-ink-muted">When it is marked done, {qc.reviewer.name} checks it. It counts as done only once QC passes.</p>}
       {qc.state === "waiting" && !qc.mineToReview && <p className="mt-1 text-xs text-ink-muted">Waiting for {qc.reviewer?.name ?? "the reviewer"} to check it.</p>}
@@ -337,7 +395,7 @@ function QcBox({ task, onSaved, onError }: { task: CoreTaskDetail; onSaved: (m: 
           />
           <div className="flex flex-wrap gap-2">
             <button type="button" className={primary} disabled={busy} onClick={() => check("pass")}>
-              QC passed
+              Approve
             </button>
             <button
               type="button"
@@ -348,7 +406,7 @@ function QcBox({ task, onSaved, onError }: { task: CoreTaskDetail; onSaved: (m: 
                 void check("fail");
               }}
             >
-              Not passed · send back
+              Reject · send back for rework
             </button>
           </div>
         </div>
@@ -419,10 +477,10 @@ function TaskFiles({ task, onSaved, notify }: { task: CoreTaskDetail; onSaved: (
   const files = task.files ?? [];
   return (
     <section>
-      <h2 className="text-sm font-semibold">Files{files.length ? ` (${files.length})` : ""}</h2>
-      {files.length ? <SentFileList files={files} /> : <p className="mt-1 text-xs text-ink-muted">No files yet. Files and links sent here reach the owner, the creator and watchers, also in their Files.</p>}
+      <h2 className="text-sm font-semibold">Your work: files and links{files.length ? ` (${files.length})` : ""}</h2>
+      {files.length ? <SentFileList files={files} /> : <p className="mt-1 text-xs text-ink-muted">Nothing attached yet. Attach the file of your work, or a link (Drive, Figma…), so the QC reviewer can check it.</p>}
       <div className="mt-2">
-        <SendFileControls label="📎 Send a file" upload={async (f) => done(await api.coreTasks.attachFile(task.id, f))} addLink={async (url) => done(await api.coreTasks.attachLink(task.id, { url }))} />
+        <SendFileControls label="📎 Attach a file" upload={async (f) => done(await api.coreTasks.attachFile(task.id, f))} addLink={async (url) => done(await api.coreTasks.attachLink(task.id, { url }))} />
       </div>
     </section>
   );
