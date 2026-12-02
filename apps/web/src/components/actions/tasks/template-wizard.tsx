@@ -159,7 +159,7 @@ export function RecurringList({ onChanged }: { onChanged?: () => void }) {
     }
   }
   if (error) return <p className="text-sm text-red">{error}</p>;
-  if (!rows) return <p className="text-sm text-ink-muted">Loading…</p>;
+  if (!rows) return <p className="ui-loading text-sm text-ink-muted">Loading…</p>;
   if (!rows.length) return <p className="border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">No recurring tasks. Pick “Repeat” when you add a task.</p>;
   return (
     <ul className="grid gap-2" data-testid="recurring-list">

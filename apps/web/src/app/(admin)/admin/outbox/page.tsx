@@ -59,7 +59,7 @@ export default function OutboxPage() {
   if (!data) return <LoadState loading={state.loading} error={state.error} />;
   const columns: Column<ServiceOutboxRow>[] = [
     { key: "at", header: "When", cell: (r) => <span className="whitespace-nowrap">{fmtDateTime(r.createdAt)}</span> },
-    { key: "to", header: "To", cell: (r) => <span className="break-all">{r.toName ? `${r.toName} · ` : ""}{r.to}</span> },
+    { key: "to", header: "To", cell: (r) => <span className="block min-w-[11rem] break-words">{r.toName ? `${r.toName} · ` : ""}{r.to}</span> },
     {
       key: "subject",
       header: "Subject",
@@ -114,7 +114,8 @@ export default function OutboxPage() {
           </form>
         </div>
         <FormNote error={err} />
-        <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
+        {/* The list uses the full width; it shares it with the preview only while an email is open. */}
+        <div className={`grid gap-6 ${open ? "xl:grid-cols-[1.2fr_1fr]" : ""}`}>
           <Panel className="min-w-0" title="Emails" subtitle="Newest first. Click a subject to see the email." flush>
             <DataTable rows={data.rows} columns={columns} rowKey={(r) => r.id} empty="No emails yet. Sign-in codes, invoices, quotes and reminders will appear here." />
           </Panel>

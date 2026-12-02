@@ -239,7 +239,7 @@ export default function HierarchyPage() {
         )}
       </div>
 
-      {loading && !tree && !error && <p className="text-sm text-ink-muted">Loading the hierarchy…</p>}
+      {loading && !tree && !error && <p className="ui-loading text-sm text-ink-muted">Loading the hierarchy…</p>}
       {error && (
         <p className="mb-4 border border-red bg-red/10 px-4 py-2 text-sm" role="alert">
           {error}{" "}

@@ -192,7 +192,7 @@ export function AddPersonDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
         </>
       }
     >
-      {!opts && !optsError && <p className="text-sm text-ink-muted">Loading…</p>}
+      {!opts && !optsError && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
       {opts && (
         <>
           <Field label="Full name" required error={errors.name} htmlFor="ap-name">

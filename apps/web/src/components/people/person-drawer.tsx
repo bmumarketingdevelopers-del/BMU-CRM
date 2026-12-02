@@ -99,7 +99,7 @@ export function PersonDrawer({
       onClose={onClose}
       testId="person-drawer"
     >
-      {!p && !error && <p className="text-sm text-ink-muted">Loading…</p>}
+      {!p && !error && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
       {error && (
         <p className="border border-red bg-red/10 px-3 py-2 text-sm">{error}</p>
       )}

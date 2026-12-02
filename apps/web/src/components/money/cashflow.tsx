@@ -46,10 +46,10 @@ export function CashflowDesk() {
           <StatTile label="Lowest point" value={inr(v.lowestPaise)} hint={`week of ${day(v.lowestWeek)}`} tone={v.lowestPaise < 0 ? "bad" : "default"} />
         </StatRow>
         <Panel title="Balance by week" subtitle="Click a week to see what moves.">
-          <div className="flex h-40 items-end gap-1" data-testid="cashflow-chart">
+          <div className="cashflow-bars flex h-40 items-end gap-1" data-testid="cashflow-chart">
             {v.weeks.map((w) => (
               <button key={w.weekStart} onClick={() => setOpen(open === w.weekStart ? null : w.weekStart)} className="flex h-full flex-1 flex-col justify-end" title={`${day(w.weekStart)}: ${inr(w.closingPaise)}`}>
-                <span className={`block w-full ${w.closingPaise < 0 ? "bg-[#b4432c]" : open === w.weekStart ? "bg-green" : "bg-charcoal"}`} style={{ height: `${Math.max(2, (Math.abs(w.closingPaise) / max) * 100)}%` }} />
+                <span className={`cashflow-bar block w-full ${w.closingPaise < 0 ? "cashflow-bar-negative bg-[#b4432c]" : open === w.weekStart ? "cashflow-bar-open bg-green" : "bg-charcoal"}`} style={{ height: `${Math.max(2, (Math.abs(w.closingPaise) / max) * 100)}%` }} />
               </button>
             ))}
           </div>

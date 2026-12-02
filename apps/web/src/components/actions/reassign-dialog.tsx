@@ -110,7 +110,7 @@ export function ReassignDialog({ type, ids, open, onClose, onDone, initialToUser
       saveLabel={shownPreview?.needsApproval ? "Send for approval" : "Reassign"}
       testId="reassign-dialog"
     >
-      {!data && !loadError && <p className="text-sm text-ink-muted">Loading people…</p>}
+      {!data && !loadError && <p className="ui-loading text-sm text-ink-muted">Loading people…</p>}
       {data && (
         <>
           {data.roles.length > 0 && (
@@ -251,7 +251,7 @@ export function BulkReassignDialog({ fromUserId, open, onClose, onDone }: { from
   }
   return (
     <ActionDrawer open={open} title={work ? `Move ${work.user.name}'s open work` : "Move open work"} subtitle="Everything they own moves to one person, or pick a person per item to split it." onClose={onClose} onSubmit={items.length ? submit : undefined} saving={saving} error={error ?? loadError} saveLabel={`Move ${items.length} item${items.length === 1 ? "" : "s"}`} wide testId="bulk-reassign-dialog">
-      {!work && !loadError && <p className="text-sm text-ink-muted">Loading…</p>}
+      {!work && !loadError && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
       {work && items.length === 0 && <p className="text-sm text-ink-muted">{work.user.name} owns no open work.</p>}
       {work && items.length > 0 && (
         <>

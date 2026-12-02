@@ -343,7 +343,7 @@ export function TasksWorkspace({ redesign = false }: { redesign?: boolean }) {
             </button>
           </p>
         )}
-        {!rows && !error && <p className="py-8 text-center text-sm text-ink-muted">Loading tasks…</p>}
+        {!rows && !error && <p className="ui-loading py-8 text-center text-sm text-ink-muted">Loading tasks…</p>}
         {rows && rows.length === 0 && (
           <div className="border border-border bg-surface-raised px-4 py-10 text-center text-sm" data-testid="tasks-empty">
             <p className="text-ink-muted">{filters.show === "archived" ? "Nothing archived." : filters.show === "drafts" ? "No drafts." : active || filters.q ? "No tasks match these filters." : "No tasks here yet."}</p>
@@ -605,7 +605,7 @@ export function TasksWorkspace({ redesign = false }: { redesign?: boolean }) {
           </button>
         </p>
       )}
-      {!rows && !error && <p className="py-10 text-center text-sm text-ink-muted">Loading tasks…</p>}
+      {!rows && !error && <p className="ui-loading py-10 text-center text-sm text-ink-muted">Loading tasks…</p>}
       {rows && rows.length === 0 && (
         <div className={`${designGlass} tasks-empty-state flex flex-col items-center px-4 py-14 text-center text-sm`} data-testid="tasks-empty">
           <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-ui-accent-soft text-ink" aria-hidden>

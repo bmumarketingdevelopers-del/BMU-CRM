@@ -79,7 +79,7 @@ export function TaskDetailView({ id }: { id: string }) {
         </Link>
       </div>
     );
-  if (!task || !actions) return <p className="py-10 text-center text-sm text-ink-muted">Loading task…</p>;
+  if (!task || !actions) return <p className="ui-loading py-10 text-center text-sm text-ink-muted">Loading task…</p>;
 
   const t = task;
   const open = !["done", "cancelled"].includes(t.status) && !t.archivedAt && !t.isDraft;

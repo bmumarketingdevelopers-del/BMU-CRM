@@ -168,7 +168,7 @@ const isCard = (w: DashboardWidget): w is Extract<DashboardWidget, { type: "sect
 function PlaceCard({ href, title, value, unit, hint, tone = "default" }: { href: string; title: string; value?: ReactNode; unit?: string; hint: ReactNode; tone?: "default" | "warn" | "bad" }) {
   const toneCls = { default: "", warn: "text-[#9a6b00]", bad: "text-[#b4432c]" }[tone];
   return (
-    <Link href={href} className="group flex h-full min-w-0 flex-col border border-border bg-surface-raised p-5 transition-colors hover:bg-canvas/50">
+    <Link href={href} className="place-card group flex h-full min-w-0 flex-col border border-border bg-surface-raised p-5 transition-colors hover:bg-canvas/50">
       <span className="flex items-center justify-between gap-3">
         <span className="text-[15px] font-semibold tracking-tight">{title}</span>
         <span aria-hidden className="link-arrow text-ink-muted transition-colors group-hover:text-ink">

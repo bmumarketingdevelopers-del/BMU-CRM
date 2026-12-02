@@ -152,7 +152,7 @@ function CrmFilePicker({ clientId, clientName, pick, onBack }: { clientId: strin
         </div>
       )}
       <ul className="max-h-72 overflow-y-auto" aria-label="Files you can send">
-        {list.loading && <li className="px-2 py-3 text-sm text-ink-muted">Loading files…</li>}
+        {list.loading && <li className="ui-loading px-2 py-3 text-sm text-ink-muted">Loading files…</li>}
         {list.error && <li className="px-2 py-3 text-sm text-[#b4432c]">{list.error}</li>}
         {!list.loading && !list.error && rows.length === 0 && <li className="px-2 py-3 text-sm text-ink-muted">{needle ? "No files match your search." : "No files here yet."}</li>}
         {rows.slice(0, 60).map((f) => (

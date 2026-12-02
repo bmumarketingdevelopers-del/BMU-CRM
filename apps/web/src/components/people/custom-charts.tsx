@@ -75,7 +75,7 @@ export function CustomCharts({ people, needle, onOpenPerson }: { people: PeopleP
     }
   }
 
-  if (!list) return error ? <p className="mb-4 border border-red bg-red/10 px-4 py-2 text-sm">{error}</p> : <p className="text-sm text-ink-muted">Loading custom charts…</p>;
+  if (!list) return error ? <p className="mb-4 border border-red bg-red/10 px-4 py-2 text-sm">{error}</p> : <p className="ui-loading text-sm text-ink-muted">Loading custom charts…</p>;
   const canEdit = list.canEdit;
   const open = chart && chart.id === selected ? chart : undefined;
 
@@ -138,7 +138,7 @@ export function CustomCharts({ people, needle, onOpenPerson }: { people: PeopleP
         </Card>
       )}
 
-      {selected && !open && list.charts.length > 0 && <p className="text-sm text-ink-muted">Loading the chart…</p>}
+      {selected && !open && list.charts.length > 0 && <p className="ui-loading text-sm text-ink-muted">Loading the chart…</p>}
       {open && (
         <ChartPanel
           key={open.id}
