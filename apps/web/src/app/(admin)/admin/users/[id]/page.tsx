@@ -70,7 +70,7 @@ export default function PersonPage({ params, searchParams }: { params: Promise<{
           ← Users
         </Link>
       </p>
-      {!p && !error && <p className="text-sm text-ink-muted">Loading…</p>}
+      {!p && !error && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
       {error && (
         <p className="border border-red bg-red/10 px-4 py-2 text-sm" role="alert">
           {error}{" "}

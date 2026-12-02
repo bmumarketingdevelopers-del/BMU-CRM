@@ -86,7 +86,7 @@ export function AddUnitDrawer({ open, onClose, prefill, onSaved }: NewDrawerProp
 
   return (
     <ActionDrawer open={open} title={`Add ${KIND_LABEL[shownKind].toLowerCase()}`} subtitle="Branches, departments, teams and client pods" onClose={onClose} onSubmit={save} saving={saving} error={error ?? optsError} saveLabel={`Create ${KIND_LABEL[shownKind].toLowerCase()}`} testId="add-unit-drawer">
-      {!opts && !optsError && <p className="text-sm text-ink-muted">Loading…</p>}
+      {!opts && !optsError && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
       {opts && (
         <>
           {kinds.length > 1 && (

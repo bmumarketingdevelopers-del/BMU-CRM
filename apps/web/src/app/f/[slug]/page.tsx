@@ -36,7 +36,7 @@ export default function PublicFormPage({ params }: { params: Promise<{ slug: str
   const body = error ? (
     <p className="text-sm text-ink-muted">{error}</p>
   ) : !form ? (
-    <p className="text-sm text-ink-muted">Loading…</p>
+    <p className="ui-loading text-sm text-ink-muted">Loading…</p>
   ) : (
     <>
       <h1 className="text-xl font-semibold tracking-tight">{form.title}</h1>

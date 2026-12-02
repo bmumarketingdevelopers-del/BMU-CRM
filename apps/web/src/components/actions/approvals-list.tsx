@@ -83,7 +83,7 @@ export function ApprovalsList({ box, title, subtitle, emptyText, status: initial
           {error}
         </p>
       )}
-      {!rows && !error && <p className="py-4 text-sm text-ink-muted">Loading…</p>}
+      {!rows && !error && <p className="ui-loading py-4 text-sm text-ink-muted">Loading…</p>}
       {rows && rows.length === 0 && <p className="border border-border bg-surface-raised px-4 py-6 text-center text-sm text-ink-muted">{emptyText ?? "Nothing waiting."}</p>}
       {rows && rows.length > 0 && (
         <ul className="grid gap-2">
@@ -209,7 +209,7 @@ function DecideDialog({ approval, decision, onClose, onDone }: { approval: CoreA
       <p>{approval.summary}</p>
       {needsPerson && (
         <Field label="Who takes it over" required>
-          {people ? <PersonPicker candidates={people} value={toUserId} onChange={setToUserId} /> : <p className="text-xs text-ink-muted">Loading people…</p>}
+          {people ? <PersonPicker candidates={people} value={toUserId} onChange={setToUserId} /> : <p className="ui-loading text-xs text-ink-muted">Loading people…</p>}
         </Field>
       )}
       <Field label={decision === "reject" ? "Why" : "Note (optional)"} required={decision === "reject"}>

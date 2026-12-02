@@ -494,7 +494,7 @@ function ShareDialog({ file, onClose }: { file: OpsFileRow; onClose: () => void 
       )}
       <div>
         <h3 className="mb-1 text-xs font-medium">Links</h3>
-        {links.loading && <p className="text-xs text-ink-muted">Loading…</p>}
+        {links.loading && <p className="ui-loading text-xs text-ink-muted">Loading…</p>}
         {links.data?.length === 0 && <p className="text-xs text-ink-muted">No links yet.</p>}
         <ul className="divide-y divide-border text-xs">
           {links.data?.map((l) => {

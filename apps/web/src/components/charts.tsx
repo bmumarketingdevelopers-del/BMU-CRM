@@ -39,6 +39,7 @@ export function LineChart({
   splitLabel?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  const gradId = useId().replace(/:/g, "");
   const W = 640;
   const H = height;
   const pad = { l: 8, r: 8, t: 12, b: 8 };
@@ -61,6 +62,27 @@ export function LineChart({
     });
     return d;
   };
+  // New design only (Hari's pick A): the same values as a smooth curve (monotone, never overshoots), split at gaps.
+  const segments = (vals: (number | null)[]) => {
+    const out: { x: number; y: number }[][] = [];
+    let cur: { x: number; y: number }[] = [];
+    vals.forEach((v, i) => {
+      if (v === null || !Number.isFinite(v)) {
+        if (cur.length) out.push(cur);
+        cur = [];
+        return;
+      }
+      cur.push({ x: x(i), y: y(v) });
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  };
+  const smoothLine = (vals: (number | null)[]) => segments(vals).map(smoothPath).join("");
+  const smoothArea = (vals: (number | null)[]) =>
+    segments(vals)
+      .filter((seg) => seg.length > 1)
+      .map((seg) => `${smoothPath(seg)}L${seg[seg.length - 1].x.toFixed(1)},${y(min).toFixed(1)}L${seg[0].x.toFixed(1)},${y(min).toFixed(1)}Z`)
+      .join("");
   const bandPath = band
     ? (() => {
         const idx = labels.map((_, i) => i).filter((i) => band.low[i] !== null && band.high[i] !== null);
@@ -90,17 +112,42 @@ export function LineChart({
           {future && <rect className="chart-future-shade-classic" x={x(splitAt) - step / 2} y={0} width={W - x(splitAt) + step / 2} height={H} fill="#f6f5f1" />}
           {bandPath && <path d={bandPath} fill={chartColors.green} opacity={0.14} />}
           {target && <line x1={pad.l} x2={W - pad.r} y1={y(target.value)} y2={y(target.value)} stroke={chartColors.amber} strokeDasharray="4 4" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
+          <defs>
+            {series.map((s) => (
+              <linearGradient key={s.key} id={`${gradId}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={chartColors[s.color ?? "dark"]} stopOpacity="0.22" />
+                <stop offset="1" stopColor={chartColors[s.color ?? "dark"]} stopOpacity="0" />
+              </linearGradient>
+            ))}
+          </defs>
+          {series.map((s) => (s.dashed ? null : <path key={`${s.key}-sa`} className="line-chart-smooth" d={smoothArea(s.values)} fill={`url(#${gradId}-${s.key})`} />))}
+          {series.map((s) => (
+            <path key={`${s.key}-s`} className="line-chart-smooth line-chart-smooth-line" d={smoothLine(s.values)} fill="none" stroke={chartColors[s.color ?? "dark"]} strokeWidth="2.75" strokeDasharray={s.dashed ? "6 5" : undefined} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+          ))}
           {series.map((s) =>
-            s.area ? <path key={`${s.key}-a`} d={`${path(s.values)}L${x(lastIdx(s.values))},${y(min)}L${x(firstIdx(s.values))},${y(min)}Z`} fill={chartColors[s.color ?? "dark"]} opacity={0.08} /> : null,
+            s.area ? <path className="line-chart-classic" key={`${s.key}-a`} d={`${path(s.values)}L${x(lastIdx(s.values))},${y(min)}L${x(firstIdx(s.values))},${y(min)}Z`} fill={chartColors[s.color ?? "dark"]} opacity={0.08} /> : null,
           )}
           {series.map((s) => (
-            <path key={s.key} d={path(s.values)} fill="none" stroke={chartColors[s.color ?? "dark"]} strokeWidth="2" strokeDasharray={s.dashed ? "5 4" : undefined} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            <path className="line-chart-classic" key={s.key} d={path(s.values)} fill="none" stroke={chartColors[s.color ?? "dark"]} strokeWidth="2" strokeDasharray={s.dashed ? "5 4" : undefined} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
           ))}
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke={chartColors.grey} strokeWidth="1" vectorEffect="non-scaling-stroke" />}
           {labels.map((_, i) => (
             <rect key={i} x={x(i) - step / 2} y={0} width={step} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />
           ))}
         </svg>
+        <div aria-hidden className="line-chart-dots pointer-events-none absolute inset-0">
+          {series.map((s) =>
+            s.values.map((v, i) =>
+              v === null || v === undefined || !Number.isFinite(v) ? null : (
+                <span
+                  key={`${s.key}-${i}`}
+                  className={`line-chart-dot ${hover === i ? "line-chart-dot-on" : ""}`}
+                  style={{ left: `${(x(i) / W) * 100}%`, top: `${(y(v) / H) * 100}%`, borderColor: chartColors[s.color ?? "dark"] }}
+                />
+              ),
+            ),
+          )}
+        </div>
         {hover !== null && (
           <div className="pointer-events-none absolute top-0 z-10 min-w-36 border border-border bg-surface-raised px-3 py-2 text-xs shadow-sm" style={{ left: `min(calc(${(x(hover) / W) * 100}% + 8px), calc(100% - 10rem))` }}>
             <p className="mb-1 font-medium">{labels[hover]}</p>
@@ -175,8 +222,8 @@ export function FunnelChart({ steps, format = (n) => String(n) }: { steps: { lab
         const row = (
           <div className="grid grid-cols-[minmax(7rem,10rem)_1fr_auto] items-center gap-3 text-sm">
             <span className="truncate">{s.label}</span>
-            <div className="h-7 bg-canvas">
-              <div className={`flex h-full items-center px-2 text-xs font-medium tabular-nums ${i === steps.length - 1 ? "bg-green text-charcoal" : "bg-charcoal text-ivory"}`} style={{ width: `${width}%` }}>
+            <div className="funnel-track h-7 bg-canvas">
+              <div className={`funnel-bar flex h-full items-center px-2 text-xs font-medium tabular-nums ${i === steps.length - 1 ? "funnel-bar-last bg-green text-charcoal" : "bg-charcoal text-ivory"}`} style={{ width: `${width}%` }}>
                 {width > 12 ? format(s.value) : ""}
               </div>
             </div>
@@ -1027,7 +1074,7 @@ export function Waterfall({ start, steps, format = (n) => String(n), height = 18
           const hi = Math.max(b.from, b.to);
           return (
             <div key={i} className="relative flex-1" title={`${b.label}: ${b.kind === "total" ? format(b.to) : `${b.to >= b.from ? "+" : "−"}${format(Math.abs(b.to - b.from))}`}`}>
-              <div className={`absolute inset-x-0 ${b.kind === "total" ? "bg-charcoal" : b.kind === "up" ? "bg-green" : "bg-red"}`} style={{ bottom: `${pct(lo)}%`, height: `${Math.max(0.8, pct(hi) - pct(lo))}%` }} />
+              <div className={`waterfall-bar waterfall-bar-${b.kind} absolute inset-x-0 ${b.kind === "total" ? "bg-charcoal" : b.kind === "up" ? "bg-green" : "bg-red"}`} style={{ bottom: `${pct(lo)}%`, height: `${Math.max(0.8, pct(hi) - pct(lo))}%` }} />
               <span className="absolute inset-x-0 text-center text-[11px] tabular-nums text-ink" style={{ bottom: `calc(${pct(hi)}% + 2px)` }}>
                 {b.kind === "total" ? format(b.to) : `${b.to >= b.from ? "+" : "−"}${format(Math.abs(b.to - b.from))}`}
               </span>

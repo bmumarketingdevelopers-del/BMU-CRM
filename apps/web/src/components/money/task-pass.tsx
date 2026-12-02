@@ -82,7 +82,7 @@ export function PassTaskPanel({ data, onClose, onDone }: { data: TaskPassView; o
           )}
           <div>
             <span className="mb-1 block text-xs font-medium text-ink-muted">Pass it to</span>
-            {!people && !error && <p className="text-sm text-ink-muted">Loading your colleagues…</p>}
+            {!people && !error && <p className="ui-loading text-sm text-ink-muted">Loading your colleagues…</p>}
             {people && !people.length && <p className="text-sm text-ink-muted">Nobody else is in your department yet.</p>}
             {people && people.length > 0 && (
               <ul className="divide-y divide-border border border-border text-sm" data-testid="pass-candidates">

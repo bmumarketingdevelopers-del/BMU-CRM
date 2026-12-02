@@ -200,7 +200,7 @@ export function SubServicesDialog({ service, open, onClose, onDone }: { service:
   }
   return (
     <ActionDialog open={open} title={`Sub-services: ${service.serviceName}`} onClose={onClose} testId="sub-services-dialog" footer={<><button type="button" className={primary} disabled={busy || !ids.length} onClick={save}>Save</button><button type="button" className={cancel} onClick={onClose}>Cancel</button></>}>
-      {group ? <SubServiceTicks group={group} value={ids} onChange={setIds} /> : <p className="text-sm text-ink-muted">Loading…</p>}
+      {group ? <SubServiceTicks group={group} value={ids} onChange={setIds} /> : <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
       {service.billingType === "monthly" && (
         <Field label="Monthly fee (₹, before GST)" htmlFor="ss-fee">
           <input id="ss-fee" className={inputCls} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />

@@ -224,7 +224,7 @@ export default function UsersPage({ searchParams }: { searchParams: Promise<{ u?
           </button>
         </p>
       )}
-      {(!rows || !opts) && !error && !optsError && <p className="text-sm text-ink-muted">Loading people…</p>}
+      {(!rows || !opts) && !error && !optsError && <p className="ui-loading text-sm text-ink-muted">Loading people…</p>}
       {rows && opts && rows.length === 0 && (
         <Card>
           <p className="text-sm">{filtered || f.q ? "No one matches these filters." : "No one here yet."}</p>

@@ -42,7 +42,7 @@ function Loading({ title }: { title?: string }) {
   return (
     <div className="border border-border bg-surface-raised px-5 py-4 text-sm text-ink-muted">
       {title && <p className="font-medium text-ink">{title}</p>}
-      <p className="mt-1">Loading…</p>
+      <p className="ui-loading mt-1">Loading…</p>
     </div>
   );
 }

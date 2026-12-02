@@ -480,7 +480,7 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
             <p className="text-sm text-ink-muted">Nobody works in this department yet. Ask HR to add people to it.</p>
           )
         ) : (
-          <p className="text-sm text-ink-muted">Loading people…</p>
+          <p className="ui-loading text-sm text-ink-muted">Loading people…</p>
         )}
       </Field>
       {!prefill?.parentId && (
@@ -559,7 +559,7 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
   const deliverables = (opts?.deliverables ?? []).filter((d) => d.engagementId === t?.engagementId);
   return (
     <ActionDrawer open={open} title="Edit task" subtitle={t ? [t.client?.name ?? (t.isInternal ? "Internal" : null), t.owner?.name].filter(Boolean).join(" · ") : undefined} onClose={onClose} onSubmit={t ? save : undefined} saving={saving} error={error ?? loadError} testId="task-edit-drawer">
-      {!t && !loadError && <p className="text-sm text-ink-muted">Loading…</p>}
+      {!t && !loadError && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
       {t && (
         <>
           <Field label="Title" required>
