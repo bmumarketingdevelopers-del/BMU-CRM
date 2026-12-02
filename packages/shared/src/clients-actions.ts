@@ -238,12 +238,19 @@ export type ClientsPastInvoice = z.input<typeof clientsPastInvoiceSchema>;
 export const CLIENTS_PAYMENT_MODES = ["online", "offline", "none"] as const;
 export type ClientsPaymentMode = (typeof CLIENTS_PAYMENT_MODES)[number];
 
+/** v59: a client's contact email is optional; when given it must be a valid address (stored in lower case). */
+const optionalEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email");
+
 export const clientsCreateSchema = z
   .object({
     businessName: z.string().trim().min(2, "Enter the business name").max(160),
     contactName: z.string().trim().min(2, "Enter the contact's name").max(120),
     contactPhone: phone,
-    contactEmail: z.email("Enter a valid email").transform((v) => v.trim().toLowerCase()),
+    contactEmail: optionalEmail.default(""),
     industry: z.string().trim().min(2, "Pick the industry").max(80),
     billingName: z.string().trim().min(2, "Enter the billing name").max(160),
     gstin: gstin.optional().default(""),
@@ -296,7 +303,8 @@ export const clientsEditSchema = z.object({
   branchId: z.string().optional().nullable(),
   contactName: z.string().trim().min(2).max(120).optional(),
   contactPhone: phone.optional(),
-  contactEmail: z.email("Enter a valid email").optional(),
+  /** "" removes it. */
+  contactEmail: optionalEmail.optional(),
   billingName: z.string().trim().min(2).max(160).optional(),
   gstin: gstin.optional(),
   billingAddress: z.string().trim().min(5).max(500).optional(),
@@ -614,7 +622,7 @@ export type ClientsAccount = {
   /** Services the Owner can ask for (live price book). Empty for non-Owners. */
   catalogue: ClientsFormOptions["services"];
 };
-export const clientsContactSchema = z.object({ contactName: z.string().trim().min(2).max(120), contactPhone: phone, contactEmail: z.email("Enter a valid email") });
+export const clientsContactSchema = z.object({ contactName: z.string().trim().min(2).max(120), contactPhone: phone, contactEmail: optionalEmail.default("") });
 export const clientsClientQuoteSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("add_service"), serviceId: z.string().min(1, "Pick a service"), tier: z.enum(TIERS), startMonth: month, note: z.string().trim().max(1000).optional() }),
   z.object({ kind: z.literal("change_tier"), engagementId: z.string().min(1), tier: z.enum(TIERS), effective: z.enum(["next_cycle", "now_prorata"]).default("next_cycle"), note: z.string().trim().max(1000).optional() }),
