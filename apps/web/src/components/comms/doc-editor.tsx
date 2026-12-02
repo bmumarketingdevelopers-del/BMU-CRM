@@ -149,8 +149,8 @@ function DocEditor({ initial, backHref, team }: { initial: DocDetail; backHref: 
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
         <div className="min-w-0 flex-1">
-          <Link href={backHref} className="text-sm underline">
-            ← Documents
+          <Link href={backHref} className="link-back link-plain text-sm underline">
+            <span className="classic-only">← </span>Documents
           </Link>
           {team && meta.can.archive ? (
             <Input className="mt-2 font-display text-xl" defaultValue={meta.title} aria-label="Title" onBlur={(e) => e.target.value.trim() && e.target.value !== meta.title && saveMeta({ title: e.target.value.trim() })} />

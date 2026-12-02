@@ -8,18 +8,43 @@ type Tone = "default" | "good" | "warn" | "bad";
 const toneText: Record<Tone, string> = { default: "text-ink", good: "text-[#5f8a12]", warn: "text-[#9a6b00]", bad: "text-[#b4432c]" };
 
 /** Big number with a label, optional change and hint. Links when given an href. */
-export function StatTile({ label, value, hint, delta, tone = "default", href }: { label: string; value: ReactNode; hint?: ReactNode; delta?: { value: string; up: boolean; good?: boolean }; tone?: Tone; href?: string }) {
+/** `href` opens a page; `onClick` makes the tile a button (e.g. show its results on the same page), `active` marks the open one. */
+export function StatTile({
+  label,
+  value,
+  hint,
+  delta,
+  tone = "default",
+  href,
+  onClick,
+  active,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  delta?: { value: string; up: boolean; good?: boolean };
+  tone?: Tone;
+  href?: string;
+  onClick?: () => void;
+  active?: boolean;
+}) {
   const body = (
     <>
       <p className="stat-tile-label text-[13px] text-ink-muted">{label}</p>
       <p className={`stat-tile-value mt-2 text-[28px] leading-none font-semibold tracking-tight tabular-nums ${toneText[tone]}`}>{value}</p>
-      <div className="mt-2 flex min-h-4 items-center gap-2 text-xs text-ink-muted">
-        {delta && <span className={(delta.good ?? delta.up) ? toneText.good : toneText.bad}>{delta.up ? "▲" : "▼"} {delta.value}</span>}
+      <div className="stat-tile-foot mt-2 flex min-h-4 items-center gap-2 text-xs text-ink-muted">
+        {delta && <span className={(delta.good ?? delta.up) ? `stat-tile-delta stat-tile-delta-good ${toneText.good}` : `stat-tile-delta stat-tile-delta-bad ${toneText.bad}`}>{delta.up ? "▲" : "▼"} {delta.value}</span>}
         {hint}
       </div>
     </>
   );
   const cls = "stat-tile block bg-surface-raised p-5 transition-colors";
+  if (onClick)
+    return (
+      <button type="button" onClick={onClick} aria-pressed={!!active} className={`${cls} w-full text-left hover:bg-canvas/50 ${active ? "shadow-[inset_0_-3px_0_0_#8BB72C]" : ""}`}>
+        {body}
+      </button>
+    );
   return href ? (
     <Link href={href} className={`${cls} hover:bg-canvas/50`}>
       {body}

@@ -194,7 +194,7 @@ function InvoiceTable({ rows, empty, onSign }: { rows: CmInvoiceRow[]; empty: st
             return (
               <tr key={r.id} onClick={(e) => open(e, r.id)} className="cursor-pointer border-b border-border last:border-b-0 hover:bg-canvas/60">
                 <td className="px-5 py-2.5 whitespace-nowrap">
-                  <Link href={`/team/invoices/${r.id}`} className="font-medium underline">
+                  <Link href={`/team/invoices/${r.id}`} className="link-plain font-medium underline">
                     {r.number}
                   </Link>
                 </td>

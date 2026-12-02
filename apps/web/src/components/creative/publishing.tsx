@@ -10,33 +10,57 @@ import { useLoad } from "@/lib/use-load";
 const num = (n: number) => new Intl.NumberFormat("en-IN").format(n);
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const defaultRange = () => ({ from: isoDay(new Date(Date.now() - 30 * 86_400_000)), to: isoDay(new Date(Date.now() + 86_400_000)) });
+/** One picked day → that day only (to the next day, exclusive); no day → the last 30 days. */
+const rangeFor = (day: string) => (day ? { from: day, to: isoDay(new Date(new Date(`${day}T00:00:00Z`).getTime() + 86_400_000)) } : defaultRange());
 
 /** Post results over a date range: totals, by client (team) and the best posts. Numbers are typed in from each platform. */
 export function ResultsSummary({ mode }: { mode: "team" | "client" }) {
-  const [range, setRange] = useState(defaultRange);
+  // Pick a day on the calendar to see that day's posts; empty shows the last 30 days.
+  const [day, setDay] = useState("");
+  const range = rangeFor(day);
+  // Team: narrow the results to one client (the clients this person may see).
+  const [clientId, setClientId] = useState("");
+  const clients = useLoad(() => (mode === "team" ? api.clients.list().catch(() => []) : Promise.resolve([])), { live: false });
   return (
     <Panel
       title="Post results"
       subtitle="Reach, engagement and clicks of published posts, as recorded from each platform's insights."
       className="mt-8"
       action={
-        <span className="flex items-center gap-1 text-xs">
-          <Input type="date" className="py-1 text-xs" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} aria-label="From" />
-          to
-          <Input type="date" className="py-1 text-xs" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} aria-label="To" />
+        <span className="flex flex-wrap items-center gap-1 text-xs">
+          {mode === "team" && (
+            <Select className="mr-1 py-1 text-xs" value={clientId} onChange={(e) => setClientId(e.target.value)} aria-label="Client" data-testid="results-client">
+              <option value="">All clients</option>
+              {[...(clients.data ?? [])]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </Select>
+          )}
+          <Input type="date" className="py-1 text-xs" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Date" title="Pick a day; empty shows the last 30 days" />
+          {day ? (
+            <button type="button" className="px-1 text-base leading-none text-ink-muted hover:text-ink" onClick={() => setDay("")} aria-label="Clear date" title="Last 30 days">
+              ×
+            </button>
+          ) : (
+            <span className="text-ink-muted">Last 30 days</span>
+          )}
         </span>
       }
     >
-      <Results key={`${range.from}-${range.to}`} mode={mode} from={range.from} to={range.to} />
+      <Results key={`${range.from}-${range.to}-${clientId}`} mode={mode} from={range.from} to={range.to} clientId={clientId || undefined} />
     </Panel>
   );
 }
 
-function Results({ mode, from, to }: { mode: "team" | "client"; from: string; to: string }) {
-  const r = useLoad<PostResultsSummary>(() => (mode === "team" ? api.creative.results(`${from}T00:00:00+05:30`, `${to}T00:00:00+05:30`) : api.creative.clientResults(`${from}T00:00:00+05:30`, `${to}T00:00:00+05:30`)), { live: ["PostMetric", "Deliverable"] });
+function Results({ mode, from, to, clientId }: { mode: "team" | "client"; from: string; to: string; clientId?: string }) {
+  const r = useLoad<PostResultsSummary>(() => (mode === "team" ? api.creative.results(`${from}T00:00:00+05:30`, `${to}T00:00:00+05:30`, clientId) : api.creative.clientResults(`${from}T00:00:00+05:30`, `${to}T00:00:00+05:30`)), { live: ["PostMetric", "Deliverable"] });
   if (!r.data) return <LoadState loading={r.loading} error={r.error} />;
   const s = r.data;
-  if (!s.posts) return <Empty>No posts went live in these dates.</Empty>;
+  if (!s.posts) return <Empty>{clientId ? "No posts for this client went live on these dates." : "No posts went live on these dates."}</Empty>;
   return (
     <div data-testid="results-summary">
       <StatRow cols={5}>
@@ -134,7 +158,7 @@ export function PublishingSettings() {
                       <span key={c.id} className="mr-2 mb-1 inline-flex items-center gap-1 border border-border bg-canvas px-2 py-0.5 text-xs">
                         {deliverChannelLabels[c.platform]}:{" "}
                         {c.url ? (
-                          <a href={c.url} target="_blank" rel="noreferrer" className="underline">
+                          <a href={c.url} target="_blank" rel="noreferrer" className="link-plain underline">
                             {c.handle}
                           </a>
                         ) : (

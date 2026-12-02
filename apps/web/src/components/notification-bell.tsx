@@ -94,8 +94,8 @@ export function NotificationBell({ look = "sidebar" }: { look?: "sidebar" | "top
             {data && data.items.length === 0 && <li className="px-3 py-6 text-center text-ink-muted">You&apos;re all caught up.</li>}
           </ul>
           {askPush && (
-            <Link href={profile} onClick={() => setOpen(false)} className="block border-t border-border px-3 py-2 text-xs text-ink-muted hover:bg-canvas/50 hover:text-ink">
-              Get these as pop-ups even when BMU Hub is closed. Turn on browser notifications →
+            <Link href={profile} onClick={() => setOpen(false)} className="block border-t border-border px-3 py-2 text-xs text-ink-muted hover:bg-canvas/50 hover:text-ink link-arrow">
+              Get these as pop-ups even when BMU Hub is closed. Turn on browser notifications<span className="classic-only"> →</span>
             </Link>
           )}
         </div>

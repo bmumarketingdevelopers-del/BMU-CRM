@@ -32,8 +32,8 @@ export default function SopPage({ params }: { params: Promise<{ id: string }> })
 
   return (
     <>
-      <Link href="/team/sops" className="text-sm text-ink-muted hover:text-ink">
-        ← SOP library
+      <Link href="/team/sops" className="text-sm text-ink-muted hover:text-ink link-back">
+        <span className="classic-only">← </span>SOP library
       </Link>
       {!s ? (
         <div className="mt-6">

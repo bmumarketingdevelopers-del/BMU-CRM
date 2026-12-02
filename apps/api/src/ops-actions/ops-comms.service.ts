@@ -225,7 +225,7 @@ export class OpsCommsService {
   /** Discussion info: change the title, add people, remove people. The person who started it can't be removed. */
   async update(me: Me, id: string, body: unknown, ip?: string): Promise<OpsThreadView> {
     const t = await this.load(me, id);
-    if (!this.canManage(me, t)) throw new ForbiddenException('Only the person who started this discussion, the Founder or an Admin can change it');
+    if (!this.canManage(me, t)) throw new ForbiddenException('Only the person who started this discussion, the Founder or a Branch Manager can change it');
     const input = parse(opsThreadUpdateSchema, body);
     if (t.createdById && input.removeIds.includes(t.createdById)) throw new BadRequestException("The person who started the discussion can't be removed");
     const adding = input.addIds.filter((x) => !t.participantIds.includes(x) && x !== t.createdById);

@@ -60,8 +60,8 @@ export function ClientsTable() {
       header: "",
       align: "right",
       cell: (c) => (
-        <Link href={`/team/clients/${c.id}`} className="text-xs whitespace-nowrap text-ink-muted hover:text-ink">
-          Client 360 →
+        <Link href={`/team/clients/${c.id}`} className="link-arrow text-xs whitespace-nowrap text-ink-muted hover:text-ink">
+          Client 360<span className="classic-only"> →</span>
         </Link>
       ),
     },

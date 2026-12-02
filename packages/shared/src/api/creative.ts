@@ -79,7 +79,7 @@ export const creativeApi = (t: Transport) => ({
     setCaption: (deliverableId: string, caption: string | null) => t.put<DeliverCalendarItem>(`/creative/posts/${deliverableId}/caption`, { caption }),
     approveInternally: (deliverableId: string) => t.post<DeliverCalendarItem>(`/creative/posts/${deliverableId}/approve`),
     recordResults: (deliverableId: string, body: PostMetricInput) => t.put<DeliverCalendarItem>(`/creative/posts/${deliverableId}/results`, body),
-    results: (from?: string, to?: string) => t.get<PostResultsSummary>(`/creative/results${qs({ from, to })}`),
+    results: (from?: string, to?: string, clientOrgId?: string) => t.get<PostResultsSummary>(`/creative/results${qs({ from, to, clientOrgId })}`),
     clientResults: (from?: string, to?: string) => t.get<PostResultsSummary>(`/client/post-results${qs({ from, to })}`),
   },
 });

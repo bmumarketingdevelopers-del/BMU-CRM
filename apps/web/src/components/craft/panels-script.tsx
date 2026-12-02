@@ -277,7 +277,7 @@ function HooksLibrary({ hooks, setHooks, readOnly, onInsert }: { hooks: CraftHoo
                 {!readOnly && (
                   <>
                     <button
-                      className="underline-offset-2 hover:text-ink hover:underline"
+                      className="ui-soft-button underline-offset-2 hover:text-ink hover:underline"
                       onClick={async () => {
                         onInsert(h.text);
                         const u = await run(h.id, () => api.craft.useHook(h.id));
@@ -287,7 +287,7 @@ function HooksLibrary({ hooks, setHooks, readOnly, onInsert }: { hooks: CraftHoo
                       Insert in script
                     </button>
                     <button
-                      className="underline-offset-2 hover:text-red hover:underline"
+                      className="ui-soft-button underline-offset-2 hover:text-red hover:underline"
                       onClick={async () => {
                         if (!window.confirm("Remove this hook from your library?")) return;
                         const ok = await run(h.id, () => api.craft.deleteHook(h.id));

@@ -36,16 +36,16 @@ function Week({ week }: { week?: string }) {
         action={
           sheet ? (
             <div className="flex gap-2 text-sm">
-              <Link className="border border-border px-3 py-1.5 hover:border-ink" href={`/team/timesheet?week=${shift(sheet.weekStart, -7)}`}>
+              <Link className="ui-soft-button border border-border px-3 py-1.5 hover:border-ink" href={`/team/timesheet?week=${shift(sheet.weekStart, -7)}`}>
                 ← Previous week
               </Link>
               {!thisWeek && (
-                <Link className="border border-border px-3 py-1.5 hover:border-ink" href={`/team/timesheet?week=${shift(sheet.weekStart, 7)}`}>
+                <Link className="ui-soft-button border border-border px-3 py-1.5 hover:border-ink" href={`/team/timesheet?week=${shift(sheet.weekStart, 7)}`}>
                   Next week →
                 </Link>
               )}
               {!thisWeek && (
-                <Link className="border border-border px-3 py-1.5 hover:border-ink" href="/team/timesheet">
+                <Link className="ui-soft-button border border-border px-3 py-1.5 hover:border-ink" href="/team/timesheet">
                   This week
                 </Link>
               )}

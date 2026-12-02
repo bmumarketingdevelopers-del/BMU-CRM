@@ -176,7 +176,7 @@ export function RecurringList({ onChanged }: { onChanged?: () => void }) {
             {r.active && r.nextDates.length > 0 && <p className="text-xs">Next: {r.nextDates.slice(0, 3).map((d) => day.format(new Date(d))).join(", ")}</p>}
           </div>
           {r.active && (
-            <button type="button" className="border border-border px-2 py-1 text-xs" onClick={() => stop(r)}>
+            <button type="button" className="ui-soft-button border border-border px-2 py-1 text-xs" onClick={() => stop(r)}>
               Stop
             </button>
           )}

@@ -110,7 +110,7 @@ export function ApprovalsInbox() {
             {v.decided.map((i) => (
               <li key={i.stepId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
-                  <Link href={`/team/proposals/${i.proposalId}`} className="underline">
+                  <Link href={`/team/proposals/${i.proposalId}`} className="link-plain underline">
                     {i.client}
                   </Link>{" "}
                   · {i.extraDiscountPct}% · {sellApprovalLevelLabels[i.level]} step

@@ -444,7 +444,7 @@ export function QuoteEditor({
           (picking ? (
             <PriceListPicker onPick={addLine} onBlank={() => addLine(blankLine())} onCancel={() => setPicking(false)} />
           ) : (
-            <button type="button" className="justify-self-start border border-border px-3 py-1.5 text-sm hover:border-ink" onClick={() => setPicking(true)} data-testid="quote-add-line">
+            <button type="button" className="ui-soft-button justify-self-start border border-border px-3 py-1.5 text-sm hover:border-ink" onClick={() => setPicking(true)} data-testid="quote-add-line">
               Add item
             </button>
           ))}
@@ -622,7 +622,7 @@ export function QuoteEditor({
               One term per line (up to 12).{" "}
               {quote
                 ? termsChanged
-                  ? "These differ from BMU's standard terms: the Admin is told when you send this quotation."
+                  ? "These differ from BMU's standard terms: the Founder and Branch Managers are told when you send this quotation."
                   : `These are BMU's standard terms.${terms.some((x) => QUOTE_VALID_UNTIL_RE.test(x.text)) ? " The valid-until line follows the Valid until date." : ""}`
                 : "Empty: BMU's standard invoice terms are printed."}
             </span>

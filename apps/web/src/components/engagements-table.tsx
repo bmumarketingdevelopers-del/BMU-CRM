@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { planStatusLabels } from "@bmu/shared";
+import { planStatusLabels, type EngagementRow } from "@bmu/shared";
 import { Badge, LoadState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -9,9 +9,10 @@ import { useLoad } from "@/lib/use-load";
 export const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 export const engagementStatus = (s: string) => s.replace(/_/g, " ");
 
-/** Every engagement the signed-in person may see, scoped by the API. */
-export function EngagementsTable() {
-  const rows = useLoad(() => api.engagements.list());
+/** Every engagement the signed-in person may see, scoped by the API. Pass `rows` to show an already-filtered list. */
+export function EngagementsTable({ rows: given }: { rows?: EngagementRow[] } = {}) {
+  const loaded = useLoad(() => (given ? Promise.resolve(given) : api.engagements.list()));
+  const rows = given ? { data: given, loading: false, error: undefined } : loaded;
   if (!rows.data) return <LoadState loading={rows.loading} error={rows.error} />;
   return (
     <div className="overflow-x-auto">
@@ -29,7 +30,7 @@ export function EngagementsTable() {
           {rows.data.map((e) => (
             <tr key={e.id} className="border-b border-border align-top">
               <td className="px-3 py-2">
-                <Link href={`/team/projects/${e.id}`} className="font-medium underline">
+                <Link href={`/team/projects/${e.id}`} className="font-medium underline link-plain">
                   {e.client.name}
                 </Link>
                 <div className="text-xs text-ink-muted">
@@ -57,7 +58,7 @@ export function EngagementsTable() {
           {rows.data.length === 0 && (
             <tr>
               <td colSpan={5} className="px-3 py-6 text-center text-ink-muted">
-                No projects you can see yet.
+                {given ? "No projects match these filters." : "No projects you can see yet."}
               </td>
             </tr>
           )}

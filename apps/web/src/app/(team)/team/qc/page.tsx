@@ -93,7 +93,7 @@ function Board({ rows, days }: { rows: QcBoardRow[]; days: number }) {
       header: "Deliverable",
       cell: (r) => (
         <>
-          <Link href={`/team/deliverables/${r.deliverableId}`} className="font-medium underline">
+          <Link href={`/team/deliverables/${r.deliverableId}`} className="font-medium underline link-plain">
             {r.title}
           </Link>
           <div className="text-xs capitalize text-ink-muted">

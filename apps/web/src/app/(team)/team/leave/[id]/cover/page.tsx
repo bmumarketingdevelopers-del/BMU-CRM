@@ -39,8 +39,8 @@ export default function LeaveCoverPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <Link href="/team/approvals" className="text-sm text-ink-muted hover:text-ink">
-        ← Approvals
+      <Link href="/team/approvals" className="link-back text-sm text-ink-muted hover:text-ink">
+        <span className="classic-only">← </span>Approvals
       </Link>
       {!c ? (
         <LoadState loading={loaded.loading} error={loaded.error} />

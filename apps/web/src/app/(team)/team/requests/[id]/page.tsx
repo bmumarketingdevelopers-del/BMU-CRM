@@ -64,8 +64,8 @@ export default function TeamRequestPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <Link href="/team/requests" className="text-sm underline">
-        ← Requests inbox
+      <Link href="/team/requests" className="link-back link-plain text-sm underline">
+        <span className="classic-only">← </span>Requests inbox
       </Link>
       <PageTitle
         presence={{ entity: "Request", id: id }}

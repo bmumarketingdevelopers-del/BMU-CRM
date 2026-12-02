@@ -4,14 +4,17 @@ import { useState } from "react";
 import { CRAFT_SPECIALTY_OPTIONS, type CraftSpecialistRow } from "@bmu/shared";
 import { CsvButton } from "@/components/charts";
 import { DataTable, Panel, StatRow, StatTile } from "@/components/dash";
-import { Badge, LoadState, PageTitle, Select } from "@/components/ui";
+import { Badge, Input, LoadState, PageTitle, Select } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 
 export default function SpecialistsPage() {
   const loaded = useLoad(() => api.craft.specialists());
   const [spec, setSpec] = useState("");
-  const rows = (loaded.data ?? []).filter((r) => !spec || r.specialty === spec);
+  // Search by name (also matches the job role and department), together with the job-role filter.
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const rows = (loaded.data ?? []).filter((r) => (!spec || r.specialty === spec) && (!needle || [r.name, r.specialtyLabel, r.department].some((x) => x?.toLowerCase().includes(needle))));
   const all = loaded.data ?? [];
   const busiest = [...all].sort((a, b) => b.open - a.open)[0];
   return (
@@ -31,7 +34,8 @@ export default function SpecialistsPage() {
             title="By job role"
             flush
             action={
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input type="search" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search specialists by name" className="w-56 py-1.5" data-testid="specialist-search" />
                 <Select aria-label="Filter by job role" value={spec} onChange={(e) => setSpec(e.target.value)}>
                   <option value="">All job roles</option>
                   {CRAFT_SPECIALTY_OPTIONS.map((s) => (
@@ -61,7 +65,7 @@ export default function SpecialistsPage() {
               rows={rows}
               rowKey={(r) => r.id}
               rowHref={(r) => r.href}
-              empty="No one has a job role yet. Set it on the Users page."
+              empty={needle || spec ? "No specialists match." : "No one has a job role yet. Set it on the Users page."}
               columns={[
                 { key: "n", header: "Name", cell: (r) => <span className="font-medium">{r.name}</span> },
                 { key: "s", header: "Job role", cell: (r) => <Badge tone="dark">{r.specialtyLabel}</Badge> },

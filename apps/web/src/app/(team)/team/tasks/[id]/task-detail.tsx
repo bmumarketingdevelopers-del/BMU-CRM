@@ -13,7 +13,7 @@ import { SendFileControls, SentFileList } from "@/components/sent-files";
 
 const day = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const statusTone = (s: string) => (s === "done" ? "green" : s === "blocked" ? "red" : s === "waiting" || s === "in_qc" ? "amber" : s === "in_progress" ? "dark" : "neutral");
-const btn = "border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink disabled:opacity-40";
+const btn = "ui-soft-button border border-border bg-surface-raised px-3 py-1.5 text-sm hover:border-ink disabled:opacity-40";
 const primary = "bg-charcoal px-3 py-1.5 text-sm font-medium text-ivory disabled:opacity-40";
 
 export function TaskDetailView({ id }: { id: string }) {
@@ -74,7 +74,7 @@ export function TaskDetailView({ id }: { id: string }) {
         <p role="alert" className="text-red">
           {error}
         </p>
-        <Link href="/team/tasks" className="mt-3 inline-block underline">
+        <Link href="/team/tasks" className="link-back link-plain mt-3 inline-block underline">
           Back to tasks
         </Link>
       </div>
@@ -88,8 +88,8 @@ export function TaskDetailView({ id }: { id: string }) {
 
   return (
     <div data-testid="task-detail">
-      <Link href="/team/tasks" className="text-xs text-ink-muted hover:underline">
-        ← Tasks
+      <Link href="/team/tasks" className="link-back text-xs text-ink-muted hover:underline">
+        <span className="classic-only">← </span>Tasks
       </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -664,7 +664,7 @@ function Tags({ task, onSaved }: { task: CoreTaskDetail; onSaved: () => void }) 
           }}
         >
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a tag" maxLength={40} className="min-w-0 flex-1 border border-border bg-surface-raised px-2 py-1 text-xs" aria-label="New tag" />
-          <button type="submit" className="border border-border px-2 text-xs" disabled={!name.trim()}>
+          <button type="submit" className="ui-soft-button border border-border px-2 text-xs" disabled={!name.trim()}>
             Add
           </button>
         </form>

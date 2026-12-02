@@ -6,10 +6,11 @@ import { useState } from "react";
 import { DOC_KINDS, docKindLabels, type DocKind, type DocRow } from "@bmu/shared";
 import { Badge, Button, Input, LoadState, PageTitle, Select } from "@/components/ui";
 import { when } from "@/components/request-bits";
+import { ANY_DATE, DateFilter, FilterBar, FilterSelect, choices, matchesDate, type DateFilterValue } from "@/components/filters";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 
-function Rows({ rows, base, team }: { rows: DocRow[]; base: string; team: boolean }) {
+function Rows({ rows, base, team, empty = "No documents yet." }: { rows: DocRow[]; base: string; team: boolean; empty?: string }) {
   return (
     <div className="border-t border-border" data-testid="doc-list">
       {rows.map((d) => (
@@ -30,7 +31,7 @@ function Rows({ rows, base, team }: { rows: DocRow[]; base: string; team: boolea
           </div>
         </Link>
       ))}
-      {rows.length === 0 && <p className="py-8 text-center text-sm text-ink-muted">No documents yet.</p>}
+      {rows.length === 0 && <p className="py-8 text-center text-sm text-ink-muted">{empty}</p>}
     </div>
   );
 }
@@ -43,6 +44,12 @@ export function TeamDocs() {
   const [kind, setKind] = useState<DocKind>("brief");
   const [clientOrgId, setClientOrgId] = useState("");
   const [error, setError] = useState<string>();
+  // Filters: client (or internal documents), and the day it was last changed.
+  const [fClient, setFClient] = useState("");
+  const [updated, setUpdated] = useState<DateFilterValue>(ANY_DATE);
+  const all = list.data ?? [];
+  const shown = all.filter((d) => (!fClient || (fClient === "internal" ? !d.client : d.client?.id === fClient)) && matchesDate(d.updatedAt, updated));
+  const active = (fClient ? 1 : 0) + (updated ? 1 : 0);
   return (
     <>
       <PageTitle title="Documents" subtitle="Briefs, proposal drafts and notes that several people can edit at the same time. Share one with the client to work on it together." />
@@ -77,7 +84,23 @@ export function TeamDocs() {
         </Button>
         {error && <p className="w-full text-xs text-red">{error}</p>}
       </div>
-      {list.data ? <Rows rows={list.data} base="/team/docs" team /> : <LoadState loading={list.loading} error={list.error} />}
+      {list.data && (
+        <FilterBar
+          active={active}
+          onClear={() => {
+            setFClient("");
+            setUpdated(ANY_DATE);
+          }}
+          shown={shown.length}
+          total={all.length}
+          noun="document"
+          testId="doc-filters"
+        >
+          <FilterSelect label="Client" value={fClient} onChange={setFClient} all="All clients" items={[...choices(all, (d) => d.client), ...(all.some((d) => !d.client) ? [["internal", "Internal (no client)"] as [string, string]] : [])]} />
+          <DateFilter label="Last updated" value={updated} onChange={setUpdated} />
+        </FilterBar>
+      )}
+      {list.data ? <Rows rows={shown} base="/team/docs" team empty={active ? "No documents match these filters." : "No documents yet."} /> : <LoadState loading={list.loading} error={list.error} />}
     </>
   );
 }

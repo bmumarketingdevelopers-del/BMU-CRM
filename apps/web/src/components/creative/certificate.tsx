@@ -15,7 +15,7 @@ export function Certificate({ c, loading, error, back }: { c?: ApprovalCertifica
   return (
     <div>
       <div className="mb-4 flex justify-between print:hidden">
-        <Link href={back.href} className="text-sm underline">
+        <Link href={back.href} className="link-back link-plain text-sm underline">
           {back.label}
         </Link>
         <Button variant="secondary" onClick={() => window.print()}>

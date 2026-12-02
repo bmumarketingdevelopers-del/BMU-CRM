@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { formatINR, quoteStatusLabels, type QuoteStatus } from "@bmu/shared";
+import { ANY_DATE, DateFilter, matchesDate, type DateFilterValue } from "@/components/filters";
 import { Badge, Input, LoadState, PageTitle, Select } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -18,13 +19,15 @@ export default function QuotesPage() {
   // v65: search (number, client, project, who made it) and a client filter, beside the status filter.
   const [q, setQ] = useState("");
   const [client, setClient] = useState("");
+  // Quotation date: pick a day on the calendar.
+  const [date, setDate] = useState<DateFilterValue>(ANY_DATE);
   const list = useLoad(() => api.quotes.list(), { live: ["Quotation"] });
   const clients = useMemo(() => [...new Map((list.data ?? []).map((r) => [r.client.id, r.client.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [list.data]);
   const needle = q.trim().toLowerCase();
   const rows = (list.data ?? []).filter(
-    (r) => (!status || r.status === status) && (!client || r.client.id === client) && (!needle || [r.number, r.client.name, r.title, r.createdBy].some((x) => x?.toLowerCase().includes(needle))),
+    (r) => (!status || r.status === status) && (!client || r.client.id === client) && matchesDate(r.date, date) && (!needle || [r.number, r.client.name, r.title, r.createdBy].some((x) => x?.toLowerCase().includes(needle))),
   );
-  const filtered = !!(status || client || needle);
+  const filtered = !!(status || client || needle || date);
   // A click anywhere on a row opens the quotation (not on its link).
   const open = (e: React.MouseEvent, id: string) => {
     if ((e.target as HTMLElement).closest("a, button")) return;
@@ -41,7 +44,7 @@ export default function QuotesPage() {
           </Link>
         }
       />
-      <div className="mb-2 grid gap-2 sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]" data-testid="quote-filters">
+      <div className="mb-2 grid items-end gap-2 sm:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]" data-testid="quote-filters">
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search number, client, project or who made it" aria-label="Search quotations" />
         <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">Any status</option>
@@ -59,13 +62,14 @@ export default function QuotesPage() {
             </option>
           ))}
         </Select>
+        <DateFilter label="Quotation date" value={date} onChange={setDate} />
       </div>
       {filtered && list.data && (
         <p className="mb-2 flex items-center justify-between text-xs text-ink-muted">
           <span>
             Showing {rows.length} of {list.data.length}
           </span>
-          <button type="button" className="underline hover:text-ink" onClick={() => (setQ(""), setStatus(""), setClient(""))}>
+          <button type="button" className="underline hover:text-ink" onClick={() => (setQ(""), setStatus(""), setClient(""), setDate(ANY_DATE))}>
             Clear
           </button>
         </p>
@@ -91,7 +95,7 @@ export default function QuotesPage() {
               {rows.map((r) => (
                 <tr key={r.id} onClick={(e) => open(e, r.id)} className="cursor-pointer border-b border-border last:border-b-0 hover:bg-canvas/60">
                   <td className="px-4 py-2">
-                    <Link href={`/team/quotes/${r.id}`} className="font-medium underline">
+                    <Link href={`/team/quotes/${r.id}`} className="link-plain font-medium underline">
                       {r.number}
                     </Link>
                     <span className="block text-xs text-ink-muted">

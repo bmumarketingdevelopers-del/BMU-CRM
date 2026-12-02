@@ -1,15 +1,19 @@
 "use client";
 
 /**
- * v54 redesign: a date field whose calendar is a frosted-glass card (the browser's own date picker can't be styled).
- * Look only: same value ("YYYY-MM-DD", or "" for none) and same change as the <input type="date"> it replaces, so
- * the flow is unchanged. Clear empties it, like deleting the date in the old field.
+ * v54 redesign: our frosted-glass calendar (the browser's own date picker can't be styled). Used two ways:
+ * - DesignDate: a date field (Tasks page). Look only: same value ("YYYY-MM-DD", or "" for none) and same change as the
+ *   <input type="date"> it replaces, so the flow is unchanged. Clear empties it, like deleting the date in the old field.
+ *   With rangeStart/rangeEnd it shades the days between them (Due from … to).
+ * - DesignDatePicker: mounted once in the app frame, new design only. Every plain <input type="date"> on the page then
+ *   opens this same calendar instead of the browser's one. The field, its value, its min / max and the page's own
+ *   change handler stay exactly as they are: the picked day is written into the field as if it was typed.
  * Keys: arrows move a day/week, PageUp/PageDown a month, Home/End the week's start/end, Enter picks, Escape closes.
- * With rangeStart/rangeEnd it shades the days between them (Due from … to).
+ * In a plain date field, Alt+Down (or F4) opens the calendar, and typing a date still works as before.
  *
  *   <DesignDate value={filters.from} onChange={(v) => set({ from: v })} aria-label="Due from" className={designField} />
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { designFont } from "./task-design";
 
@@ -44,57 +48,53 @@ function shiftMonth(p: { y: number; m: number; d: number }, n: number) {
   return { y, m, d: Math.min(p.d, daysIn(y, m)) };
 }
 
+type Day = { y: number; m: number; d: number };
 type Place = { left: number; width: number; top: number; maxHeight: number };
 
-export function DesignDate({
+/** The calendar card, placed next to its field. Shown while open (each opening starts fresh). */
+function CalendarCard({
+  anchor,
   value,
-  onChange,
-  className = "",
-  title,
+  min,
+  max,
   rangeStart,
   rangeEnd,
-  placeholder = "Select date",
-  "aria-label": ariaLabel,
+  label,
+  onPick,
+  onDismiss,
 }: {
+  /** The field it opens next to; a click on the field doesn't count as a click elsewhere. */
+  anchor: RefObject<HTMLElement | null>;
   value: string;
-  onChange: (value: string) => void;
-  className?: string;
-  title?: string;
+  /** First / last day that can be picked ("YYYY-MM-DD"), like a date field's min and max. */
+  min?: string;
+  max?: string;
   rangeStart?: string;
   rangeEnd?: string;
-  placeholder?: string;
-  "aria-label": string;
+  label: string;
+  /** A day ("YYYY-MM-DD"), or "" for Clear. */
+  onPick: (iso: string) => void;
+  /** Closed without picking: Escape (true: the keyboard focus goes back to the field) or a click elsewhere (false). */
+  onDismiss: (backToField: boolean) => void;
 }) {
   const picked = parse(value);
   const today = todayParts();
-  const [open, setOpen] = useState(false);
-  const [focus, setFocus] = useState(picked ?? today);
+  const [focus, setFocus] = useState<Day>(() => picked ?? today);
   const [place, setPlace] = useState<Place>();
-  const field = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const id = useId();
-
-  const show = () => {
-    setFocus(picked ?? todayParts());
-    setOpen(true);
-  };
-  const close = (backToField = true) => {
-    setOpen(false);
-    setPlace(undefined);
-    if (backToField) field.current?.focus();
-  };
-  const pick = (iso: string) => {
-    close();
-    if (iso !== value) onChange(iso);
-  };
+  // The latest onDismiss, for the click listener below (added once).
+  const dismiss = useRef(onDismiss);
+  useLayoutEffect(() => {
+    dismiss.current = onDismiss;
+  });
 
   // Hari's rule: the calendar opens to the LEFT of the field, centred on it, so the field (and its icon) stays in view;
   // kept fully on screen. Where there is no room on the left (a phone), it opens under the field if it fits, else
   // above, else slid just enough to stay on screen. Uses the calendar's real height; very short screens scroll inside.
   useLayoutEffect(() => {
-    if (!open) return;
     const measure = () => {
-      const r = field.current?.getBoundingClientRect();
+      const r = anchor.current?.getBoundingClientRect();
       if (!r) return;
       const gap = 12;
       const width = Math.min(320, window.innerWidth - gap * 2);
@@ -123,29 +123,25 @@ export function DesignDate({
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
-  }, [open]);
+  }, [anchor]);
 
   // A click anywhere else closes it.
   useEffect(() => {
-    if (!open) return;
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
-      if (!field.current?.contains(t) && !card.current?.contains(t)) {
-        setOpen(false);
-        setPlace(undefined);
-      }
+      if (!anchor.current?.contains(t) && !card.current?.contains(t)) dismiss.current(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
+  }, [anchor]);
 
   // The highlighted day takes the keyboard focus (after opening and after every arrow key).
   useEffect(() => {
-    if (open && place) card.current?.querySelector<HTMLButtonElement>(`[data-day="${toIso(focus.y, focus.m, focus.d)}"]`)?.focus();
-  }, [open, place, focus]);
+    if (place) card.current?.querySelector<HTMLButtonElement>(`[data-day="${toIso(focus.y, focus.m, focus.d)}"]`)?.focus({ preventScroll: true });
+  }, [place, focus]);
 
   const onGridKey = (e: React.KeyboardEvent) => {
-    const moves: Record<string, () => { y: number; m: number; d: number }> = {
+    const moves: Record<string, () => Day> = {
       ArrowLeft: () => shift(focus, -1),
       ArrowRight: () => shift(focus, 1),
       ArrowUp: () => shift(focus, -7),
@@ -166,15 +162,130 @@ export function DesignDate({
       // Close only the calendar, not the dialog it sits in.
       e.preventDefault();
       e.stopPropagation();
-      close();
+      onDismiss(true);
     }
   };
 
   const range = rangeStart && rangeEnd && rangeStart < rangeEnd ? [rangeStart, rangeEnd] : null;
+  /** Outside the field's min / max: shown faded and can't be picked (like the browser's calendar). */
+  const blocked = (iso: string) => (!!min && iso < min) || (!!max && iso > max);
   const lead = weekday(focus.y, focus.m, 1);
   const count = daysIn(focus.y, focus.m);
   const cells: (number | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
   const todayIso = toIso(today.y, today.m, today.d);
+
+  return createPortal(
+    <div
+      ref={card}
+      role="dialog"
+      aria-label={`${label}: choose a date`}
+      onKeyDown={onCardKey}
+      className={`design-date-calendar design-glass-menu fixed z-[90] overflow-y-auto p-4! text-sm text-ink ${designFont}`}
+      // First drawn hidden so its height can be measured, then placed.
+      style={place ? { left: place.left, width: place.width, top: place.top, maxHeight: place.maxHeight, borderRadius: 24 } : { left: 0, top: 0, width: 320, visibility: "hidden", borderRadius: 24 }}
+    >
+      <div className="design-date-header mb-3 flex items-center justify-between gap-2">
+        <p className="text-lg font-semibold tracking-tight" id={`${id}-month`} aria-live="polite">
+          {MONTHS[focus.m]} {focus.y}
+        </p>
+        <div className="flex gap-1.5">
+          <button type="button" aria-label="Previous month" onClick={() => setFocus(shiftMonth(focus, -1))} className="design-date-nav flex h-8 w-8 items-center justify-center rounded-full bg-ui-accent-soft hover:bg-ui-accent hover:text-ui-accent-ink">
+            <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 4L6 8l4 4" />
+            </svg>
+          </button>
+          <button type="button" aria-label="Next month" onClick={() => setFocus(shiftMonth(focus, 1))} className="design-date-nav flex h-8 w-8 items-center justify-center rounded-full bg-ui-accent-soft hover:bg-ui-accent hover:text-ui-accent-ink">
+            <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 4l4 4-4 4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div role="grid" aria-labelledby={`${id}-month`} onKeyDown={onGridKey} className="design-date-grid grid grid-cols-7 gap-y-1 text-center">
+        {WEEKDAYS.map((w) => (
+          <span key={w} role="columnheader" className="pb-1 text-xs font-medium text-ink-muted">
+            {w}
+          </span>
+        ))}
+        {cells.map((d, i) => {
+          if (d == null) return <span key={`blank-${i}`} aria-hidden />;
+          const iso = toIso(focus.y, focus.m, d);
+          const col = i % 7;
+          const isPicked = iso === value;
+          const off = blocked(iso);
+          const inRange = range ? iso >= range[0] && iso <= range[1] : false;
+          const bandStart = inRange && (iso === range![0] || col === 0 || d === 1);
+          const bandEnd = inRange && (iso === range![1] || col === 6 || d === count);
+          return (
+            <span key={iso} role="gridcell" className={`design-date-cell flex justify-center py-0.5 ${inRange ? "bg-[var(--ui-status-todo)]" : ""} ${bandStart ? "rounded-l-full" : ""} ${bandEnd ? "rounded-r-full" : ""}`}>
+              <button
+                type="button"
+                data-day={iso}
+                tabIndex={d === focus.d ? 0 : -1}
+                aria-pressed={isPicked}
+                aria-disabled={off || undefined}
+                aria-label={`${WEEKDAY_NAMES[col]} ${d} ${MONTHS[focus.m]} ${focus.y}`}
+                onClick={() => !off && onPick(iso)}
+                className={`design-date-day flex h-9 w-9 items-center justify-center rounded-full tabular-nums transition-colors ${
+                  isPicked
+                    ? "bg-ui-accent font-semibold text-ui-accent-ink shadow-[0_6px_16px_-6px_rgba(140,198,63,0.7)]"
+                    : off
+                      ? "cursor-not-allowed text-ink-muted opacity-40"
+                      : iso === todayIso
+                        ? "font-semibold ring-1 ring-ui-accent hover:bg-ui-accent-soft"
+                        : "hover:bg-ui-accent-soft"
+                }`}
+              >
+                {d}
+              </button>
+            </span>
+          );
+        })}
+      </div>
+      <div className="design-date-footer mt-3 flex items-center justify-between border-t border-[var(--ui-glass-edge)] pt-3 text-sm">
+        <button type="button" onClick={() => onPick("")} className="rounded-full px-3 py-1 text-ink-muted hover:bg-ui-accent-soft hover:text-ink">
+          Clear
+        </button>
+        <button type="button" disabled={blocked(todayIso)} onClick={() => onPick(todayIso)} className="rounded-full px-3 py-1 font-medium hover:bg-ui-accent-soft disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
+          Today
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function DesignDate({
+  value,
+  onChange,
+  className = "",
+  title,
+  rangeStart,
+  rangeEnd,
+  placeholder = "Select date",
+  "aria-label": ariaLabel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  title?: string;
+  rangeStart?: string;
+  rangeEnd?: string;
+  placeholder?: string;
+  "aria-label": string;
+}) {
+  const picked = parse(value);
+  const [open, setOpen] = useState(false);
+  const field = useRef<HTMLButtonElement>(null);
+
+  const close = (backToField: boolean) => {
+    setOpen(false);
+    if (backToField) field.current?.focus();
+  };
+  const pick = (iso: string) => {
+    close(true);
+    if (iso !== value) onChange(iso);
+  };
   const label = picked ? `${pad(picked.d)} ${SHORT_MONTHS[picked.m]} ${picked.y}` : "";
 
   return (
@@ -186,11 +297,11 @@ export function DesignDate({
         aria-haspopup="dialog"
         aria-expanded={open}
         title={title}
-        onClick={() => (open ? close(false) : show())}
+        onClick={() => (open ? close(false) : setOpen(true))}
         onKeyDown={(e) => {
           if (!open && (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ")) {
             e.preventDefault();
-            show();
+            setOpen(true);
           }
         }}
         className={`design-date-button flex items-center justify-between gap-2 text-left ${className}`}
@@ -202,78 +313,104 @@ export function DesignDate({
           <path d="M3 8.5h14M7 2.75v3.5M13 2.75v3.5" />
         </svg>
       </button>
-      {open &&
-        createPortal(
-          <div
-            ref={card}
-            role="dialog"
-            aria-label={`${ariaLabel}: choose a date`}
-            onKeyDown={onCardKey}
-            className={`design-date-calendar design-glass-menu fixed z-[90] overflow-y-auto p-4! text-sm text-ink ${designFont}`}
-            // First drawn hidden so its height can be measured, then placed.
-            style={place ? { left: place.left, width: place.width, top: place.top, maxHeight: place.maxHeight, borderRadius: 24 } : { left: 0, top: 0, width: 320, visibility: "hidden", borderRadius: 24 }}
-          >
-            <div className="design-date-header mb-3 flex items-center justify-between gap-2">
-              <p className="text-lg font-semibold tracking-tight" id={`${id}-month`} aria-live="polite">
-                {MONTHS[focus.m]} {focus.y}
-              </p>
-              <div className="flex gap-1.5">
-                <button type="button" aria-label="Previous month" onClick={() => setFocus(shiftMonth(focus, -1))} className="design-date-nav flex h-8 w-8 items-center justify-center rounded-full bg-ui-accent-soft hover:bg-ui-accent hover:text-ui-accent-ink">
-                  <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10 4L6 8l4 4" />
-                  </svg>
-                </button>
-                <button type="button" aria-label="Next month" onClick={() => setFocus(shiftMonth(focus, 1))} className="design-date-nav flex h-8 w-8 items-center justify-center rounded-full bg-ui-accent-soft hover:bg-ui-accent hover:text-ui-accent-ink">
-                  <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M6 4l4 4-4 4" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-            <div role="grid" aria-labelledby={`${id}-month`} onKeyDown={onGridKey} className="design-date-grid grid grid-cols-7 gap-y-1 text-center">
-              {WEEKDAYS.map((w) => (
-                <span key={w} role="columnheader" className="pb-1 text-xs font-medium text-ink-muted">
-                  {w}
-                </span>
-              ))}
-              {cells.map((d, i) => {
-                if (d == null) return <span key={`blank-${i}`} aria-hidden />;
-                const iso = toIso(focus.y, focus.m, d);
-                const col = i % 7;
-                const isPicked = iso === value;
-                const inRange = range ? iso >= range[0] && iso <= range[1] : false;
-                const bandStart = inRange && (iso === range![0] || col === 0 || d === 1);
-                const bandEnd = inRange && (iso === range![1] || col === 6 || d === count);
-                return (
-                  <span key={iso} role="gridcell" className={`design-date-cell flex justify-center py-0.5 ${inRange ? "bg-[var(--ui-status-todo)]" : ""} ${bandStart ? "rounded-l-full" : ""} ${bandEnd ? "rounded-r-full" : ""}`}>
-                    <button
-                      type="button"
-                      data-day={iso}
-                      tabIndex={d === focus.d ? 0 : -1}
-                      aria-pressed={isPicked}
-                      aria-label={`${WEEKDAY_NAMES[col]} ${d} ${MONTHS[focus.m]} ${focus.y}`}
-                      onClick={() => pick(iso)}
-                      className={`design-date-day flex h-9 w-9 items-center justify-center rounded-full tabular-nums transition-colors ${
-                        isPicked ? "bg-ui-accent font-semibold text-ui-accent-ink shadow-[0_6px_16px_-6px_rgba(140,198,63,0.7)]" : iso === todayIso ? "font-semibold ring-1 ring-ui-accent hover:bg-ui-accent-soft" : "hover:bg-ui-accent-soft"
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-            <div className="design-date-footer mt-3 flex items-center justify-between border-t border-[var(--ui-glass-edge)] pt-3 text-sm">
-              <button type="button" onClick={() => pick("")} className="rounded-full px-3 py-1 text-ink-muted hover:bg-ui-accent-soft hover:text-ink">
-                Clear
-              </button>
-              <button type="button" onClick={() => pick(todayIso)} className="rounded-full px-3 py-1 font-medium hover:bg-ui-accent-soft">
-                Today
-              </button>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {open && <CalendarCard anchor={field} value={value} rangeStart={rangeStart} rangeEnd={rangeEnd} label={ariaLabel} onPick={pick} onDismiss={close} />}
     </>
   );
+}
+
+/** A plain date field this calendar can open for (not switched off or read-only). */
+function dateField(t: EventTarget | null): HTMLInputElement | null {
+  return t instanceof HTMLInputElement && t.type === "date" && !t.disabled && !t.readOnly ? t : null;
+}
+
+/** The field's name for screen readers: its aria-label, its <label>, its title, else "Date". */
+function fieldName(input: HTMLInputElement) {
+  return input.getAttribute("aria-label") || input.labels?.[0]?.textContent?.trim() || input.title || "Date";
+}
+
+/** Writes the picked day into a plain date field as if it was typed, so the page's own change handler runs as before. */
+function typeInto(input: HTMLInputElement, iso: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, iso);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/**
+ * Mounted once in the app frame (new design only): every plain <input type="date"> on the page opens our calendar
+ * instead of the browser's own. A click (or a tap) on the field opens it, and a second click closes it.
+ */
+export function DesignDatePicker() {
+  const [target, setTarget] = useState<HTMLInputElement | null>(null);
+  const [opens, setOpens] = useState(0);
+  const anchor = useRef<HTMLInputElement | null>(null);
+  const byTouch = useRef(false);
+
+  useEffect(() => {
+    let touchStart: { x: number; y: number } | null = null;
+    let touchedAt = 0;
+    const open = (input: HTMLInputElement, touch: boolean) => {
+      anchor.current = input;
+      byTouch.current = touch;
+      setOpens((n) => n + 1);
+      setTarget((current) => (current === input ? null : input));
+    };
+    // Mouse: no typing cursor and no browser calendar; ours opens on the click.
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button === 0 && dateField(e.target)) e.preventDefault();
+    };
+    const onClick = (e: MouseEvent) => {
+      const input = dateField(e.target);
+      if (!input) return;
+      e.preventDefault();
+      if (Date.now() - touchedAt > 700) open(input, false);
+    };
+    // Touch (phones): a tap opens ours, with no phone keyboard or date wheel; a swipe that starts on the field scrolls.
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      touchStart = dateField(e.target) && t ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const input = dateField(e.target);
+      const t = e.changedTouches[0];
+      if (!input || !touchStart || !t || !e.cancelable) return;
+      if (Math.abs(t.clientX - touchStart.x) > 10 || Math.abs(t.clientY - touchStart.y) > 10) return;
+      e.preventDefault();
+      touchedAt = Date.now();
+      open(input, true);
+    };
+    // Keyboard: Alt+Down or F4 opens it, as they open the browser's calendar.
+    const onKeyDown = (e: KeyboardEvent) => {
+      const input = dateField(e.target);
+      if (input && ((e.altKey && e.key === "ArrowDown") || e.key === "F4")) {
+        e.preventDefault();
+        open(input, false);
+      }
+    };
+    document.addEventListener("mousedown", onMouseDown, true);
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
+    document.addEventListener("touchend", onTouchEnd, { capture: true, passive: false });
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown, true);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("touchstart", onTouchStart, true);
+      document.removeEventListener("touchend", onTouchEnd, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, []);
+
+  const close = (backToField: boolean) => {
+    setTarget(null);
+    // Back to the field for keyboard and mouse users (on a phone that would pop up its keyboard, so not there).
+    if (backToField && !byTouch.current) anchor.current?.focus({ preventScroll: true });
+  };
+  const pick = (iso: string) => {
+    const input = anchor.current;
+    close(true);
+    if (input && iso !== input.value) typeInto(input, iso);
+  };
+
+  if (!target) return null;
+  return <CalendarCard key={opens} anchor={anchor} value={target.value} min={target.min || undefined} max={target.max || undefined} label={fieldName(target)} onPick={pick} onDismiss={close} />;
 }

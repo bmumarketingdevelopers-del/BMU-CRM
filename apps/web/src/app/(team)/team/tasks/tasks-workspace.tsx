@@ -592,7 +592,7 @@ export function TasksWorkspace({ redesign = false }: { redesign?: boolean }) {
         )}
         <input className={designField} value={filters.tag} onChange={(e) => set({ tag: e.target.value.trim() })} placeholder="Tag" aria-label="Tag" />
         {active > 0 && (
-          <button type="button" className="self-center text-left text-xs font-medium text-ink underline" onClick={() => setFilters((f) => ({ ...EMPTY, q: f.q, scope: f.scope }))}>
+          <button type="button" className="self-center text-left text-xs font-medium text-ink underline link-plain" onClick={() => setFilters((f) => ({ ...EMPTY, q: f.q, scope: f.scope }))}>
             Clear filters
           </button>
         )}
@@ -709,7 +709,7 @@ export function TasksWorkspace({ redesign = false }: { redesign?: boolean }) {
       {layout === "board" && filters.show === "open" && rows && rows.length > 0 && (
         <p className="mt-3 text-xs text-ink-muted">
           To select several tasks at once, switch to{" "}
-          <button type="button" className="font-medium text-ink underline" onClick={() => setLayoutSaved("list")}>
+          <button type="button" className="font-medium text-ink underline link-plain" onClick={() => setLayoutSaved("list")}>
             List
           </button>
           .
@@ -767,7 +767,7 @@ function BulkTaskDialog({ action, ids, onClose, onDone, redesign = false }: { re
           <button type="button" className={`px-4 py-2 text-sm font-medium text-ivory disabled:opacity-40 ${action === "archive" ? "bg-red" : "bg-charcoal"}`} disabled={busy} onClick={submit}>
             {busy ? "Saving…" : "Apply"}
           </button>
-          <button type="button" className="border border-border px-3 py-2 text-sm" onClick={onClose}>
+          <button type="button" className="border border-border px-3 py-2 text-sm ui-soft-button" onClick={onClose}>
             Cancel
           </button>
         </>

@@ -64,8 +64,8 @@ function Body({ v }: { v: OpsMyView }) {
               ))}
               {v.upcoming.tasks.length > 6 && (
                 <li className="py-2 text-xs">
-                  <Link href="/team/tasks" className="text-ink-muted hover:text-ink">
-                    and {v.upcoming.tasks.length - 6} more in Tasks →
+                  <Link href="/team/tasks" className="link-arrow text-ink-muted hover:text-ink">
+                    and {v.upcoming.tasks.length - 6} more in Tasks<span className="classic-only"> →</span>
                   </Link>
                 </li>
               )}

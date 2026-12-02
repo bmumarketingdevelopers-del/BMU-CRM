@@ -103,7 +103,7 @@ export function CyclesPanel({ engagementId, onStarted }: { engagementId: string;
               <ul className="mt-2 space-y-1 text-xs">
                 {c.openDeliverables.slice(0, 6).map((d) => (
                   <li key={d.id}>
-                    <Link href={`/team/deliverables/${d.id}`} className="underline">
+                    <Link href={`/team/deliverables/${d.id}`} className="link-plain underline">
                       {d.title}
                     </Link>{" "}
                     <span className="text-ink-muted">· {deliverableStatusLabels[d.status as DeliverableStatus] ?? d.status}</span>

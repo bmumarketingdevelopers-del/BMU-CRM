@@ -87,12 +87,12 @@ export function ClientsList() {
           </button>
         )}
         {canAdd && opts.data?.canMigrate && (
-          <button type="button" onClick={() => openNew("client", { mode: "migration" })} className="border border-border px-3 py-1.5 text-sm">
+          <button type="button" onClick={() => openNew("client", { mode: "migration" })} className="ui-soft-button border border-border px-3 py-1.5 text-sm">
             Migrate existing client
           </button>
         )}
         {clientsCanImport(me) && (
-          <button type="button" onClick={() => setPanel("import")} className="border border-border px-3 py-1.5 text-sm">
+          <button type="button" onClick={() => setPanel("import")} className="ui-soft-button border border-border px-3 py-1.5 text-sm">
             Import CSV
           </button>
         )}
@@ -443,7 +443,7 @@ function BulkClientsDialog({ action, ids, onClose, onDone }: { action: "tag" | "
           <button type="button" className={`px-4 py-2 text-sm font-medium text-ivory disabled:opacity-40 ${action === "archive" ? "bg-red" : "bg-charcoal"}`} disabled={busy} onClick={submit}>
             {busy ? "Saving…" : "Apply"}
           </button>
-          <button type="button" className="border border-border px-3 py-2 text-sm" onClick={onClose}>
+          <button type="button" className="ui-soft-button border border-border px-3 py-2 text-sm" onClick={onClose}>
             Cancel
           </button>
         </>

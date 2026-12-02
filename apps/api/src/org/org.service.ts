@@ -1,14 +1,12 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import {
-  CAPABILITIES,
+import { CAPABILITIES,
   normaliseIdentifier,
   type InviteUser,
   type Me,
   type OrgTree,
   type OrgUser,
   type RoleWithPermissions,
-  type UpdateUser,
-} from '@bmu/shared';
+  type UpdateUser, roleDisplayName } from '@bmu/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -29,7 +27,7 @@ const toOrgUser = (u: UserWithRoles): OrgUser => ({
   teamId: u.teamId,
   branchId: u.branchId,
   specialty: u.specialty,
-  roles: u.roles.map((r) => ({ id: r.role.id, name: r.role.name, baseRole: r.role.baseRole })),
+  roles: u.roles.map((r) => ({ id: r.role.id, name: roleDisplayName(r.role), baseRole: r.role.baseRole })),
 });
 
 @Injectable()
@@ -204,7 +202,8 @@ export class OrgService {
     });
     return roles.map((r) => ({
       id: r.id,
-      name: r.name,
+      // Built-in roles show today's name even if the database still has an old one ("Admin / Director").
+      name: roleDisplayName(r),
       baseRole: r.baseRole,
       isCustom: r.isCustom,
       permissions: CAPABILITIES.map((c) => {

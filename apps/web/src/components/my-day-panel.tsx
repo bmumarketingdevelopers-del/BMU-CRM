@@ -99,15 +99,15 @@ export function MyDayPanel({ layout, wrap, hasLeads }: DashLayoutProps & { hasLe
           <StatTile label="Overdue" value={day.tasks.overdue.length} tone={day.tasks.overdue.length ? "bad" : "default"} />
           <StatTile label="Due today" value={day.tasks.today.length} tone={day.tasks.today.length ? "warn" : "default"} />
           <StatTile label="Blocked" value={day.tasks.blocked.length} tone={day.tasks.blocked.length ? "bad" : "default"} />
-          <StatTile label="Open tasks" value={openCount} href="/team/tasks" hint="All tasks →" />
+          <StatTile label="Open tasks" value={openCount} href="/team/tasks" hint={<span className="link-arrow">All tasks<span className="classic-only"> →</span></span>} />
         </div>
       </div>
     ),
     queues:
       day.qcWaiting > 0 || day.sendToClientWaiting > 0 ? (
         <StatRow cols={2}>
-          {day.qcWaiting > 0 && <StatTile label="Versions waiting for QC" value={day.qcWaiting} tone="warn" href="/team/qc" hint="Open QC queue →" />}
-          {day.sendToClientWaiting > 0 && <StatTile label="QC passed, ready to send to clients" value={day.sendToClientWaiting} tone="good" href="/team/reviews" hint="Open Review Studio →" />}
+          {day.qcWaiting > 0 && <StatTile label="Versions waiting for QC" value={day.qcWaiting} tone="warn" href="/team/qc" hint={<span className="link-arrow">Open QC queue<span className="classic-only"> →</span></span>} />}
+          {day.sendToClientWaiting > 0 && <StatTile label="QC passed, ready to send to clients" value={day.sendToClientWaiting} tone="good" href="/team/reviews" hint={<span className="link-arrow">Open Review Studio<span className="classic-only"> →</span></span>} />}
         </StatRow>
       ) : null,
     deadlines: day.deliverSla?.length ? (
@@ -230,7 +230,7 @@ function SalesTiles() {
   return (
     <Panel title="Sales" subtitle="Your open pipeline" flush>
       <StatRow cols={3}>
-        <StatTile label="New leads to contact" value={fresh.length} tone={fresh.length ? "good" : "default"} href="/team/leads" hint="Open pipeline →" />
+        <StatTile label="New leads to contact" value={fresh.length} tone={fresh.length ? "good" : "default"} href="/team/leads" hint={<span className="link-arrow">Open pipeline<span className="classic-only"> →</span></span>} />
         <StatTile label="Open leads" value={open.length} href="/team/leads" />
         <StatTile label="Proposals out" value={proposals.length} href="/team/proposals" />
       </StatRow>

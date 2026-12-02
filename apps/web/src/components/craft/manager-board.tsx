@@ -339,11 +339,11 @@ function TaskCard({
                 ))}
             </Select>
             {actions && (
-              <button className="text-ink-muted underline-offset-2 hover:text-ink hover:underline" disabled={busy} onClick={() => actions.openReassign({ type: t.kind === "qc" ? "qc" : "task", ids: [t.id], title: `${t.owner ? "Reassign" : "Assign"} “${t.title}”`, onDone: onChanged })}>
+              <button className="text-ink-muted underline-offset-2 hover:text-ink hover:underline ui-soft-button" disabled={busy} onClick={() => actions.openReassign({ type: t.kind === "qc" ? "qc" : "task", ids: [t.id], title: `${t.owner ? "Reassign" : "Assign"} “${t.title}”`, onDone: onChanged })}>
                 {t.owner ? "Reassign…" : "Assign…"}
               </button>
             )}
-            <button className="text-ink-muted underline-offset-2 hover:text-ink hover:underline" onClick={() => setEditing((e) => !e)}>
+            <button className="text-ink-muted underline-offset-2 hover:text-ink hover:underline ui-soft-button" onClick={() => setEditing((e) => !e)}>
               {editing ? "Close" : "Deadline & priority"}
             </button>
           </div>
