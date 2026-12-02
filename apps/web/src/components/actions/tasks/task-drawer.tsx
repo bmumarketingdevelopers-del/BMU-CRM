@@ -316,22 +316,7 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
           </select>
         </Field>
       )}
-      <Field label="Watchers" hint="They get updates on status changes.">
-        <select
-          className={inputCls}
-          multiple
-          value={v.watcherIds}
-          onChange={(e) => set("watcherIds", [...e.target.selectedOptions].map((o) => o.value))}
-          aria-label="Watchers"
-          size={Math.min(5, Math.max(2, opts?.people.length ?? 2))}
-        >
-          {(opts?.people ?? []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {/* v74: no Watchers field (removed from tasks); watcherIds stays in the form data, empty for new tasks and unchanged on edit. */}
       {!v.internal && v.engagementId && (
         <div className="grid gap-2 border border-border p-3">
           <label className="flex items-center gap-2 text-sm">

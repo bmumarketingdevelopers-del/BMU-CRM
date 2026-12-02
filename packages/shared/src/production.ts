@@ -148,7 +148,8 @@ export const taskStatusLabels: Record<TaskStatus, string> = {
   in_progress: "In progress",
   blocked: "Blocked",
   waiting: "Waiting",
-  in_qc: "In QC",
+  // v74: the owner marked it done; it waits in "Blocked or waiting" until the QC reviewer passes it.
+  in_qc: "Waiting for QC reviewer",
   done: "Done",
   cancelled: "Cancelled",
 };

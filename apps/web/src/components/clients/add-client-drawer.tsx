@@ -145,7 +145,8 @@ export function AddClientDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
     }
     if (v.contactName.trim().length < 2) e.contactName = "Enter the contact's name";
     if (!/^(\+?91)?[6-9]\d{9}$/.test(v.contactPhone.replace(/[\s-]/g, "")) && !/^\+?\d{8,15}$/.test(v.contactPhone.replace(/[\s-]/g, ""))) e.contactPhone = "Enter a valid phone number";
-    if (!/^\S+@\S+\.\S+$/.test(v.contactEmail.trim())) e.contactEmail = "Enter a valid email";
+    // v59: the email is optional; when given it must look like an address.
+    if (v.contactEmail.trim() && !/^\S+@\S+\.\S+$/.test(v.contactEmail.trim())) e.contactEmail = "Enter a valid email";
     if (v.industry.trim().length < 2) e.industry = "Pick the industry";
     if (v.billingName.trim().length < 2) e.billingName = "Enter the billing name";
     if (v.gstin.trim() && !SERVICE_GSTIN_RE.test(v.gstin.trim().toUpperCase())) e.gstin = "GSTIN should look like 29ABCDE1234F1Z5 (15 characters)";
@@ -328,7 +329,7 @@ export function AddClientDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
           <Field label="Phone" required error={errors.contactPhone} htmlFor="ac-phone">
             <input id="ac-phone" className={inputCls} inputMode="tel" value={v.contactPhone} onChange={(e) => set({ contactPhone: e.target.value })} onBlur={checkDuplicates} />
           </Field>
-          <Field label="Email" required error={errors.contactEmail} htmlFor="ac-email">
+          <Field label="Email (optional)" error={errors.contactEmail} htmlFor="ac-email">
             <input id="ac-email" className={inputCls} type="email" value={v.contactEmail} onChange={(e) => set({ contactEmail: e.target.value })} onBlur={checkDuplicates} />
           </Field>
         </div>

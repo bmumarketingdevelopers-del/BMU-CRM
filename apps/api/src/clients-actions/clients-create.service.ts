@@ -109,7 +109,7 @@ export class ClientsCreateService implements OnModuleInit {
         { key: 'business_name', label: 'Business name', required: true },
         { key: 'contact_name', label: 'Contact name', required: true },
         { key: 'contact_phone', label: 'Contact phone', required: true },
-        { key: 'contact_email', label: 'Contact email', required: true },
+        { key: 'contact_email', label: 'Contact email', required: false },
         { key: 'industry', label: 'Industry', required: true },
         { key: 'billing_name', label: 'Billing name', required: true },
         { key: 'billing_address', label: 'Billing address', required: true },
@@ -280,7 +280,7 @@ export class ClientsCreateService implements OnModuleInit {
       merged = (await loadClient(this.prisma, me, input.mergeIntoId, { write: true })).client;
       if (merged.archivedAt) throw new BadRequestException(`${merged.name} is archived. Restore it before merging into it.`);
     } else if (!input.confirmDuplicate) {
-      const dups = await this.duplicates(me, { businessName: input.businessName, phone: input.contactPhone, email: input.contactEmail, gstin: input.gstin || undefined });
+      const dups = await this.duplicates(me, { businessName: input.businessName, phone: input.contactPhone, email: input.contactEmail || undefined, gstin: input.gstin || undefined });
       if (dups.length) throw new ConflictException(`Possible duplicate: ${dups.map((d) => `${d.name} (${d.why.join(', ').toLowerCase()})`).join('; ')}. Merge into it, or continue to add a new client.`);
     }
     // v52: company names are unique (any case); the chosen services pass the same check as in the browser.
@@ -334,7 +334,7 @@ export class ClientsCreateService implements OnModuleInit {
     for (const s of groupServices) groupReqs.set(s.id, await requirementsFor(this.settings, me.orgId, s.key));
     const needsPayment = !migration && lines.length > 0 && input.payment !== 'none';
     const gst = input.gstin || null;
-    const contact = { name: input.contactName, phone: normaliseIdentifier(input.contactPhone), email: input.contactEmail };
+    const contact = { name: input.contactName, phone: normaliseIdentifier(input.contactPhone), email: input.contactEmail || null };
     const result = await this.prisma.$transaction(async (tx) => {
       let clientId: string;
       if (merged) {
@@ -659,7 +659,7 @@ export class ClientsCreateService implements OnModuleInit {
     if (!lead) throw new NotFoundException('Lead not found');
     if (await this.prisma.clientOrg.findUnique({ where: { leadId } })) throw new BadRequestException('This lead is already a client');
     const contact = (lead.contact ?? {}) as { name?: string; email?: string; phone?: string; company?: string };
-    if (!contact.email || !contact.phone) throw new BadRequestException('The lead needs a contact email and phone before it can become a client');
+    if (!contact.phone) throw new BadRequestException('The lead needs a contact phone before it can become a client');
     const branchId = input.branchId ?? (await this.prisma.branch.findFirst({ where: { orgId: me.orgId, deletedAt: null }, orderBy: { name: 'asc' } }))?.id;
     if (!branchId) throw new BadRequestException('Add a branch first');
     const name = contact.company || contact.name || 'New client';
@@ -669,7 +669,7 @@ export class ClientsCreateService implements OnModuleInit {
         businessName: name,
         contactName: contact.name || name,
         contactPhone: contact.phone,
-        contactEmail: contact.email,
+        contactEmail: contact.email ?? "",
         industry: input.industry || 'Other',
         billingName: input.billingName || name,
         billingAddress: input.billingAddress || 'To be confirmed',

@@ -327,10 +327,10 @@ export class ClientAccountController {
     const input = parse(clientsContactSchema, body);
     const c = await this.prisma.clientOrg.findUniqueOrThrow({ where: { id } });
     const before = contactOf(c);
-    const next = { name: input.contactName, phone: normaliseIdentifier(input.contactPhone), email: input.contactEmail.toLowerCase() };
+    const next = { name: input.contactName, phone: normaliseIdentifier(input.contactPhone), email: input.contactEmail || null };
     await this.prisma.clientOrg.update({ where: { id }, data: { primaryContact: next } });
     await this.audit.log(me, 'client.contact_updated', 'ClientOrg', id, { contact: before }, { contact: next }, ip);
-    await this.notifications.notify(me.orgId, [c.amUserId], { kind: 'client_updated', title: `${c.name} updated their contact details`, body: `${next.name} · ${next.phone} · ${next.email}`, link: `/team/clients/${id}` });
+    await this.notifications.notify(me.orgId, [c.amUserId], { kind: 'client_updated', title: `${c.name} updated their contact details`, body: [next.name, next.phone, next.email].filter(Boolean).join(" · "), link: `/team/clients/${id}` });
     return this.account(me);
   }
 
