@@ -451,7 +451,7 @@ export class ClientsManageService implements OnModuleInit {
     set('placeOfSupply', 'placeOfSupply', input.placeOfSupply === '' ? null : input.placeOfSupply, c.placeOfSupply);
     if (input.gstin && !c.placeOfSupply && input.placeOfSupply === undefined) data.placeOfSupply = input.gstin.slice(0, 2);
     const contact = contactOf(c);
-    const next = { name: input.contactName ?? contact.name, phone: input.contactPhone ? normaliseIdentifier(input.contactPhone) : contact.phone, email: input.contactEmail?.toLowerCase() ?? contact.email };
+    const next = { name: input.contactName ?? contact.name, phone: input.contactPhone ? normaliseIdentifier(input.contactPhone) : contact.phone, email: input.contactEmail === undefined ? contact.email : input.contactEmail || null };
     if (next.name !== contact.name || next.phone !== contact.phone || next.email !== contact.email) {
       data.primaryContact = next;
       before.contact = contact;
