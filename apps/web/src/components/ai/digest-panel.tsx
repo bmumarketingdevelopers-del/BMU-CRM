@@ -64,7 +64,7 @@ export function AiWeeklyDigest() {
             {error}
           </p>
         )}
-        {digest === undefined && <p className="mt-4 text-sm text-ink-muted">Loading…</p>}
+        {digest === undefined && <p className="ui-loading mt-4 text-sm text-ink-muted">Loading…</p>}
         {digest === null && !busy && <p className="mt-4 text-sm text-ink-muted">No digest yet. Write one now to see the week in a few lines.</p>}
         {digest && (
           <div className="mt-4 border-t border-border pt-4">

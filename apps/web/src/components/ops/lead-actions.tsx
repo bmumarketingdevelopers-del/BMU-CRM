@@ -139,7 +139,7 @@ function MergeDialog({ lead, all, onClose, onDone }: { lead: LeadRow; all?: Lead
         <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find the lead to keep" />
       </Field>
       <div className="max-h-64 overflow-y-auto border border-border" role="listbox" aria-label="Leads">
-        {list.loading && <p className="p-3 text-sm text-ink-muted">Loading…</p>}
+        {list.loading && <p className="ui-loading p-3 text-sm text-ink-muted">Loading…</p>}
         {!list.loading && options.length === 0 && <p className="p-3 text-sm text-ink-muted">No open lead matches.</p>}
         {options.map((l) => (
           <label key={l.id} className={`flex cursor-pointer items-start gap-2 border-b border-border px-3 py-2 text-sm last:border-b-0 ${intoId === l.id ? "bg-canvas" : ""}`}>

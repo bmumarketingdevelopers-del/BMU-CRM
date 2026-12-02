@@ -164,7 +164,7 @@ export function Copilot({ audience, look = "classic" }: { audience: "staff" | "c
           {showHistory ? (
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wide text-ink-muted uppercase">Recent conversations</p>
-              {history === null && <p className="text-sm text-ink-muted">Loading…</p>}
+              {history === null && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
               {history?.length === 0 && <p className="text-sm text-ink-muted">No conversations yet.</p>}
               <ul className="space-y-1.5">
                 {history?.map((c) => (
@@ -342,7 +342,7 @@ export function Copilot({ audience, look = "classic" }: { audience: "staff" | "c
               {showHistory ? (
                 <div>
                   <p className="mb-2 text-xs font-medium tracking-wide text-ink-muted uppercase">Recent conversations</p>
-                  {history === null && <p className="text-sm text-ink-muted">Loading…</p>}
+                  {history === null && <p className="ui-loading text-sm text-ink-muted">Loading…</p>}
                   {history?.length === 0 && <p className="text-sm text-ink-muted">No conversations yet.</p>}
                   <ul className="divide-y divide-border border-y border-border">
                     {history?.map((c) => (

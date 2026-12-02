@@ -51,7 +51,7 @@ export function DiscussionPeoplePicker({ people, value, onChange, loading }: { p
       )}
       <input className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" placeholder="Search by name, department or role" aria-label="Search people" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="max-h-72 overflow-y-auto rounded-md border border-border" role="group" aria-label="People">
-        {loading && <p className="px-3 py-3 text-sm text-ink-muted">Loading people…</p>}
+        {loading && <p className="ui-loading px-3 py-3 text-sm text-ink-muted">Loading people…</p>}
         {!loading && groups.length === 0 && <p className="px-3 py-3 text-sm text-ink-muted">{needle ? "Nobody matches your search." : "No one else on the team yet."}</p>}
         {groups.map(([dept, list]) => {
           const allIn = list.every((p) => value.includes(p.id));

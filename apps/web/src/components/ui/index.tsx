@@ -59,6 +59,6 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 
 export function LoadState({ loading, error }: { loading: boolean; error?: string }) {
   if (error) return <p className="ui-load-error border border-red bg-red/10 px-4 py-3 text-sm">{error}</p>;
-  if (loading) return <p className="text-sm text-ink-muted">Loading…</p>;
+  if (loading) return <p className="ui-loading text-sm text-ink-muted">Loading…</p>;
   return null;
 }

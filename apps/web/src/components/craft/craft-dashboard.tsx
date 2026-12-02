@@ -347,7 +347,7 @@ function EodQuick({ onDone }: { onDone: () => void }) {
       setV({ completed: d.eod.completed.join("\n"), pending: d.eod.pending.join("\n"), blocked: d.eod.blocked.join("\n"), waiting: d.eod.waiting.join("\n") });
     });
   }, []);
-  if (!day || !v) return <p className="mt-3 text-sm text-ink-muted">Loading your day…</p>;
+  if (!day || !v) return <p className="ui-loading mt-3 text-sm text-ink-muted">Loading your day…</p>;
   // v54: each lane has an icon and a live count of its lines (shown only in the new design).
   const icons: Record<keyof typeof v, ComponentType<IconProps>> = { completed: CheckCircle, pending: HourglassMedium, blocked: Prohibit, waiting: Clock };
   const field = (k: keyof typeof v, label: string) => {

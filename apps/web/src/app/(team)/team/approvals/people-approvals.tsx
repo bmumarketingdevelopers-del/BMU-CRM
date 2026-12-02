@@ -165,7 +165,7 @@ function LeaveTasks({ leaveId }: { leaveId: string }) {
     };
   }, [leaveId]);
   if (error) return <p className="mt-1 text-xs text-ink-muted">Could not load the tasks: {error}</p>;
-  if (!c) return <p className="mt-1 text-xs text-ink-muted">Loading the tasks due while away…</p>;
+  if (!c) return <p className="ui-loading mt-1 text-xs text-ink-muted">Loading the tasks due while away…</p>;
   if (!c.tasks.length) return null;
   return (
     <ul className="mt-1 space-y-0.5 border-l-2 border-amber pl-2 text-xs" data-testid="leave-tasks">

@@ -4971,3 +4971,270 @@ textarea.enquiry-field {
     margin-top: 2rem;
   }
 }
+/* 32. Command Centre in the new look (Hari, 1 Dec 2026: "the whole CRM, no little detail missed"). The same pieces as
+       My workspace; these rules cover what Command Centre has of its own. */
+/* The long Command Centre menu scrolls: its bottom edge fades out instead of being cut under the profile card. */
+.design-sidebar-scroll {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent);
+}
+/* Weekly Review: the "Open a section" cards are glass cards like My workspace's stat tiles; they lift on hover. */
+.design-scope .place-card {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 22px;
+  padding: 1.2rem 1.35rem;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.design-scope .place-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(140, 198, 63, 0.55);
+  background: var(--ui-glass-sheen);
+}
+/* Every tick box in the app (Team app and Command Centre): the glossy one Hari picked for the booking form, a soft glass
+   rounded square; ticked, a glossy green square with a white tick that pops in. Same box, same behaviour. */
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  height: 1.15rem;
+  width: 1.15rem;
+  flex-shrink: 0;
+  margin: 0;
+  vertical-align: middle;
+  border: 1.5px solid rgba(18, 31, 47, 0.2);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffffff, #eef3f7);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(18, 31, 47, 0.08);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+:root[data-theme="dark"] .design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox) {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):hover:not(:disabled) {
+  border-color: rgba(140, 198, 63, 0.8);
+}
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox)::after {
+  content: "";
+  height: 0.75rem;
+  width: 0.75rem;
+  background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: scale(0);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):checked,
+:root[data-theme="dark"] .design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):checked {
+  border-color: #5c9a1c;
+  background: linear-gradient(180deg, #a6dc5c 0%, #8cc63f 55%, #6fae2a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 3px 8px -3px rgba(92, 154, 28, 0.7);
+}
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):checked::after {
+  transform: scale(1);
+}
+/* "Some but not all" (select-all with a few picked): a short white bar on green. */
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):indeterminate {
+  border-color: #5c9a1c;
+  background: linear-gradient(180deg, #a6dc5c 0%, #8cc63f 55%, #6fae2a 100%);
+}
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):indeterminate::after {
+  height: 2.5px;
+  width: 0.6rem;
+  border-radius: 2px;
+  background: #ffffff;
+  transform: scale(1);
+}
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.35);
+}
+.design-scope input[type="checkbox"]:not(.sr-only):not(.enquiry-checkbox):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope input[type="checkbox"]::after {
+    transition: none;
+  }
+}
+/* Fold-out sections (<details>): our chevron instead of the browser's black triangle; it turns when open. */
+.design-scope summary:not(.flex) {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+}
+.design-scope summary::-webkit-details-marker {
+  display: none;
+}
+.design-scope summary:not(.flex)::before {
+  content: "";
+  height: 1.4rem;
+  width: 1.4rem;
+  flex-shrink: 0;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234f8a17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4l4 4-4 4'/%3E%3C/svg%3E") center / 0.75rem no-repeat, var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  transition: transform 0.2s ease;
+}
+:root[data-theme="dark"] .design-scope summary:not(.flex)::before {
+  background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a8e05f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4l4 4-4 4'/%3E%3C/svg%3E") center / 0.75rem no-repeat, var(--ui-glass-sheen);
+}
+.design-scope details[open] > summary:not(.flex)::before {
+  transform: rotate(90deg);
+}
+/* Big amounts in stat cards stay on one line ("₹63,10,751", not "₹63,10,75 / 1"): the number shrinks to fit its card. */
+.design-scope .stat-tile {
+  container-type: inline-size;
+  min-width: 0;
+}
+.design-scope .stat-tile-value {
+  white-space: nowrap;
+  font-size: min(2.25rem, 15cqw);
+}
+/* Cash flow "Balance by week": the same pill bars as the Revenue chart (navy pills; the week you opened is green; a week
+   below zero is coral). */
+.design-scope .cashflow-bars {
+  gap: 0.5rem;
+}
+.design-scope .cashflow-bar {
+  width: 62%;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: var(--design-bar);
+  transition: filter 0.15s ease;
+}
+.design-scope .cashflow-bars button:hover .cashflow-bar {
+  filter: brightness(1.2);
+}
+.design-scope .cashflow-bar-open {
+  background: linear-gradient(180deg, #b6e07a, #6fae2a);
+  box-shadow: 0 10px 24px -8px rgba(111, 174, 42, 0.75);
+}
+.design-scope .cashflow-bar-negative {
+  background: linear-gradient(180deg, #f2a48f, #b4432c);
+}
+/* "Loading…" (Hari's pick A, 2 Dec 2026): a small glass pill with a spinning green ring, instead of plain grey text.
+   Every standalone loading line carries `ui-loading`; the classic look keeps the plain text. */
+.design-scope .ui-loading {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem 0.4rem 0.6rem !important;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  list-style: none;
+}
+.design-scope .ui-loading::before {
+  content: "";
+  height: 0.95rem;
+  width: 0.95rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(140, 198, 63, 0.25);
+  border-top-color: #6fae2a;
+  animation: ui-loading-spin 0.8s linear infinite;
+}
+:root[data-theme="dark"] .design-scope .ui-loading::before {
+  border-color: rgba(168, 224, 95, 0.2);
+  border-top-color: #a8e05f;
+}
+/* Lines that were centred (Tasks, a task) stay centred, with room around them. */
+.design-scope .ui-loading.text-center {
+  margin: 2rem auto;
+}
+@keyframes ui-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope .ui-loading::before {
+    animation-duration: 2.4s;
+  }
+}
+/* Sales funnel stages: rounded pill bars on a soft glass track, navy gradient; the last stage (paid) glossy green. */
+.design-scope .funnel-track {
+  height: 1.9rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-status-todo);
+}
+.design-scope .funnel-bar {
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  background: var(--design-bar);
+  color: #ffffff;
+}
+.design-scope .funnel-bar-last {
+  background: linear-gradient(180deg, #b6e07a, #6fae2a);
+  box-shadow: 0 8px 18px -8px rgba(111, 174, 42, 0.75);
+  color: #10200a;
+}
+/* MRR waterfall: rounded bars with gradients like the pill charts: totals navy, gains green, losses coral. */
+.design-scope .waterfall-bar {
+  left: 14%;
+  right: 14%;
+  border-radius: 10px;
+}
+.design-scope .waterfall-bar-total {
+  background: var(--design-bar);
+}
+.design-scope .waterfall-bar-up {
+  background: linear-gradient(180deg, #b6e07a, #6fae2a);
+  box-shadow: 0 8px 18px -8px rgba(111, 174, 42, 0.7);
+}
+.design-scope .waterfall-bar-down {
+  background: linear-gradient(180deg, #f2a48f, #b4432c);
+}
+/* Line charts (Revenue Forecast, MRR, Win rate, Runs per day…), Hari's pick A: the smooth curve from the Tasks charts:
+   a smooth line with a soft glow, a gradient fade under it and round dots on the points (the hovered one grows). The
+   classic look keeps its sharp lines. */
+.line-chart-smooth,
+.line-chart-dots {
+  display: none;
+}
+.design-scope .line-chart-classic {
+  display: none;
+}
+.design-scope .line-chart-smooth {
+  display: inline;
+}
+.design-scope .line-chart-smooth-line {
+  filter: drop-shadow(0 4px 6px rgba(18, 31, 47, 0.18));
+}
+.design-scope .line-chart-dots {
+  display: block;
+}
+.design-scope .line-chart-dot {
+  position: absolute;
+  height: 0.55rem;
+  width: 0.55rem;
+  border: 2px solid;
+  border-radius: 999px;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease;
+}
+:root[data-theme="dark"] .design-scope .line-chart-dot {
+  background: #0b0f14;
+}
+.design-scope .line-chart-dot-on {
+  transform: translate(-50%, -50%) scale(1.6);
+  box-shadow: 0 0 0 4px rgba(140, 198, 63, 0.25);
+}

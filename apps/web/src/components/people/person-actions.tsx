@@ -155,7 +155,7 @@ function MoveDialog({ person, target, onClose, onDone }: { person: PersonLite; t
         </>
       }
     >
-      {!opts && !optsError && <p className="text-ink-muted">Loading…</p>}
+      {!opts && !optsError && <p className="ui-loading text-ink-muted">Loading…</p>}
       {optsError && <p className="text-red">{optsError}</p>}
       {opts && (
         <>
@@ -308,7 +308,7 @@ function RoleDialog({ person, onClose, onDone }: { person: PersonLite; onClose: 
         </>
       }
     >
-      {!opts && !optsError && <p className="text-ink-muted">Loading…</p>}
+      {!opts && !optsError && <p className="ui-loading text-ink-muted">Loading…</p>}
       {optsError && <p className="text-red">{optsError}</p>}
       {opts && (
         <>
@@ -449,7 +449,7 @@ function OffboardDialog({ person, onClose, onDone }: { person: PersonLite; onClo
         )
       }
     >
-      {!status && !error && <p className="text-ink-muted">Loading…</p>}
+      {!status && !error && <p className="ui-loading text-ink-muted">Loading…</p>}
       {status && !started && (
         <>
           <Field label="Last working day" required htmlFor="ob-last" hint="They can sign in until the end of this day.">

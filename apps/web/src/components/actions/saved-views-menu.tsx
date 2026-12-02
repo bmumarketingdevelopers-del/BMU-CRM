@@ -83,7 +83,7 @@ export function SavedViewsMenu({ entity, filters, onApply }: { entity: string; f
           >
             All (no filters)
           </button>
-          {views === undefined && !error && <p className="px-2 py-1.5 text-ink-muted">Loading…</p>}
+          {views === undefined && !error && <p className="ui-loading px-2 py-1.5 text-ink-muted">Loading…</p>}
           {views?.map((v) => (
             <div key={v.id} className="flex items-center justify-between gap-2 hover:bg-canvas">
               <button

@@ -145,7 +145,7 @@ export default function ClientMessagesPage() {
           {threadError ? (
             <p className="p-4 text-sm text-red">{threadError}</p>
           ) : !thread ? (
-            <p className="p-4 text-sm text-ink-muted">Loading…</p>
+            <p className="ui-loading p-4 text-sm text-ink-muted">Loading…</p>
           ) : (
             // The chat box has its own border; this panel already has one, so hide the inner one here.
             <div className="[&>div]:border-0" data-testid="client-chat-box">
