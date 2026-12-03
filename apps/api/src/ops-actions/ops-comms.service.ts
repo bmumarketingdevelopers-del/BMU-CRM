@@ -79,13 +79,24 @@ export class OpsCommsService {
   }
 
   /**
-   * Project threads: everyone on that client. Internal discussions: the people in it (and leadership). v53: client chats:
+   * Project threads: everyone on that client. Internal discussions: only the people in it (v78: leadership too). v53: client chats:
    * the people in it, the client's Client Manager (and leadership).
    */
   private async visibleWhere(me: Me): Promise<Prisma.ThreadWhereInput> {
     const ids = await this.myClientIds(me);
-    // v76: deleted discussions are hidden from everyone.
-    if (ids === 'all') return { orgId: me.orgId, type: { in: OPS_TYPES }, deletedAt: null };
+    // v78: leadership (Founder, Branch Managers, AM leads) see every project discussion and client chat, but internal
+    // discussions and groups only when they started them or were added (a group like "Gangs of bmu" stays private).
+    // v76 (Hari): deleted discussions are hidden from everyone.
+    if (ids === 'all')
+      return {
+        orgId: me.orgId,
+        deletedAt: null,
+        OR: [
+          { type: { in: OPS_TYPES.filter((k) => k !== 'internal') } },
+          { type: 'internal', createdById: me.id },
+          { type: 'internal', participantIds: { has: me.id } },
+        ],
+      };
     return {
       orgId: me.orgId,
       deletedAt: null,
