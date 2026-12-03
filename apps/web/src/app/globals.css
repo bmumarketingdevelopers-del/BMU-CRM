@@ -5238,3 +5238,1506 @@ textarea.enquiry-field {
   transform: translate(-50%, -50%) scale(1.6);
   box-shadow: 0 0 0 4px rgba(140, 198, 63, 0.25);
 }
+/* 33. Discussions as one glossy chat screen, like WhatsApp Web (Hari's samples, 3 Dec 2026): a floating frosted panel,
+       the chat list on the left (round avatars by type, a glowing open chat, green unread bubbles), the open chat on
+       the right (frosted bubbles from others, navy ones for mine, a glass message bar with a green Send), and a new
+       discussion in the same panel with round icon buttons that open small popups. Look only. */
+.design-scope .discussions-shell {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 28px;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow), 0 40px 80px -40px rgba(18, 31, 47, 0.35);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+@media (min-width: 1024px) {
+  .design-scope .discussions-shell {
+    margin-top: 0.25rem;
+  }
+}
+.design-scope .discussions-list {
+  border-color: var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12));
+}
+:root[data-theme="dark"] .design-scope .discussions-list {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
+}
+.design-scope .discussions-list-head {
+  border-color: var(--ui-glass-edge);
+  padding: 1rem 1rem 0.85rem;
+}
+.design-scope .discussions-heading {
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+/* "New discussion": a round glossy green button with a plus. */
+.design-scope .discussions-new-button {
+  height: 2.5rem;
+  width: 2.5rem;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0;
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -8px rgba(92, 154, 28, 0.8);
+  color: #10200a;
+  transition: transform 0.15s ease;
+}
+.design-scope .discussions-new-button:hover {
+  opacity: 1;
+  transform: translateY(-1px) scale(1.04);
+}
+.design-scope .discussions-new-label {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.design-scope .discussions-search input {
+  height: 2.6rem;
+  border-color: var(--ui-glass-edge);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06);
+}
+:root[data-theme="dark"] .design-scope .discussions-search input {
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussions-filter {
+  border-color: var(--ui-glass-edge);
+  padding: 0.3rem 0.85rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.45);
+  font-weight: 500;
+}
+:root[data-theme="dark"] .design-scope .discussions-filter {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.design-scope .discussions-filter-on,
+:root[data-theme="dark"] .design-scope .discussions-filter-on {
+  border-color: var(--site-navy-button-border, #0f1a26);
+  background: var(--site-navy-button, linear-gradient(180deg, #1e3144, #0d1824));
+  color: #ffffff;
+}
+/* Chat list rows: a round avatar coloured by type, the open one glowing. */
+.design-scope .discussion-row {
+  align-items: center;
+  margin: 0.15rem 0.5rem;
+  width: calc(100% - 1rem);
+  border: 1px solid transparent;
+  border-radius: 18px;
+  padding: 0.65rem 0.75rem;
+  transition: background 0.15s ease;
+}
+.design-scope .discussion-row:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+:root[data-theme="dark"] .design-scope .discussion-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussion-row-active,
+.design-scope .discussion-row-active:hover {
+  border-color: rgba(140, 198, 63, 0.55);
+  background: linear-gradient(160deg, rgba(140, 198, 63, 0.18), rgba(255, 255, 255, 0.55));
+  box-shadow: 0 10px 22px -16px rgba(92, 154, 28, 0.8);
+}
+:root[data-theme="dark"] .design-scope .discussion-row-active,
+:root[data-theme="dark"] .design-scope .discussion-row-active:hover {
+  background: linear-gradient(160deg, rgba(140, 198, 63, 0.18), rgba(255, 255, 255, 0.04));
+}
+.design-scope .discussion-row-kind,
+.design-scope .discussion-avatar {
+  display: inline-flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px -8px rgba(18, 31, 47, 0.45);
+  color: #ffffff;
+}
+.design-scope :is(.discussion-row-kind, .discussion-avatar) svg {
+  height: 1.15rem;
+  width: 1.15rem;
+}
+.design-scope :is(.discussion-row-kind-project, .discussion-avatar-project) {
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+}
+.design-scope :is(.discussion-row-kind-internal, .discussion-avatar-internal) {
+  background: linear-gradient(160deg, #a6dc5c, #5c9a1c);
+}
+.design-scope :is(.discussion-row-kind-client_staff, .discussion-avatar-client_staff) {
+  background: linear-gradient(160deg, #9fd4ff, #2f86cc);
+}
+.design-scope .discussion-avatar-new {
+  background: var(--ui-glass-sheen), rgba(140, 198, 63, 0.25);
+  color: #4f8a17;
+}
+:root[data-theme="dark"] .design-scope .discussion-avatar-new {
+  color: #a8e05f;
+}
+.design-scope .discussion-unread {
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: 0 4px 10px -4px rgba(92, 154, 28, 0.8);
+}
+.design-scope .discussions-section-label {
+  padding-left: 1.25rem;
+}
+.design-scope .discussion-person-row {
+  margin: 0.1rem 0.5rem;
+  width: calc(100% - 1rem);
+  border-radius: 18px;
+}
+.design-scope .discussion-person-cta {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background: var(--ui-glass-sheen);
+  color: #4f8a17;
+}
+/* The right side: header, messages, bubbles and the message bar. */
+.design-scope .discussions-chat {
+  background: transparent;
+}
+.design-scope :is(.discussion-head, .discussion-start-head) {
+  border-color: var(--ui-glass-edge);
+  padding: 0.85rem 1.1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.15));
+}
+:root[data-theme="dark"] .design-scope :is(.discussion-head, .discussion-start-head) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+}
+.design-scope .discussion-messages {
+  background:
+    radial-gradient(30rem 18rem at 100% 0%, rgba(124, 196, 255, 0.12), transparent 70%),
+    radial-gradient(30rem 18rem at 0% 100%, rgba(140, 198, 63, 0.1), transparent 70%);
+}
+.design-scope .discussion-bubble {
+  border-radius: 20px;
+  padding: 0.6rem 0.9rem;
+}
+.design-scope .discussion-bubble-theirs {
+  border-color: var(--ui-glass-edge);
+  border-bottom-left-radius: 6px;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.78);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+:root[data-theme="dark"] .design-scope .discussion-bubble-theirs {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.06);
+}
+/* Mine: BMU navy with white text (the time, ticks and menu turn light too). */
+.design-scope .discussion-bubble-mine,
+:root[data-theme="dark"] .design-scope .discussion-bubble-mine {
+  border-bottom-right-radius: 6px;
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 24px -14px rgba(18, 31, 47, 0.7);
+  color: #ffffff;
+}
+.design-scope .discussion-bubble-mine :is(.text-charcoal, .text-ink, p) {
+  color: #ffffff;
+}
+.design-scope .discussion-bubble-mine .text-ink-muted,
+.design-scope .discussion-bubble-mine button {
+  color: rgba(255, 255, 255, 0.72);
+}
+.design-scope .discussion-reply-bar {
+  border-color: var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.5));
+}
+:root[data-theme="dark"] .design-scope .discussion-reply-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.05));
+}
+.design-scope .discussion-reply-input {
+  border-color: var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06), 0 0 0 1px rgba(18, 31, 47, 0.04);
+}
+:root[data-theme="dark"] .design-scope .discussion-reply-input {
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussion-reply-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.3), 0 0 0 1px rgba(140, 198, 63, 0.8);
+}
+.design-scope .discussion-send {
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -8px rgba(92, 154, 28, 0.85);
+  color: #10200a;
+}
+/* The welcome when nothing is open. */
+.design-scope .discussions-welcome {
+  background: transparent;
+}
+.design-scope .discussions-welcome-icon {
+  display: inline-flex;
+  height: 4.5rem;
+  width: 4.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  background: var(--ui-glass-sheen), rgba(140, 198, 63, 0.16);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: #4f8a17;
+}
+.design-scope .discussions-welcome-icon svg {
+  height: 1.9rem;
+  width: 1.9rem;
+}
+:root[data-theme="dark"] .design-scope .discussions-welcome-icon {
+  color: #a8e05f;
+}
+/* A new discussion: round icon buttons in the header, each opening a small glass popup. */
+.discussion-start-head {
+  position: relative;
+}
+.discussion-start-icon {
+  position: relative;
+  display: inline-flex;
+  height: 2.4rem;
+  width: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-charcoal);
+}
+.design-scope .discussion-start-icon {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.6);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: var(--ink);
+  transition: transform 0.15s ease;
+}
+:root[data-theme="dark"] .design-scope .discussion-start-icon {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussion-start-icon:hover {
+  transform: translateY(-1px);
+}
+.discussion-start-icon-on,
+.design-scope .discussion-start-icon-on,
+:root[data-theme="dark"] .design-scope .discussion-start-icon-on {
+  border-color: #0f1a26;
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+  color: #ffffff;
+}
+.discussion-start-icon-error,
+.design-scope .discussion-start-icon-error {
+  border-color: #d9534f;
+  box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.25);
+  color: #b4432c;
+}
+.discussion-start-icon-badge {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  display: inline-flex;
+  height: 1.1rem;
+  min-width: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 0.25rem;
+  background: #8cc63f;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #10200a;
+}
+.discussion-start-back {
+  display: inline-flex;
+  height: 2.2rem;
+  width: 2.2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+.discussion-start-pop {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0.75rem;
+  z-index: 30;
+  width: min(24rem, calc(100% - 1.5rem));
+  max-height: min(28rem, 60vh);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 0.9rem;
+  background: var(--color-surface-raised, #fff);
+  box-shadow: 0 20px 40px -20px rgba(18, 31, 47, 0.45);
+}
+.design-scope .discussion-start-pop {
+  border-color: var(--ui-glass-edge);
+  border-radius: 22px;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.92);
+  box-shadow: var(--ui-glass-panel-shadow), 0 30px 60px -30px rgba(18, 31, 47, 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  animation: discussion-pop-in 0.16s ease-out;
+}
+:root[data-theme="dark"] .design-scope .discussion-start-pop {
+  background: var(--ui-glass-sheen), rgba(14, 22, 32, 0.94);
+}
+@keyframes discussion-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.discussion-start-option {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+}
+.design-scope .discussion-start-option {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.5);
+}
+:root[data-theme="dark"] .design-scope .discussion-start-option {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.discussion-start-option-on,
+.design-scope .discussion-start-option-on,
+:root[data-theme="dark"] .design-scope .discussion-start-option-on {
+  border-color: #0f1a26;
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+  color: #ffffff;
+}
+.discussion-start-note {
+  max-width: 28rem;
+  font-size: 0.85rem;
+  color: var(--color-ink-muted);
+}
+.design-scope .discussion-start-note {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.5);
+  box-shadow: var(--ui-glass-panel-shadow);
+}
+:root[data-theme="dark"] .design-scope .discussion-start-note {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.discussion-person-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.design-scope .discussion-person-chip {
+  border-color: rgba(140, 198, 63, 0.55);
+  background: rgba(140, 198, 63, 0.16);
+}
+/* Phone: the panel is a little less rounded so it uses the width. */
+@media (max-width: 767px) {
+  .design-scope .discussions-shell {
+    border-radius: 22px;
+  }
+}
+/* Tasks day list (Dhanush's v75 flow, Hari's design): the big numbers are also filters. The click area adds no box or
+   spacing, so they sit exactly like the Tasks numbers; the picked one gets a short green line under its label. */
+.tasks-stat-button {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+.tasks-stat-button .design-stat-tile p {
+  position: relative;
+  width: fit-content;
+}
+.tasks-stat-button:hover .design-stat-tile p {
+  color: var(--ink);
+}
+.tasks-stat-button-on .design-stat-tile p {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tasks-stat-button-on .design-stat-tile p::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.35rem;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a6dc5c, #6fae2a);
+}
+/* Tasks numbers: the "Waiting for QC" number sits centred over its long label (Hari, 3 Dec 2026). */
+[data-testid="tasks-stat-in_qc"] > div:first-child {
+  justify-content: center;
+}
+/* Tasks day list: the T.NO heading stays on one line. */
+.tasks-list-table [class*="uppercase"] {
+  white-space: nowrap;
+}
+/* Add task / Extra task for today (Dhanush's v75 dialogs) in the glossy look (Hari, 3 Dec 2026): a frosted glass card
+   with a soft green and sky glow over a dimmed, blurred page, a glass header and footer, and a round glass close. */
+.design-scope .task-plan-overlay {
+  background: rgba(10, 18, 28, 0.38);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.design-scope .task-plan-dialog {
+  border-color: var(--ui-glass-edge);
+  background:
+    radial-gradient(30rem 16rem at 0% 0%, rgba(140, 198, 63, 0.16), transparent 70%),
+    radial-gradient(30rem 16rem at 100% 100%, rgba(124, 196, 255, 0.2), transparent 70%),
+    var(--ui-glass-sheen),
+    rgba(255, 255, 255, 0.86);
+  box-shadow: var(--ui-glass-panel-shadow), 0 40px 90px -30px rgba(18, 31, 47, 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  animation: task-plan-in 0.2s ease-out;
+}
+:root[data-theme="dark"] .design-scope .task-plan-dialog {
+  background:
+    radial-gradient(30rem 16rem at 0% 0%, rgba(140, 198, 63, 0.14), transparent 70%),
+    radial-gradient(30rem 16rem at 100% 100%, rgba(47, 134, 204, 0.2), transparent 70%),
+    var(--ui-glass-sheen),
+    rgba(12, 20, 30, 0.92);
+}
+@keyframes task-plan-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope .task-plan-dialog {
+    animation: none;
+  }
+}
+.design-scope :is(.task-plan-head, .task-plan-foot) {
+  border-color: var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.15));
+}
+:root[data-theme="dark"] .design-scope :is(.task-plan-head, .task-plan-foot) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+}
+.design-scope .task-plan-head {
+  border-radius: 1.5rem 1.5rem 0 0;
+  padding: 1rem 1.25rem;
+}
+.design-scope .task-plan-foot {
+  border-radius: 0 0 1.5rem 1.5rem;
+  padding: 0.9rem 1.25rem;
+}
+.design-scope .task-plan-close {
+  display: inline-flex;
+  height: 2.3rem;
+  width: 2.3rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.55);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: var(--ink);
+  transition: transform 0.15s ease;
+}
+:root[data-theme="dark"] .design-scope .task-plan-close {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.05);
+}
+.design-scope .task-plan-close:hover {
+  transform: rotate(90deg);
+}
+/* The day / reviewer sections inside: thin glass dividers instead of grey lines. */
+.design-scope .task-plan-dialog .border-border {
+  border-color: var(--ui-glass-edge);
+}
+/* Add task / Extra task, more colour (Hari, 3 Dec 2026): a stronger green and sky tint, our glass waves behind the
+   content, and our text style: a gradient title, green numbered steps, small uppercase column labels. */
+.design-scope .task-plan-dialog {
+  background:
+    radial-gradient(34rem 18rem at 0% 0%, rgba(140, 198, 63, 0.3), transparent 70%),
+    radial-gradient(34rem 20rem at 100% 100%, rgba(124, 196, 255, 0.34), transparent 70%),
+    linear-gradient(160deg, #f4faef 0%, #eef6fb 55%, #e6f1fb 100%);
+}
+:root[data-theme="dark"] .design-scope .task-plan-dialog {
+  background:
+    radial-gradient(34rem 18rem at 0% 0%, rgba(140, 198, 63, 0.18), transparent 70%),
+    radial-gradient(34rem 20rem at 100% 100%, rgba(47, 134, 204, 0.26), transparent 70%),
+    linear-gradient(160deg, #0d1a12 0%, #0c1722 100%);
+}
+.task-plan-waves {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 70%;
+  width: 100%;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .task-plan-waves {
+  opacity: 0.45;
+}
+.design-scope :is(.task-plan-head, .task-plan-body, .task-plan-foot) {
+  position: relative;
+  z-index: 1;
+}
+.design-scope :is(.task-plan-head, .task-plan-foot) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2));
+}
+.design-scope .task-plan-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: var(--site-heading, linear-gradient(180deg, #121f2f 50%, #2b4560));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.design-scope .task-plan-step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.design-scope .task-plan-step-no {
+  display: inline-flex;
+  height: 1.6rem;
+  width: 1.6rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -4px rgba(92, 154, 28, 0.8);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #10200a;
+}
+.design-scope .task-plan-cols {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* Scroll bars inside popups and chat panels, like the sidebar's (Hari, 3 Dec 2026): hidden until you hover, then a
+   thin soft grey line; no arrows. */
+.design-scope :is(.task-plan-body, .discussion-start-pop, .discussions-list ul, .discussion-messages),
+.design-scope :is(.task-plan-body, .discussion-start-pop) [class*="overflow-y-auto"] {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.design-scope :is(.task-plan-body, .discussion-start-pop, .discussions-list ul, .discussion-messages):hover,
+.design-scope :is(.task-plan-body, .discussion-start-pop) [class*="overflow-y-auto"]:hover {
+  scrollbar-color: rgba(120, 130, 140, 0.35) transparent;
+}
+.design-scope :is(.task-plan-body, .discussion-start-pop, .discussions-list ul, .discussion-messages)::-webkit-scrollbar,
+.design-scope :is(.task-plan-body, .discussion-start-pop) [class*="overflow-y-auto"]::-webkit-scrollbar {
+  width: 3px;
+}
+.design-scope :is(.task-plan-body, .discussion-start-pop, .discussions-list ul, .discussion-messages)::-webkit-scrollbar-button,
+.design-scope :is(.task-plan-body, .discussion-start-pop) [class*="overflow-y-auto"]::-webkit-scrollbar-button {
+  display: none;
+}
+.design-scope :is(.task-plan-body, .discussion-start-pop, .discussions-list ul, .discussion-messages)::-webkit-scrollbar-thumb,
+.design-scope :is(.task-plan-body, .discussion-start-pop) [class*="overflow-y-auto"]::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: transparent;
+}
+.design-scope :is(.task-plan-body, .discussion-start-pop, .discussions-list ul, .discussion-messages):hover::-webkit-scrollbar-thumb,
+.design-scope :is(.task-plan-body, .discussion-start-pop) [class*="overflow-y-auto"]:hover::-webkit-scrollbar-thumb {
+  background: rgba(120, 130, 140, 0.35);
+}
+/* The page's own scroll bar on every page (Hari, 3 Dec 2026), like the sidebar's: a slim, soft grey rounded line on a
+   clear track, no arrows; a little stronger while you hover or drag it. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 130, 140, 0.35) transparent;
+}
+html::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+html::-webkit-scrollbar-button {
+  display: none;
+}
+html::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(120, 130, 140, 0.35);
+}
+html::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:active {
+  background: rgba(120, 130, 140, 0.6);
+}
+:root[data-theme="dark"] {
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+:root[data-theme="dark"]::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+/* "+ New → Task" (Hari, 3 Dec 2026): first a chooser (Self task / Assign to someone) in the glossy task popup; the
+   assign form is the task form shown as the same centred glossy card (glow, waves, our title, glass header and footer),
+   not a side drawer. Its fields and rules are unchanged. */
+.new-task-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1.1rem;
+  padding: 1.1rem 1.2rem;
+  text-align: left;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.design-scope .new-task-choice {
+  border-color: var(--ui-glass-edge);
+  border-radius: 1.4rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.6);
+  box-shadow: var(--ui-glass-panel-shadow);
+}
+:root[data-theme="dark"] .design-scope .new-task-choice {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.05);
+}
+.new-task-choice:hover {
+  transform: translateY(-2px);
+  border-color: rgba(140, 198, 63, 0.7);
+  box-shadow: 0 16px 30px -18px rgba(92, 154, 28, 0.6);
+}
+.new-task-choice-icon {
+  display: inline-flex;
+  height: 3rem;
+  width: 3rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 1.35rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -10px rgba(18, 31, 47, 0.5);
+}
+.new-task-choice-icon-self {
+  background: linear-gradient(160deg, #c7ec94, #6fae2a);
+}
+.new-task-choice-icon-assign {
+  background: linear-gradient(160deg, #bfe3ff, #2f86cc);
+}
+
+/* The task form as a centred glossy card (new look only). */
+.design-scope .task-form-card > div {
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(10, 18, 28, 0.38);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.design-scope .task-form-card [role="dialog"] {
+  position: relative;
+  height: auto;
+  max-height: 92vh;
+  width: min(46rem, 100%);
+  overflow: hidden;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 1.75rem;
+  background:
+    url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 600' preserveAspectRatio='none'%3E%3Cpath d='M-20 430C180 330 360 500 560 410S860 250 1020 300V620H-20Z' fill='%238cc63f' fill-opacity='.16'/%3E%3Cpath d='M-20 430C180 330 360 500 560 410S860 250 1020 300' fill='none' stroke='%23ffffff' stroke-opacity='.85' stroke-width='2'/%3E%3Cpath d='M-20 520C220 450 420 580 640 500S900 420 1020 460V620H-20Z' fill='%237cc4ff' fill-opacity='.2'/%3E%3Cpath d='M-20 520C220 450 420 580 640 500S900 420 1020 460' fill='none' stroke='%23ffffff' stroke-opacity='.7' stroke-width='1.5'/%3E%3C/svg%3E") bottom / 100% 70% no-repeat,
+    radial-gradient(34rem 18rem at 0% 0%, rgba(140, 198, 63, 0.3), transparent 70%),
+    radial-gradient(34rem 20rem at 100% 100%, rgba(124, 196, 255, 0.34), transparent 70%),
+    linear-gradient(160deg, #f4faef 0%, #eef6fb 55%, #e6f1fb 100%);
+  box-shadow: var(--ui-glass-panel-shadow), 0 40px 90px -30px rgba(18, 31, 47, 0.55);
+  animation: task-plan-in 0.2s ease-out;
+}
+:root[data-theme="dark"] .design-scope .task-form-card [role="dialog"] {
+  background:
+    radial-gradient(34rem 18rem at 0% 0%, rgba(140, 198, 63, 0.18), transparent 70%),
+    radial-gradient(34rem 20rem at 100% 100%, rgba(47, 134, 204, 0.26), transparent 70%),
+    linear-gradient(160deg, #0d1a12 0%, #0c1722 100%);
+}
+.design-scope .task-form-card [role="dialog"] > header,
+.design-scope .task-form-card [role="dialog"] footer {
+  border-color: var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2));
+}
+:root[data-theme="dark"] .design-scope .task-form-card [role="dialog"] > header,
+:root[data-theme="dark"] .design-scope .task-form-card [role="dialog"] footer {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+}
+.design-scope .task-form-card [role="dialog"] > header h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: var(--site-heading, linear-gradient(180deg, #121f2f 50%, #2b4560));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.design-scope .task-form-card [role="dialog"] > header button[aria-label="Close"] {
+  display: inline-flex;
+  height: 2.3rem;
+  width: 2.3rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.55);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: var(--ink);
+  transition: transform 0.15s ease;
+}
+.design-scope .task-form-card [role="dialog"] > header button[aria-label="Close"]:hover {
+  transform: rotate(90deg);
+}
+.design-scope .task-form-card [role="dialog"] form > div:first-child {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.design-scope .task-form-card [role="dialog"] form > div:first-child:hover {
+  scrollbar-color: rgba(120, 130, 140, 0.35) transparent;
+}
+/* Glossy radio dots (Client work / Internal) in the form. */
+.design-scope .task-form-card input[type="radio"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  height: 1.1rem;
+  width: 1.1rem;
+  margin: 0;
+  border: 1.5px solid rgba(18, 31, 47, 0.25);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #eef3f7);
+  vertical-align: middle;
+}
+.design-scope .task-form-card input[type="radio"]::after {
+  content: "";
+  height: 0.45rem;
+  width: 0.45rem;
+  border-radius: 999px;
+  background: #ffffff;
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+.design-scope .task-form-card input[type="radio"]:checked {
+  border-color: #5c9a1c;
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+}
+.design-scope .task-form-card input[type="radio"]:checked::after {
+  transform: scale(1);
+}
+@media (max-width: 767px) {
+  .design-scope .task-form-card > div {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .design-scope .task-form-card [role="dialog"] {
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+}
+/* "Attach files" / "Add a link" (Hari, 3 Dec 2026): real buttons in the new look: Attach is the navy pill with a green
+   round paperclip (like Export CSV); Add a link is a glass pill with a sky-blue round link icon. Classic: text links. */
+.send-files-icon {
+  display: none;
+}
+.design-scope :is(label.send-files-attach, button.send-files-link):is(.send-files-attach, .send-files-link) {
+  display: inline-flex;
+  height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1rem 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.design-scope :is(label.send-files-attach, button.send-files-link):is(.send-files-attach, .send-files-link):hover {
+  transform: translateY(-1px);
+}
+.design-scope label.send-files-attach.send-files-attach {
+  border: 1px solid var(--site-navy-button-border, #0f1a26);
+  background: var(--site-navy-button, linear-gradient(180deg, #1e3144, #0d1824));
+  box-shadow: var(--site-navy-button-shadow, 0 10px 22px -12px rgba(18, 31, 47, 0.8));
+  color: #ffffff;
+}
+.design-scope label.send-files-attach.send-files-attach:hover {
+  filter: brightness(1.15);
+}
+.design-scope button.send-files-link.send-files-link {
+  border: 1px solid var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.7);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .design-scope button.send-files-link.send-files-link {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.06);
+}
+.design-scope .send-files-icon {
+  display: inline-flex;
+  height: 1.85rem;
+  width: 1.85rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.design-scope .send-files-icon svg {
+  height: 0.95rem;
+  width: 0.95rem;
+}
+.design-scope .send-files-icon-attach {
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  color: #10200a;
+}
+.design-scope .send-files-icon-link {
+  background: linear-gradient(180deg, #bfe3ff, #2f86cc);
+  color: #ffffff;
+}
+/* The back arrow in a new discussion is for phones only (the list is always beside it on wide screens). */
+@media (min-width: 1024px) {
+  .discussion-start-back {
+    display: none !important;
+  }
+}
+/* "Done" in the new-discussion popups: a small navy pill. */
+.design-scope .discussion-start-done {
+  border: 1px solid var(--site-navy-button-border, #0f1a26);
+  border-radius: 999px;
+  background: var(--site-navy-button, linear-gradient(180deg, #1e3144, #0d1824));
+  box-shadow: var(--site-navy-button-shadow, 0 10px 22px -12px rgba(18, 31, 47, 0.8));
+  color: #ffffff;
+}
+/* Discussions on phones and tablets: the open chat (or a new one) is tall enough for its popups; the header icons are a
+   little smaller so the title shows; the message bar leaves room for the Ask BMU button in the corner. */
+@media (max-width: 1023px) {
+  .design-scope .discussions-chat > div {
+    min-height: 72vh;
+  }
+  .design-scope .discussion-start-icon {
+    height: 2.1rem;
+    width: 2.1rem;
+  }
+  .design-scope .discussion-start-head {
+    gap: 0.5rem;
+    padding: 0.7rem 0.75rem;
+  }
+  .design-scope .discussion-reply-bar {
+    padding-right: 4.75rem;
+  }
+}
+/* People list (new discussion, Hari, 3 Dec 2026): a glossy glass card lined up with the search box (same width,
+   same rounding), soft glass department bands, rows that glow green on hover and when picked, green-tinted initials,
+   "Add all" as a small glass pill. Wherever this list shows in the new look. */
+.design-scope .people-picker-search {
+  height: 2.6rem;
+  border-color: var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0 1rem;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06);
+}
+:root[data-theme="dark"] .design-scope .people-picker-search {
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .people-picker-list {
+  max-height: 16rem;
+  border-color: var(--ui-glass-edge);
+  border-radius: 1.1rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.55);
+  box-shadow: var(--ui-glass-panel-shadow);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.design-scope .people-picker-list:hover {
+  scrollbar-color: rgba(120, 130, 140, 0.35) transparent;
+}
+:root[data-theme="dark"] .design-scope .people-picker-list {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.design-scope .people-picker-group {
+  border-color: var(--ui-glass-edge);
+}
+.design-scope .people-picker-group-head {
+  z-index: 1;
+  padding: 0.5rem 0.9rem;
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.14), rgba(124, 196, 255, 0.12)), rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+:root[data-theme="dark"] .design-scope .people-picker-group-head {
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.14), rgba(47, 134, 204, 0.14)), rgba(14, 22, 32, 0.9);
+}
+.design-scope .people-picker-add-all {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.85);
+  box-shadow: var(--ui-glass-panel-shadow);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.design-scope .people-picker-row {
+  margin: 0.2rem 0.4rem;
+  border-radius: 0.9rem;
+  padding: 0.5rem 0.55rem;
+  transition: background 0.15s ease;
+}
+.design-scope .people-picker-row:hover {
+  background: rgba(140, 198, 63, 0.1);
+}
+.design-scope .people-picker-row-on,
+.design-scope .people-picker-row-on:hover {
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.2), rgba(140, 198, 63, 0.06));
+}
+.design-scope .people-picker-avatar {
+  background: linear-gradient(160deg, #eef8e2, #d8eec0);
+  box-shadow: inset 0 1px 0 #ffffff;
+  color: #3f6e12;
+}
+:root[data-theme="dark"] .design-scope .people-picker-avatar {
+  background: rgba(140, 198, 63, 0.16);
+  color: #a8e05f;
+}
+.design-scope .people-picker-avatar-on,
+:root[data-theme="dark"] .design-scope .people-picker-avatar-on {
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+  color: #ffffff;
+}
+/* In the new-discussion popup: the Done row lines up with the list's edge. */
+.design-scope .discussion-start-pop .discussion-start-done {
+  margin-top: 0.25rem;
+}
+/* People picker, new structure: the search pill has its icon; picked people sit under it as navy chips with a soft
+   "N added · Clear" line; each department shows a small count bubble. */
+.design-scope .people-picker-search {
+  padding-left: 2.4rem;
+}
+.design-scope .people-picker-picked {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 1rem;
+  padding: 0.6rem 0.75rem;
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.12), rgba(124, 196, 255, 0.1)), rgba(255, 255, 255, 0.5);
+}
+:root[data-theme="dark"] .design-scope .people-picker-picked {
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.12), rgba(47, 134, 204, 0.12)), rgba(255, 255, 255, 0.03);
+}
+.design-scope .people-picker-chip {
+  border-color: var(--site-navy-button-border, #0f1a26);
+  background: var(--site-navy-button, linear-gradient(180deg, #1e3144, #0d1824));
+  box-shadow: 0 6px 14px -8px rgba(18, 31, 47, 0.7);
+}
+.design-scope .people-picker-clear {
+  font-weight: 600;
+  color: #4f8a17;
+  text-decoration: none;
+}
+:root[data-theme="dark"] .design-scope .people-picker-clear {
+  color: #a8e05f;
+}
+.design-scope .people-picker-count {
+  display: inline-flex;
+  height: 1.15rem;
+  min-width: 1.15rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 0.35rem;
+  background: rgba(140, 198, 63, 0.22);
+  font-weight: 700;
+  color: #3f6e12;
+}
+:root[data-theme="dark"] .design-scope .people-picker-count {
+  color: #a8e05f;
+}
+/* The people popup fits its Done button without scrolling. */
+.design-scope .discussion-start-pop {
+  max-height: min(34rem, 72vh);
+}
+.design-scope .discussion-start-pop .people-picker-list {
+  max-height: 13rem;
+}
+/* People picker: department pills on top, like the chat list's type pills. */
+.design-scope .people-picker-dept {
+  border-color: var(--ui-glass-edge);
+  padding: 0.3rem 0.85rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.5);
+  font-weight: 500;
+}
+:root[data-theme="dark"] .design-scope .people-picker-dept {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.design-scope .people-picker-dept-on,
+:root[data-theme="dark"] .design-scope .people-picker-dept-on {
+  border-color: var(--site-navy-button-border, #0f1a26);
+  background: var(--site-navy-button, linear-gradient(180deg, #1e3144, #0d1824));
+  box-shadow: 0 6px 14px -8px rgba(18, 31, 47, 0.7);
+  color: #ffffff;
+}
+.people-picker-depts::-webkit-scrollbar {
+  display: none;
+}
+/* Department pills in the green header style (Hari, 3 Dec 2026): small uppercase text with a green count bubble; the
+   picked one is the soft green band with a green edge (the old department header), the others plain glass. */
+.design-scope .people-picker-dept {
+  padding: 0.35rem 0.6rem 0.35rem 0.8rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.design-scope .people-picker-dept-on,
+:root[data-theme="dark"] .design-scope .people-picker-dept-on {
+  border-color: rgba(140, 198, 63, 0.55);
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.22), rgba(124, 196, 255, 0.14)), rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 14px -10px rgba(92, 154, 28, 0.7);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .design-scope .people-picker-dept-on {
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.2), rgba(47, 134, 204, 0.16)), rgba(14, 22, 32, 0.9);
+}
+/* Department pills: stronger than the general rules for bordered things inside pop-ups. */
+.design-scope :is(main, [role="dialog"]) .people-picker-dept.people-picker-dept.border {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.5);
+}
+:root[data-theme="dark"] .design-scope :is(main, [role="dialog"]) .people-picker-dept.people-picker-dept.border {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.design-scope :is(main, [role="dialog"]) .people-picker-dept.people-picker-dept-on.border {
+  border-color: rgba(140, 198, 63, 0.6);
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.24), rgba(124, 196, 255, 0.16)), rgba(255, 255, 255, 0.88);
+  box-shadow: 0 6px 14px -10px rgba(92, 154, 28, 0.7);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .design-scope :is(main, [role="dialog"]) .people-picker-dept.people-picker-dept-on.border {
+  background: linear-gradient(90deg, rgba(140, 198, 63, 0.2), rgba(47, 134, 204, 0.16)), rgba(14, 22, 32, 0.9);
+}
+/* "Add people" prompt in a new internal discussion: a glossy green pill. */
+.design-scope .discussion-start-add-people {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -8px rgba(92, 154, 28, 0.85);
+  color: #10200a;
+}
+.design-scope .discussion-send:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+/* Discussions (Hari, 3 Dec 2026): our glass waves sit BEHIND the chat box (a layer under it, wider than it), and the
+   box is frosted glass over them, so the waves show softly through it and clearly around its edges. */
+.design-scope .discussions-stage-waves {
+  display: block;
+  inset: -3rem -3rem -4rem -1.5rem;
+  /* Soft edges, so the waves melt into the page instead of looking like a box. */
+  -webkit-mask-image: radial-gradient(ellipse 60% 58% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 60% 58% at 50% 50%, #000 72%, transparent 100%);
+  background: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 600' preserveAspectRatio='none'%3E%3Cpath d='M-20 300C220 170 470 370 760 270S1180 90 1420 160V620H-20Z' fill='%238cc63f' fill-opacity='.38'/%3E%3Cpath d='M-20 300C220 170 470 370 760 270S1180 90 1420 160' fill='none' stroke='%23ffffff' stroke-opacity='.95' stroke-width='3'/%3E%3Cpath d='M-20 440C260 360 560 510 860 420S1240 300 1420 350V620H-20Z' fill='%237cc4ff' fill-opacity='.45'/%3E%3Cpath d='M-20 440C260 360 560 510 860 420S1240 300 1420 350' fill='none' stroke='%23ffffff' stroke-opacity='.8' stroke-width='2'/%3E%3Cpath d='M-20 120C300 40 600 160 900 80S1250 0 1420 40' fill='none' stroke='%238cc63f' stroke-opacity='.55' stroke-width='2'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+:root[data-theme="dark"] .design-scope .discussions-stage-waves {
+  opacity: 0.6;
+}
+.design-scope .discussions-shell {
+  background:
+    radial-gradient(40rem 24rem at 0% 0%, rgba(140, 198, 63, 0.1), transparent 70%),
+    radial-gradient(44rem 26rem at 100% 100%, rgba(124, 196, 255, 0.12), transparent 70%),
+    var(--ui-glass-sheen),
+    rgba(255, 255, 255, 0.26);
+  -webkit-backdrop-filter: blur(8px) saturate(170%);
+  backdrop-filter: blur(8px) saturate(170%);
+}
+:root[data-theme="dark"] .design-scope .discussions-shell {
+  /* Dark: medium gloss (Hari, 3 Dec 2026): a light frosted sheet with a shine across the top and a bright edge,
+     instead of a muddy dark tint; the waves behind blur into a soft glow. */
+  border-color: rgba(255, 255, 255, 0.14);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0.015) 62%, rgba(255, 255, 255, 0.05) 100%),
+    radial-gradient(40rem 24rem at 0% 0%, rgba(140, 198, 63, 0.08), transparent 70%),
+    radial-gradient(44rem 26rem at 100% 100%, rgba(47, 134, 204, 0.1), transparent 70%),
+    rgba(22, 30, 40, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 40px 80px -40px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+/* See-through areas so the waves show; the list keeps a light frost so names stay easy to read. */
+.design-scope :is(.discussion-messages, .discussion-start-body, .discussions-welcome) {
+  background: transparent;
+}
+.design-scope .discussions-list {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+:root[data-theme="dark"] .design-scope .discussions-list {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+}
+.design-scope :is(.discussion-head, .discussion-start-head, .discussion-reply-bar) {
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+}
+/* Discussions emoji picker (Hari, 3 Dec 2026, like WhatsApp): a glossy glass card with our green for the open category,
+   the search ring and hover. The paperclip and smiley in the message bar are round glass icon buttons. */
+.discussion-emoji-pop .EmojiPickerReact {
+  --epr-bg-color: rgba(255, 255, 255, 0.82);
+  --epr-category-label-bg-color: rgba(255, 255, 255, 0.9);
+  --epr-picker-border-color: var(--ui-glass-edge);
+  --epr-picker-border-radius: 22px;
+  --epr-highlight-color: #6aa52b;
+  --epr-hover-bg-color: rgba(140, 198, 63, 0.18);
+  --epr-focus-bg-color: rgba(140, 198, 63, 0.24);
+  --epr-search-input-bg-color: rgba(255, 255, 255, 0.75);
+  --epr-search-input-border-radius: 999px;
+  --epr-search-border-color: #8cc63f;
+  --epr-category-icon-active-color: #6aa52b;
+  box-shadow: var(--ui-glass-panel-shadow), 0 30px 60px -30px rgba(18, 31, 47, 0.45);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+:root[data-theme="dark"] .discussion-emoji-pop .EmojiPickerReact {
+  --epr-bg-color: rgba(26, 34, 44, 0.9);
+  --epr-category-label-bg-color: rgba(26, 34, 44, 0.95);
+  --epr-picker-border-color: rgba(255, 255, 255, 0.14);
+  --epr-highlight-color: #8cc63f;
+  --epr-search-input-bg-color: rgba(255, 255, 255, 0.06);
+  --epr-category-icon-active-color: #8cc63f;
+  --epr-text-color: #e8edf2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+}
+.design-scope :is(.discussion-emoji-button, [data-testid="discussion-attach-toggle"]) {
+  color: var(--color-ink-muted, #5b6672);
+  transition: background-color 0.15s, color 0.15s;
+}
+.design-scope :is(.discussion-emoji-button, [data-testid="discussion-attach-toggle"]):hover,
+.design-scope .discussion-emoji-button-on,
+.design-scope [data-testid="discussion-attach-toggle"][aria-expanded="true"] {
+  color: #6aa52b;
+  background: rgba(140, 198, 63, 0.16);
+}
+:root[data-theme="dark"] .design-scope :is(.discussion-emoji-button, [data-testid="discussion-attach-toggle"]) {
+  color: #c9d2db;
+}
+:root[data-theme="dark"] .design-scope :is(.discussion-emoji-button, [data-testid="discussion-attach-toggle"]):hover,
+:root[data-theme="dark"] .design-scope .discussion-emoji-button-on,
+:root[data-theme="dark"] .design-scope [data-testid="discussion-attach-toggle"][aria-expanded="true"] {
+  color: #8cc63f;
+}
+/* The waves behind the chat box reach a little past the page edge: clip them so the page never scrolls sideways. */
+.design-scope main:has(.discussions-stage) {
+  overflow-x: clip;
+}
+/* Emoji card: the whole card is the glass (picker inside is see-through), with WhatsApp-style Emoji / GIF / Sticker
+   tabs at the bottom; the open tab is green. */
+.discussion-emoji-pop {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.82);
+  box-shadow: var(--ui-glass-panel-shadow), 0 30px 60px -30px rgba(18, 31, 47, 0.45);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+:root[data-theme="dark"] .discussion-emoji-pop {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(26, 34, 44, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+}
+.discussion-emoji-pop .EmojiPickerReact {
+  --epr-bg-color: transparent;
+  --epr-picker-border-color: transparent;
+  --epr-picker-border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-theme="dark"] .discussion-emoji-pop .EmojiPickerReact {
+  --epr-bg-color: transparent;
+  box-shadow: none;
+}
+.discussion-emoji-tabs {
+  border-top: 1px solid var(--ui-glass-edge);
+}
+.discussion-emoji-tabs-group {
+  border-color: var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+}
+:root[data-theme="dark"] .discussion-emoji-tabs-group {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+}
+.discussion-emoji-tab {
+  color: var(--color-ink-muted, #5b6672);
+  transition: background-color 0.15s, color 0.15s;
+}
+.discussion-emoji-tab + .discussion-emoji-tab {
+  border-left: 1px solid var(--ui-glass-edge);
+}
+.discussion-emoji-tab:hover {
+  color: #6aa52b;
+}
+.discussion-emoji-tab.discussion-emoji-tab-on {
+  color: #fff;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+:root[data-theme="dark"] .discussion-emoji-tab {
+  color: #c9d2db;
+}
+:root[data-theme="dark"] .discussion-emoji-tab.discussion-emoji-tab-on {
+  color: #10202a;
+}
+.discussion-emoji-soon-badge {
+  color: #fff;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+  box-shadow: 0 10px 24px -10px rgba(106, 165, 43, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+/* Dark: the picker's own dark theme paints the search box black; keep it glass like ours. */
+:root[data-theme="dark"] .discussion-emoji-pop .EmojiPickerReact.epr-dark-theme {
+  --epr-search-input-bg-color: rgba(255, 255, 255, 0.06);
+  --epr-search-input-bg-color-active: rgba(255, 255, 255, 0.09);
+  --epr-category-label-bg-color: rgba(30, 38, 48, 0.96);
+  --epr-bg-color: transparent;
+}
+/* Chat message "⋯" menu (Hari, 3 Dec 2026, like WhatsApp): a glossy card, icon on each row, a green hover, Delete in
+   red after a thin line. Solid enough to read over any bubble; dark glass in dark mode. */
+.message-menu {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(246, 250, 244, 0.94));
+  box-shadow: 0 24px 50px -20px rgba(18, 31, 47, 0.4), 0 2px 6px rgba(18, 31, 47, 0.08), inset 0 1px 0 #fff;
+  color: #17222d;
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.message-menu-item {
+  color: inherit;
+  transition: background-color 0.12s, color 0.12s;
+}
+.message-menu-item .message-menu-icon {
+  color: #5b6672;
+}
+.message-menu-item:is(:hover, :focus-visible) {
+  outline: none;
+  background: rgba(140, 198, 63, 0.16);
+}
+.message-menu-item:is(:hover, :focus-visible) .message-menu-icon {
+  color: #6aa52b;
+}
+.message-menu-item.message-menu-item-danger,
+.message-menu-item.message-menu-item-danger .message-menu-icon {
+  color: #d64545;
+}
+.message-menu-item.message-menu-item-danger:is(:hover, :focus-visible) {
+  background: rgba(214, 69, 69, 0.1);
+}
+.message-menu-line {
+  background: rgba(18, 31, 47, 0.1);
+}
+:root[data-theme="dark"] .message-menu {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, rgba(48, 58, 70, 0.97), rgba(30, 38, 48, 0.97));
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #e8edf2;
+}
+:root[data-theme="dark"] .message-menu-item .message-menu-icon {
+  color: #aab5c0;
+}
+:root[data-theme="dark"] .message-menu-item:is(:hover, :focus-visible) .message-menu-icon {
+  color: #8cc63f;
+}
+:root[data-theme="dark"] .message-menu-item.message-menu-item-danger,
+:root[data-theme="dark"] .message-menu-item.message-menu-item-danger .message-menu-icon {
+  color: #ff7b7b;
+}
+:root[data-theme="dark"] .message-menu-line {
+  background: rgba(255, 255, 255, 0.1);
+}
+.message-menu-button {
+  color: inherit;
+  opacity: 0.75;
+}
+.message-menu-button:hover,
+.message-menu-button[aria-expanded="true"] {
+  opacity: 1;
+  background: rgba(140, 198, 63, 0.22);
+}
+/* Discussion info (Hari, 3 Dec 2026, like WhatsApp's group info): opens on the right of the chat on desktop (the chat
+   stays on the left), full width on phone. A premium glass panel: glowing ringed avatar, round quick-action buttons,
+   glass cards with icons for each section, and a red "Delete discussion" row last. */
+.design-scope .discussion-info {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+@media (min-width: 1024px) {
+  .design-scope .discussion-info {
+    border-color: var(--ui-glass-edge);
+    box-shadow: -18px 0 40px -28px rgba(18, 31, 47, 0.35);
+  }
+}
+:root[data-theme="dark"] .design-scope .discussion-info {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(24, 32, 42, 0.92);
+}
+.design-scope .discussion-info-head {
+  border-color: var(--ui-glass-edge);
+  background: transparent;
+}
+.design-scope .discussion-info-hero {
+  border: 0;
+  background: radial-gradient(18rem 10rem at 50% 0%, rgba(140, 198, 63, 0.18), transparent 70%);
+}
+.design-scope .discussion-info-avatar {
+  color: #fff;
+  background: linear-gradient(145deg, #a6d957, #5f9a26);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.85), 0 0 0 6px rgba(140, 198, 63, 0.45), 0 18px 36px -14px rgba(95, 154, 38, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.02em;
+}
+.design-scope .discussion-info-avatar.discussion-info-avatar-project,
+.design-scope .discussion-info-avatar.discussion-info-avatar-client_staff {
+  background: linear-gradient(145deg, #34506d, #142538);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.85), 0 0 0 6px rgba(52, 80, 109, 0.35), 0 18px 36px -14px rgba(20, 37, 56, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-avatar {
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.08), 0 0 0 6px rgba(140, 198, 63, 0.4), 0 18px 36px -14px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+.design-scope .discussion-info-title {
+  margin-top: 0.5rem;
+  letter-spacing: -0.01em;
+}
+.design-scope .discussion-info-actions {
+  display: flex;
+}
+.design-scope .discussion-info-action {
+  display: flex;
+  min-width: 4.75rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-ink-muted, #5b6672);
+}
+.design-scope .discussion-info-action-icon {
+  display: flex;
+  height: 3rem;
+  width: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--ui-glass-edge);
+  color: #6aa52b;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(240, 247, 232, 0.85));
+  box-shadow: 0 10px 22px -14px rgba(18, 31, 47, 0.45), inset 0 1px 0 #fff;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.design-scope .discussion-info-action:hover .discussion-info-action-icon {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 26px -14px rgba(95, 154, 38, 0.6), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope .discussion-info-action-icon {
+  color: #8cc63f;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.design-scope .discussion-info-card {
+  margin: 0 0.85rem 0.85rem;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+  box-shadow: 0 12px 28px -22px rgba(18, 31, 47, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-card {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.design-scope .discussion-info-card-icon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #6aa52b;
+  background: rgba(140, 198, 63, 0.16);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-card-icon {
+  color: #8cc63f;
+}
+.design-scope .discussion-info-add {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(95, 154, 38, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.design-scope .discussion-info-person {
+  border-radius: 14px;
+}
+.design-scope .discussion-info-person:hover {
+  background: rgba(140, 198, 63, 0.1);
+}
+.design-scope .discussion-info-starter {
+  color: #6aa52b;
+  font-weight: 600;
+}
+.design-scope .discussion-info-footer {
+  display: block;
+}
+.design-scope .discussion-info-privacy svg {
+  height: 1rem;
+  width: 1rem;
+  margin-top: 0.05rem;
+}
+.design-scope .discussion-info-delete {
+  color: #d64545;
+  cursor: not-allowed;
+}
+:root[data-theme="dark"] .design-scope .discussion-info-delete {
+  color: #ff7b7b;
+}
+.design-scope .discussion-info-soon {
+  color: #6b7480;
+  background: rgba(18, 31, 47, 0.07);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-soon {
+  color: #aab5c0;
+  background: rgba(255, 255, 255, 0.08);
+}
+/* Phone/tablet: the info panel covers the chat, so keep it solid enough that the chat text does not show through. */
+@media (max-width: 1023px) {
+  .design-scope .discussion-info {
+    background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.95);
+  }
+  :root[data-theme="dark"] .design-scope .discussion-info {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(24, 32, 42, 0.98);
+  }
+}
+/* v76 Delete / Exit discussion: the red row is a real button now, and it asks first (red "Yes", glass "Cancel"). */
+.design-scope .discussion-info-delete {
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.design-scope .discussion-info-delete:hover {
+  background: rgba(214, 69, 69, 0.08);
+}
+.design-scope .discussion-info-confirm {
+  background: rgba(214, 69, 69, 0.06);
+}
+.design-scope .discussion-info-confirm-yes {
+  color: #fff;
+  background: linear-gradient(180deg, #e76565, #c93c3c);
+  box-shadow: 0 10px 20px -12px rgba(201, 60, 60, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.design-scope .discussion-info-confirm-no {
+  border: 1px solid var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.6);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-confirm-no {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8edf2;
+}

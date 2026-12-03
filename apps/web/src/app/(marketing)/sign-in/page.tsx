@@ -22,7 +22,7 @@ export default async function SignInPage() {
         <div aria-hidden className="signin-art-panel hidden lg:flex">
           <span className="signin-art-word">CRM WORKSPACE</span>
           {/* Hari's picture (three people at a table), background removed. */}
-          <Image src="/sign-in/team-scene.png" alt="" width={589} height={437} className="signin-art-scene" priority />
+          <Image src="/sign-in/team-scene-clean.png" alt="" width={590} height={440} className="signin-art-scene" priority />
         </div>
         <div className="signin-form-side">
           <div className="mx-auto w-full max-w-md">

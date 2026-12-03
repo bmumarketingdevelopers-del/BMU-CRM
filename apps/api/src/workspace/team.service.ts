@@ -110,8 +110,8 @@ export class TeamWorkspaceService {
       this.prisma.request.findMany({ where: { engagementId: { in: engagementIds } }, orderBy: { createdAt: 'desc' }, take: 8 }),
       this.prisma.request.count({ where: { engagementId: { in: engagementIds }, status: { in: [...OPEN_REQUEST] } } }),
       billing ? this.prisma.invoice.findMany({ where: { clientOrgId: c.id }, include: { payments: true }, orderBy: { createdAt: 'desc' } }) : Promise.resolve(null),
-      this.prisma.message.findMany({ where: { thread: { clientOrgId: c.id } }, orderBy: { createdAt: 'desc' }, take: 6 }),
-      this.prisma.message.findFirst({ where: { thread: { clientOrgId: c.id }, isInternal: false }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.message.findMany({ where: { thread: { clientOrgId: c.id, deletedAt: null } }, orderBy: { createdAt: 'desc' }, take: 6 }),
+      this.prisma.message.findFirst({ where: { thread: { clientOrgId: c.id, deletedAt: null }, isInternal: false }, orderBy: { createdAt: 'desc' } }),
       // v38: files sent in discussions and on tasks stay with the people they were sent to.
       this.prisma.file.findMany({ where: { clientOrgId: c.id, NOT: { tags: { hasSome: SENT_FILE_TAGS } } }, orderBy: { createdAt: 'desc' }, take: 10 }),
     ]);

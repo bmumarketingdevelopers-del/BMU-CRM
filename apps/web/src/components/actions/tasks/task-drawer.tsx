@@ -16,6 +16,7 @@ import { ActionDrawer, Field, TextArea, inputCls, useDraftAutosave, type SaveMod
 import { useActions } from "../actions-provider";
 import type { NewDrawerProps } from "../new-registry";
 import { PersonPicker } from "../person-picker";
+import { DesignSelect } from "@/components/tasks/design-select";
 import { PendingFiles, SendFileControls } from "@/components/sent-files";
 
 type Values = {
@@ -306,14 +307,14 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
       </Field>
       {!v.internal && deliverables.length > 0 && (
         <Field label="Linked deliverable">
-          <select className={inputCls} value={v.deliverableId} onChange={(e) => set("deliverableId", e.target.value)} aria-label="Linked deliverable">
+          <DesignSelect className={inputCls} value={v.deliverableId} onChange={(picked) => set("deliverableId", picked)} aria-label="Linked deliverable">
             <option value="">None</option>
             {deliverables.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.title}
               </option>
             ))}
-          </select>
+          </DesignSelect>
         </Field>
       )}
       {/* v74: no Watchers field (removed from tasks); watcherIds stays in the form data, empty for new tasks and unchanged on edit. */}
@@ -324,14 +325,14 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
           </label>
           {v.outOfScope && (
             <Field label="Approved add-on request" hint="Without one, the task is saved as a draft and the client manager is asked to raise an add-on.">
-              <select className={inputCls} value={v.addOnRequestId} onChange={(e) => set("addOnRequestId", e.target.value)} aria-label="Approved add-on request">
+              <DesignSelect className={inputCls} value={v.addOnRequestId} onChange={(picked) => set("addOnRequestId", picked)} aria-label="Approved add-on request">
                 <option value="">None yet</option>
                 {addOns.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.description}
                   </option>
                 ))}
-              </select>
+              </DesignSelect>
             </Field>
           )}
         </div>
@@ -339,14 +340,14 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
       {canRecur && (
         <div className="grid gap-2 border border-border p-3">
           <Field label="Repeat">
-            <select className={inputCls} value={v.repeat} onChange={(e) => set("repeat", e.target.value)} aria-label="Repeat">
+            <DesignSelect className={inputCls} value={v.repeat} onChange={(picked) => set("repeat", picked)} aria-label="Repeat">
               <option value="">Does not repeat</option>
               {Object.entries(coreRepeatRuleLabels).map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
-            </select>
+            </DesignSelect>
           </Field>
           {v.repeat && (
             <Field label="Repeat until" required error={errors.repeatEnd} hint="Copies are created 7 days ahead, skipping Sundays and holidays. The deadline above is the first one.">
@@ -398,14 +399,14 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
               </label>
             </div>
             {!v.internal && (
-              <select className={inputCls} value={v.engagementId} onChange={(e) => setV((x) => ({ ...x, engagementId: e.target.value, deliverableId: "", addOnRequestId: "", preProduction: false }))} aria-label="Client engagement">
+              <DesignSelect className={inputCls} value={v.engagementId} onChange={(picked) => setV((x) => ({ ...x, engagementId: picked, deliverableId: "", addOnRequestId: "", preProduction: false }))} aria-label="Client engagement">
                 <option value="">{opts ? (opts.engagements.length ? "Pick the client and service…" : "No client engagements you can add to") : "Loading…"}</option>
                 {opts?.engagements.filter((e) => !prefill?.clientId || e.clientId === prefill.clientId || e.id === v.engagementId).map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.client} · {e.service} ({e.gate})
                   </option>
                 ))}
-              </select>
+              </DesignSelect>
             )}
             {needsPrePro && (
               <label className="flex items-start gap-2 text-xs">
@@ -427,14 +428,14 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
         </Field>
       ) : (
         <Field label="Department" required error={errors.departmentId} hint={headsMode ? "Then pick the person in it who will do the task." : undefined}>
-          <select className={inputCls} value={v.departmentId} onChange={(e) => pickDept(e.target.value)} aria-label="Department">
+          <DesignSelect className={inputCls} value={v.departmentId} onChange={(picked) => pickDept(picked)} aria-label="Department">
             <option value="">Pick a department…</option>
             {deptOptions.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
               </option>
             ))}
-          </select>
+          </DesignSelect>
         </Field>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -442,13 +443,13 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
           <input className={inputCls} type="date" value={v.deadline} min={todayPlus(-30)} onChange={(e) => set("deadline", e.target.value)} aria-label="Deadline" />
         </Field>
         <Field label="Priority" required>
-          <select className={inputCls} value={v.priority} onChange={(e) => set("priority", e.target.value)} aria-label="Priority">
+          <DesignSelect className={inputCls} value={v.priority} onChange={(picked) => set("priority", picked)} aria-label="Priority">
             {CORE_TASK_PRIORITIES.map((p) => (
               <option key={p} value={p}>
                 {p[0].toUpperCase() + p.slice(1)}
               </option>
             ))}
-          </select>
+          </DesignSelect>
         </Field>
       </div>
       <Field
@@ -485,7 +486,7 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
       </Field>
       {!prefill?.parentId && (
         <Field label="QC reviewer" error={errors.qcReviewerId} hint="Optional. Checks the quality when it is marked done: the task is done only once they pass it. If it doesn't pass, it goes back in progress with their notes.">
-          <select className={inputCls} value={v.qcReviewerId} onChange={(e) => set("qcReviewerId", e.target.value)} aria-label="QC reviewer" data-testid="task-qc-reviewer">
+          <DesignSelect className={inputCls} value={v.qcReviewerId} onChange={(picked) => set("qcReviewerId", picked)} aria-label="QC reviewer" data-testid="task-qc-reviewer">
             <option value="">No QC check</option>
             {qcOptions.map((p) => (
               <option key={p.id} value={p.id}>
@@ -493,7 +494,7 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
                 {p.departmentId ? ` · ${opts?.departments.find((d) => d.id === p.departmentId)?.name ?? ""}` : ""}
               </option>
             ))}
-          </select>
+          </DesignSelect>
         </Field>
       )}
       <Field label="Files" hint="Sent with the task: the person doing it (and watchers) find them on the task and in Files.">
@@ -568,28 +569,28 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
           {manager && (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Priority">
-                <select className={inputCls} value={v.priority} onChange={(e) => setV({ ...v, priority: e.target.value })} aria-label="Priority">
+                <DesignSelect className={inputCls} value={v.priority} onChange={(picked) => setV({ ...v, priority: picked })} aria-label="Priority">
                   {CORE_TASK_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
                       {p[0].toUpperCase() + p.slice(1)}
                     </option>
                   ))}
-                </select>
+                </DesignSelect>
               </Field>
               <Field label="Department">
-                <select className={inputCls} value={v.departmentId} onChange={(e) => setV({ ...v, departmentId: e.target.value })} aria-label="Department">
+                <DesignSelect className={inputCls} value={v.departmentId} onChange={(picked) => setV({ ...v, departmentId: picked })} aria-label="Department">
                   {opts?.departments.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
                   ))}
-                </select>
+                </DesignSelect>
               </Field>
             </div>
           )}
           {manager && !t.parentId && t.kind === "work" && (
             <Field label="QC reviewer" hint="Checks the quality when it is marked done. The task is done only once they pass it.">
-              <select className={inputCls} value={v.qcReviewerId} onChange={(e) => setV({ ...v, qcReviewerId: e.target.value })} aria-label="QC reviewer">
+              <DesignSelect className={inputCls} value={v.qcReviewerId} onChange={(picked) => setV({ ...v, qcReviewerId: picked })} aria-label="QC reviewer">
                 <option value="" disabled={t.status === "in_qc"}>
                   No QC check
                 </option>
@@ -600,7 +601,7 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
                       {p.name}
                     </option>
                   ))}
-              </select>
+              </DesignSelect>
             </Field>
           )}
           <Field label="Description">
@@ -636,14 +637,14 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
           </Field>
           {manager && deliverables.length > 0 && (
             <Field label="Linked deliverable">
-              <select className={inputCls} value={v.deliverableId} onChange={(e) => setV({ ...v, deliverableId: e.target.value })} aria-label="Linked deliverable">
+              <DesignSelect className={inputCls} value={v.deliverableId} onChange={(picked) => setV({ ...v, deliverableId: picked })} aria-label="Linked deliverable">
                 <option value="">None</option>
                 {deliverables.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.title}
                   </option>
                 ))}
-              </select>
+              </DesignSelect>
             </Field>
           )}
           <p className="text-xs text-ink-muted">Owner and deadline change through Reassign and Change deadline, so the reason is recorded.</p>

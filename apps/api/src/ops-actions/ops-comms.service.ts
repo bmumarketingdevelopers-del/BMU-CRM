@@ -86,9 +86,11 @@ export class OpsCommsService {
     const ids = await this.myClientIds(me);
     // v78: leadership (Founder, Branch Managers, AM leads) see every project discussion and client chat, but internal
     // discussions and groups only when they started them or were added (a group like "Gangs of bmu" stays private).
+    // v76 (Hari): deleted discussions are hidden from everyone.
     if (ids === 'all')
       return {
         orgId: me.orgId,
+        deletedAt: null,
         OR: [
           { type: { in: OPS_TYPES.filter((k) => k !== 'internal') } },
           { type: 'internal', createdById: me.id },
@@ -97,6 +99,7 @@ export class OpsCommsService {
       };
     return {
       orgId: me.orgId,
+      deletedAt: null,
       OR: [
         { type: 'project', clientOrgId: { in: ids } },
         { type: { in: OPS_TYPES }, createdById: me.id },
@@ -230,6 +233,25 @@ export class OpsCommsService {
       people: ids.map(byId).filter((u): u is { id: string; name: string } => !!u),
       canManage: this.canManage(me, t),
     };
+  }
+
+  /** v76: delete a discussion (the person who started it, the Founder or Admin). Soft: hidden for everyone, kept in the database. */
+  async remove(me: Me, id: string, ip?: string) {
+    const t = await this.load(me, id);
+    if (!this.canManage(me, t)) throw new ForbiddenException('Only the person who started this discussion, the Founder or Admin can delete it');
+    await this.prisma.thread.update({ where: { id: t.id }, data: { deletedAt: new Date(), deletedById: me.id } });
+    await this.audit.log(me, 'thread.deleted', 'Thread', t.id, { title: t.title, kind: t.type, people: t.participantIds.length, messages: t.messages.length }, undefined, ip);
+    return { message: 'Discussion deleted' };
+  }
+
+  /** v76: leave a discussion (anyone in its people list except the person who started it; they delete it instead). */
+  async leave(me: Me, id: string, ip?: string) {
+    const t = await this.load(me, id);
+    if (t.createdById === me.id) throw new BadRequestException('You started this discussion, so you can delete it instead of leaving');
+    if (!t.participantIds.includes(me.id)) throw new BadRequestException("You aren't in this discussion's people list, so there is nothing to leave");
+    await this.prisma.thread.update({ where: { id: t.id }, data: { participantIds: t.participantIds.filter((x) => x !== me.id) } });
+    await this.audit.log(me, 'thread.left', 'Thread', t.id, undefined, { title: t.title }, ip);
+    return { message: 'You left the discussion' };
   }
 
   /** Discussion info: change the title, add people, remove people. The person who started it can't be removed. */

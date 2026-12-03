@@ -86,12 +86,28 @@ export function SendFileControls({ upload, addLink, onAdded, limit = 10, label =
   return (
     <div className="grid gap-1 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <label className={`cursor-pointer underline ${off ? "pointer-events-none opacity-50" : ""}`}>
-          {busy ? "Sending…" : label}
+        {/* New look: real buttons (navy with a green paperclip; glass with a sky-blue link); the emoji stay in the classic look. */}
+        <label className={`send-files-attach cursor-pointer underline ${off ? "pointer-events-none opacity-50" : ""}`}>
+          <span aria-hidden className="send-files-icon send-files-icon-attach">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10.5 4.5 5.8 9.2a1.5 1.5 0 0 0 2.1 2.1l5-5a3 3 0 0 0-4.2-4.2l-5.2 5.2a4.5 4.5 0 0 0 6.4 6.4l4.3-4.3" />
+            </svg>
+          </span>
+          {busy ? "Sending…" : (
+            <>
+              <span className="classic-only">{label.match(/^(\p{Extended_Pictographic}️?)\s/u)?.[1] ?? ""} </span>
+              {label.replace(/^\p{Extended_Pictographic}️?\s*/u, "")}
+            </>
+          )}
           <input ref={picker} type="file" multiple className="sr-only" disabled={off} onChange={(e) => pick(e.target.files)} aria-label="Attach files" />
         </label>
-        <button type="button" className="underline disabled:opacity-50" disabled={off} onClick={() => setLinking((x) => !x)}>
-          🔗 Add a link
+        <button type="button" className="send-files-link underline disabled:opacity-50" disabled={off} onClick={() => setLinking((x) => !x)}>
+          <span aria-hidden className="send-files-icon send-files-icon-link">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6.6 9.4a2.5 2.5 0 0 0 3.6 0l2.4-2.4a2.5 2.5 0 0 0-3.6-3.6l-.7.7M9.4 6.6a2.5 2.5 0 0 0-3.6 0L3.4 9a2.5 2.5 0 0 0 3.6 3.6l.7-.7" />
+            </svg>
+          </span>
+          <span className="classic-only">🔗 </span>Add a link
         </button>
         <span className="text-xs text-ink-muted">Over 200 MB? Paste a Google Drive link.</span>
       </div>

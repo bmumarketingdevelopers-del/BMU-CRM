@@ -292,6 +292,19 @@ export class OpsCommsController {
     return this.comms.update(me, id, body, ip);
   }
 
+  /** v76: delete a discussion (the person who started it, the Founder or Admin). */
+  @Delete('threads/:id')
+  deleteThread(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.comms.remove(me, id, ip);
+  }
+
+  /** v76: leave a discussion (everyone else in it). */
+  @Post('threads/:id/leave')
+  @HttpCode(200)
+  leaveThread(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.comms.leave(me, id, ip);
+  }
+
   /** v53: the open discussion's heartbeat: "I am reading this" (no notifications for it) and what changed. */
   @Post('threads/:id/pulse')
   @HttpCode(200)
