@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
+import type { EmojiClickData, EmojiStyle, Theme } from "emoji-picker-react";
 import type { OpsThreadSummary, OpsThreadView, SentFile } from "@bmu/shared";
 import { LoadState, PageTitle } from "@/components/ui";
 import { useActions } from "@/components/actions/actions-provider";
@@ -50,11 +53,32 @@ const AVATAR_TONES = ["bg-green/30", "bg-amber/60", "bg-red/30", "bg-grey/50", "
 const avatarTone = (name: string) => AVATAR_TONES[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length];
 const discussionUrl = (id?: string) => (id ? `/team/discussions/${id}` : "/team/discussions");
 
+// Emoji picker (Hari, 3 Dec 2026: like WhatsApp). Loaded only when someone opens it, so the chat stays fast.
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), { ssr: false, loading: () => <p className="ui-loading p-4 text-sm text-ink-muted">Loading emoji…</p> });
+
 // Line icons (no icon package in this project)
 const svg = "h-5 w-5 shrink-0";
 const IconPlus = () => (
   <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
     <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+const IconPaperclip = () => (
+  <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V5.75a3 3 0 0 1 6 0v10a1.5 1.5 0 0 1-3 0V7" />
+  </svg>
+);
+const IconSmile = () => (
+  <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" />
+    <path d="M9 9.5h.01M15 9.5h.01" strokeWidth={2.6} />
+  </svg>
+);
+const IconSticker = () => (
+  <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M20 13V8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h5" />
+    <path d="M20 13a7 7 0 0 1-7 7v-3a4 4 0 0 1 4-4h3Z" />
   </svg>
 );
 const IconSearch = () => (
@@ -417,7 +441,10 @@ export function DiscussionsLayout({ openId, startNew = false }: { openId?: strin
       {!list.data ? (
         <LoadState loading={list.loading} error={list.error} />
       ) : (
-        <div className="discussions-shell mb-20 grid overflow-hidden rounded-xl border border-border bg-surface-raised lg:mb-0 lg:h-[min(calc(100vh-160px),860px)] lg:min-h-[460px] lg:grid-cols-[360px_1fr]" data-testid="discussions-layout">
+        // Hari, 3 Dec 2026: glass waves sit behind the chat box (new look only); the box is frosted glass over them.
+        <div className="discussions-stage relative isolate">
+        <div aria-hidden className="discussions-stage-waves pointer-events-none absolute -z-10 hidden" />
+        <div className="discussions-shell mb-20 grid overflow-hidden rounded-xl border border-border bg-surface-raised lg:mb-0 lg:h-[min(calc(100vh-210px),860px)] lg:min-h-[460px] lg:grid-cols-[360px_1fr]" data-testid="discussions-layout">
           {/* Discussion list */}
           <div className={`discussions-list min-w-0 border-border lg:flex lg:min-h-0 lg:flex-col lg:border-r ${rightOpen ? "hidden" : "flex flex-col"}`} data-testid="discussions-list">
             <div className="discussions-list-head grid gap-3 border-b border-border p-3">
@@ -507,6 +534,7 @@ export function DiscussionsLayout({ openId, startNew = false }: { openId?: strin
               </div>
             )}
           </section>
+        </div>
         </div>
       )}
     </>
@@ -836,6 +864,54 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
   // v38: files (v39: and links) to send with the reply; they go to Files for the people in this discussion.
   const [files, setFiles] = useState<SentFile[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  // Emoji / GIF / Sticker tabs at the bottom, like WhatsApp. GIF and Sticker are placeholders for now (Hari, 3 Dec 2026).
+  const [emojiTab, setEmojiTab] = useState<"emoji" | "gif" | "sticker">("emoji");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const emojiBox = useRef<HTMLDivElement>(null);
+  const emojiPop = useRef<HTMLDivElement>(null);
+  // The card floats above the page (like our glass dropdowns), just over the smiley, so a short chat panel never cuts it.
+  const [emojiPlace, setEmojiPlace] = useState<{ left: number; bottom: number; height: number }>();
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const place = () => {
+      const r = emojiBox.current?.closest("form")?.getBoundingClientRect();
+      if (!r) return;
+      const width = Math.min(352, innerWidth - 24);
+      setEmojiPlace({ left: Math.max(12, Math.min(r.left + 12, innerWidth - width - 12)), bottom: innerHeight - r.top + 8, height: Math.max(220, Math.min(400, r.top - 80)) });
+    };
+    place();
+    addEventListener("resize", place);
+    addEventListener("scroll", place, true);
+    return () => {
+      removeEventListener("resize", place);
+      removeEventListener("scroll", place, true);
+    };
+  }, [emojiOpen]);
+  // Click outside the emoji button + picker, or Esc, closes the picker.
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const away = (e: MouseEvent) => !emojiBox.current?.contains(e.target as Node) && !emojiPop.current?.contains(e.target as Node) && setEmojiOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setEmojiOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [emojiOpen]);
+  /** Puts the picked emoji where the cursor is in the message (the picker stays open for more, like WhatsApp). */
+  function addEmoji(d: EmojiClickData) {
+    const el = input.current;
+    const from = el?.selectionStart ?? body.length;
+    const to = el?.selectionEnd ?? body.length;
+    setBody((b) => b.slice(0, from) + d.emoji + b.slice(to));
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(from + d.emoji.length, from + d.emoji.length);
+    });
+  }
   const [searchOpen, setSearchOpen] = useState(false);
   const [find, setFind] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
@@ -1121,7 +1197,7 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
 
       {/* Reply bar */}
       {t.canPost ? (
-        <form onSubmit={send} className="discussion-reply-bar grid gap-2 border-t border-border bg-paper p-3">
+        <form onSubmit={send} className="discussion-reply-bar relative grid gap-2 border-t border-border bg-paper p-3">
           <PendingFiles files={files} onRemove={(fid) => setFiles((x) => x.filter((y) => y.id !== fid))} />
           {files.length > 0 && <span className="text-xs text-ink-muted">{t.kind === "internal" ? "Only the people in this discussion see the files (also in their Files)." : t.kind === "client_staff" ? "The client gets these files with your message." : "Everyone on this client's team sees the files (also in their Files)."}</span>}
           <div className="flex items-end gap-2">
@@ -1131,11 +1207,12 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
                 onClick={() => setAttachOpen((x) => !x)}
                 className={`mb-1 rounded-full p-2 text-charcoal hover:bg-canvas ${attachOpen ? "bg-canvas" : ""}`}
                 aria-label="Attach files or add a link"
+                title="Attach"
                 aria-haspopup="menu"
                 aria-expanded={attachOpen}
                 data-testid="discussion-attach-toggle"
               >
-                <IconPlus />
+                <IconPaperclip />
               </button>
               {attachOpen && (
                 <AttachMenu
@@ -1150,7 +1227,53 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
                 />
               )}
             </div>
+            <div ref={emojiBox} className="discussion-emoji">
+              <button
+                type="button"
+                onClick={() => (setEmojiOpen((x) => !x), setAttachOpen(false))}
+                className={`discussion-emoji-button mb-1 rounded-full p-2 text-charcoal hover:bg-canvas ${emojiOpen ? "discussion-emoji-button-on bg-canvas" : ""}`}
+                aria-label="Emoji"
+                title="Emoji"
+                aria-expanded={emojiOpen}
+                data-testid="discussion-emoji-toggle"
+              >
+                <IconSmile />
+              </button>
+              {emojiOpen && emojiPlace && createPortal(
+                <div ref={emojiPop} className="discussion-emoji-pop fixed z-[90] w-[min(352px,calc(100vw-1.5rem))] overflow-hidden rounded-[22px] border border-border bg-surface" style={{ left: emojiPlace.left, bottom: emojiPlace.bottom }} data-testid="discussion-emoji-picker">
+                  {emojiTab === "emoji" ? (
+                  <EmojiPicker
+                    onEmojiClick={addEmoji}
+                    theme={(document.documentElement.dataset.theme === "dark" ? "dark" : "light") as Theme}
+                    emojiStyle={"native" as EmojiStyle}
+                    searchPlaceHolder="Search emoji"
+                    previewConfig={{ showPreview: false }}
+                    lazyLoadEmojis
+                    width="100%"
+                    height={emojiPlace.height}
+                  />
+                  ) : (
+                    <div style={{ height: emojiPlace.height }} className="discussion-emoji-soon flex flex-col items-center justify-center gap-2 px-8 text-center" data-testid={`discussion-${emojiTab}-soon`}>
+                      <span className="discussion-emoji-soon-badge flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold">{emojiTab === "gif" ? "GIF" : <IconSticker />}</span>
+                      <p className="font-semibold text-charcoal">{emojiTab === "gif" ? "GIFs" : "Stickers"} are coming soon</p>
+                      <p className="text-xs text-ink-muted">For now, attach a GIF or picture with the paperclip. It shows in the chat as a picture.</p>
+                    </div>
+                  )}
+                  <div className="discussion-emoji-tabs flex justify-center p-2.5" role="tablist" aria-label="Emoji, GIF or sticker">
+                    <div className="discussion-emoji-tabs-group flex rounded-full border border-border">
+                      {([["emoji", "Emoji"], ["gif", "GIF"], ["sticker", "Stickers"]] as const).map(([key, label]) => (
+                        <button key={key} type="button" role="tab" aria-selected={emojiTab === key} aria-label={label} title={label} onClick={() => setEmojiTab(key)} className={`discussion-emoji-tab flex h-9 w-[4.5rem] items-center justify-center text-xs font-bold ${emojiTab === key ? "discussion-emoji-tab-on" : ""}`}>
+                          {key === "emoji" ? <IconSmile /> : key === "gif" ? "GIF" : <IconSticker />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>,
+                document.body,
+              )}
+            </div>
             <textarea
+              ref={input}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {

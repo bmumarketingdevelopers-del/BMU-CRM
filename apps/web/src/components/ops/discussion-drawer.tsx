@@ -180,6 +180,8 @@ export function DiscussionStartPanel({ people: startPeople, onCancel, onSaved }:
 
   const picked = people.map((id) => opts.data?.people.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
   const kindLabel = KINDS.find((k) => k.kind === kind)!.label;
+  // An internal discussion needs at least one person: Start waits until someone is added (Hari, 3 Dec 2026).
+  const needsPeople = kind === "internal" && people.length === 0;
   const heading = kind === "client_staff" ? (client ? `Chat with ${client.name}` : "Talk to the client") : title.trim() || "New discussion";
 
   async function send() {
@@ -292,6 +294,14 @@ export function DiscussionStartPanel({ people: startPeople, onCancel, onSaved }:
                 {errors.people && <p className="text-xs text-red">{errors.people}</p>}
               </div>
             )}
+            {/* Closes the popup (on a phone it covers the chat, so there is nowhere else to tap). */}
+            {pop !== "type" && (
+              <div className="mt-3 flex justify-end">
+                <button type="button" onClick={() => setPop(undefined)} className="discussion-start-done bg-charcoal px-4 py-1.5 text-sm font-medium text-ivory" data-testid="discussion-start-done">
+                  Done
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -299,6 +309,15 @@ export function DiscussionStartPanel({ people: startPeople, onCancel, onSaved }:
       {/* The conversation area: who can see it, and the people added so far. */}
       <div className="discussion-start-body flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <span className="discussion-start-note">{subtitle}</span>
+        {needsPeople && (
+          <div className="discussion-start-need grid justify-items-center gap-2" data-testid="discussion-start-need-people">
+            <p className="text-sm font-medium text-ink">Add at least one person to start</p>
+            <button type="button" onClick={() => setPop("people")} className="discussion-start-add-people inline-flex items-center gap-1.5 bg-green px-4 py-1.5 text-sm font-semibold text-charcoal">
+              <UsersThree size={16} weight="duotone" aria-hidden />
+              Add people
+            </button>
+          </div>
+        )}
         {kind === "internal" && picked.length > 0 && (
           <div className="flex max-w-lg flex-wrap justify-center gap-1.5" aria-label="People added">
             {picked.map((p) => (
@@ -326,7 +345,8 @@ export function DiscussionStartPanel({ people: startPeople, onCancel, onSaved }:
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
-              if (!saving) void send();
+              if (!saving && !needsPeople) void send();
+              else if (needsPeople) setPop("people");
             }
           }}
           aria-label="First message"
@@ -335,7 +355,7 @@ export function DiscussionStartPanel({ people: startPeople, onCancel, onSaved }:
           placeholder={kind === "client_staff" ? "Say hello to the client…" : "Start the conversation… (optional)"}
           className="discussion-reply-input max-h-40 min-h-11 flex-1 resize-none rounded-3xl border border-border bg-surface px-4 py-2.5 text-sm placeholder:text-ink-muted"
         />
-        <button type="submit" disabled={saving} className="discussion-send flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-green px-4 text-sm font-semibold text-charcoal hover:opacity-90 disabled:opacity-50" aria-label="Start discussion" title="Start discussion (Enter)" data-testid="discussion-start-send">
+        <button type="submit" disabled={saving || needsPeople} title={needsPeople ? "Add at least one person first" : "Start discussion (Enter)"} className="discussion-send flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-green px-4 text-sm font-semibold text-charcoal hover:opacity-90 disabled:opacity-50" aria-label="Start discussion" data-testid="discussion-start-send">
           <PaperPlaneRight size={16} weight="fill" aria-hidden />
           {saving ? "Starting…" : "Start"}
         </button>

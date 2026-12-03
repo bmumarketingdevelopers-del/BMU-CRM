@@ -84,23 +84,44 @@ function Toggles<T extends string>({ redesign, value, onChange, options, label, 
 }
 
 /** The dialog frame: a rounded glass sheet in the new look (globals.css .design-scope [role=dialog]). */
-function Shell({ title, onClose, children, footer, testId, redesign }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; testId?: string; redesign: boolean }) {
+export function Shell({ title, onClose, children, footer, testId, redesign }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; testId?: string; redesign: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-charcoal/30 backdrop-blur-[2px] sm:items-center sm:px-4" onMouseDown={onClose} data-testid={testId}>
-      <div role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()} className={`flex max-h-[92vh] w-full flex-col border border-border bg-surface shadow-xl sm:max-w-4xl ${redesign ? `${designFont} rounded-t-3xl sm:rounded-3xl` : ""}`}>
-        <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-          <div className={redesign ? "text-lg font-semibold tracking-tight" : "font-display text-lg"}>{title}</div>
-          <button type="button" onClick={onClose} className="px-2 text-ink-muted hover:text-ink" aria-label="Close">
+    <div className="task-plan-overlay fixed inset-0 z-[70] flex items-end justify-center bg-charcoal/30 backdrop-blur-[2px] sm:items-center sm:px-4" onMouseDown={onClose} data-testid={testId}>
+      <div role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()} className={`task-plan-dialog relative flex max-h-[92vh] overflow-hidden w-full flex-col border border-border bg-surface shadow-xl sm:max-w-4xl ${redesign ? `${designFont} rounded-t-3xl sm:rounded-3xl` : ""}`}>
+        {/* New look only: our glass waves flowing behind the content (globals.css: task-plan-waves). */}
+        {redesign && (
+          <svg aria-hidden className="task-plan-waves" viewBox="0 0 1000 600" preserveAspectRatio="none" fill="none">
+            <defs>
+              <linearGradient id="task-plan-wave-a" x1="0" y1="0" x2="1000" y2="0" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#8cc63f" stopOpacity=".28" />
+                <stop offset=".55" stopColor="#7cc4ff" stopOpacity=".26" />
+                <stop offset="1" stopColor="#ffffff" stopOpacity=".1" />
+              </linearGradient>
+              <linearGradient id="task-plan-wave-b" x1="1000" y1="0" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#7cc4ff" stopOpacity=".3" />
+                <stop offset="1" stopColor="#8cc63f" stopOpacity=".12" />
+              </linearGradient>
+            </defs>
+            <path d="M-20 430C180 330 360 500 560 410S860 250 1020 300V620H-20Z" fill="url(#task-plan-wave-a)" />
+            <path d="M-20 430C180 330 360 500 560 410S860 250 1020 300" stroke="#ffffff" strokeOpacity=".85" strokeWidth="2" />
+            <path d="M-20 520C220 450 420 580 640 500S900 420 1020 460V620H-20Z" fill="url(#task-plan-wave-b)" />
+            <path d="M-20 520C220 450 420 580 640 500S900 420 1020 460" stroke="#ffffff" strokeOpacity=".7" strokeWidth="1.5" />
+            <path d="M600 -20C700 90 840 120 1020 70" stroke="#ffffff" strokeOpacity=".6" strokeWidth="1.5" />
+          </svg>
+        )}
+        <header className="task-plan-head flex items-center justify-between gap-3 border-b border-border px-5 py-3">
+          <div className={redesign ? "task-plan-title text-lg font-semibold tracking-tight" : "font-display text-lg"}>{title}</div>
+          <button type="button" onClick={onClose} className="task-plan-close px-2 text-ink-muted hover:text-ink" aria-label="Close">
             ✕
           </button>
         </header>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm">{children}</div>
-        {footer && <footer className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">{footer}</footer>}
+        <div className="task-plan-body min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm">{children}</div>
+        {footer && <footer className="task-plan-foot flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">{footer}</footer>}
       </div>
     </div>
   );
@@ -224,8 +245,12 @@ export function AddTaskDialog({
 
       {/* 1. The tasks */}
       <section className="grid gap-2" data-testid="add-task-lines">
-        {!extra && <p className="font-semibold">1. Your tasks</p>}
-        <div className={`hidden gap-2 text-xs text-ink-muted sm:grid ${cols}`}>
+        {!extra && (
+          <p className="task-plan-step font-semibold">
+            <span className="task-plan-step-no">1<span className="classic-only">.</span></span> Your tasks
+          </p>
+        )}
+        <div className={`task-plan-cols hidden gap-2 text-xs text-ink-muted sm:grid ${cols}`}>
           <span>#</span>
           <span>Task</span>
           <span>Type</span>
@@ -309,7 +334,9 @@ export function AddTaskDialog({
       {/* 2. The day */}
       {!extra && (
         <section className="grid gap-2 border-t border-border pt-4" data-testid="add-task-when">
-          <p className="font-semibold">2. Which day are they for?</p>
+          <p className="task-plan-step font-semibold">
+            <span className="task-plan-step-no">2<span className="classic-only">.</span></span> Which day are they for?
+          </p>
           {/* v76: Today · Tomorrow · the calendar (picking a date there chooses it). */}
           <div className="flex flex-wrap items-center gap-2">
             <Toggles
@@ -356,8 +383,15 @@ export function AddTaskDialog({
 
       {/* 3. The QC reviewer */}
       <section className="grid gap-1.5 border-t border-border pt-4">
-        <label htmlFor="add-task-reviewer" className="font-semibold">
-          {extra ? "QC reviewer" : "3. QC reviewer for this work"} <span className="text-red">*</span>
+        <label htmlFor="add-task-reviewer" className="task-plan-step font-semibold">
+          {extra ? (
+            "QC reviewer"
+          ) : (
+            <>
+              <span className="task-plan-step-no">3<span className="classic-only">.</span></span> QC reviewer for this work
+            </>
+          )}{" "}
+          <span className="text-red">*</span>
         </label>
         <Choose redesign={redesign} id="add-task-reviewer" value={reviewer} onChange={setReviewer} label="QC reviewer">
           <option value="">Pick who checks your work…</option>
