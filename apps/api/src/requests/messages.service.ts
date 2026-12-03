@@ -52,9 +52,10 @@ export async function viewingNow(prisma: PrismaService, threadId: string, userId
 export async function threadScope(me: Me): Promise<Prisma.ThreadWhereInput> {
   if (me.type !== 'staff') throw new ForbiddenException();
   // v59: only conversations with a client (an internal discussion may have none and is never a client thread).
-  if (isFounder(me)) return { orgId: me.orgId, clientOrgId: { not: null } };
-  if (isLeadership(me)) return { orgId: me.orgId, type: { not: OWNER_THREAD }, clientOrgId: { not: null } };
-  if (me.roles.includes('account_manager')) return { orgId: me.orgId, type: { not: OWNER_THREAD }, clientOrg: { amUserId: me.id } };
+  // v76: deleted discussions (client chats included) are hidden.
+  if (isFounder(me)) return { orgId: me.orgId, clientOrgId: { not: null }, deletedAt: null };
+  if (isLeadership(me)) return { orgId: me.orgId, type: { not: OWNER_THREAD }, clientOrgId: { not: null }, deletedAt: null };
+  if (me.roles.includes('account_manager')) return { orgId: me.orgId, type: { not: OWNER_THREAD }, clientOrg: { amUserId: me.id }, deletedAt: null };
   throw new ForbiddenException('Client threads are for Client Managers and leadership');
 }
 
@@ -175,7 +176,7 @@ export class MessagesService {
   /** v53: a chat a team member started with this client (once they have written in it). */
   private async clientStaffThread(me: Me, id: string) {
     if (!me.clientOrg) throw new ForbiddenException('Client accounts only');
-    return this.prisma.thread.findFirst({ where: { id, clientOrgId: me.clientOrg.id, type: CLIENT_STAFF_THREAD, messages: { some: { isInternal: false } } }, include });
+    return this.prisma.thread.findFirst({ where: { id, clientOrgId: me.clientOrg.id, type: CLIENT_STAFF_THREAD, deletedAt: null, messages: { some: { isInternal: false } } }, include });
   }
 
   async forClientStaff(me: Me, id: string) {
@@ -214,7 +215,7 @@ export class MessagesService {
       };
     };
     // v53: chats team members started with this client, with who it is and their department.
-    const staffRows = await this.prisma.thread.findMany({ where: { clientOrgId: me.clientOrg!.id, type: CLIENT_STAFF_THREAD, messages: { some: { isInternal: false } } }, include });
+    const staffRows = await this.prisma.thread.findMany({ where: { clientOrgId: me.clientOrg!.id, type: CLIENT_STAFF_THREAD, deletedAt: null, messages: { some: { isInternal: false } } }, include });
     const starters = await this.prisma.user.findMany({ where: { id: { in: staffRows.map((t) => t.createdById).filter((x): x is string => !!x) } }, select: { id: true, name: true, department: { select: { name: true } } } });
     const staffUnread = await unreadByThread(this.prisma, me, staffRows.map((t) => t.id));
     const staff = [];
