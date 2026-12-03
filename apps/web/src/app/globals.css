@@ -6502,3 +6502,242 @@ html::-webkit-scrollbar-thumb:active {
   --epr-category-label-bg-color: rgba(30, 38, 48, 0.96);
   --epr-bg-color: transparent;
 }
+/* Chat message "⋯" menu (Hari, 3 Dec 2026, like WhatsApp): a glossy card, icon on each row, a green hover, Delete in
+   red after a thin line. Solid enough to read over any bubble; dark glass in dark mode. */
+.message-menu {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(246, 250, 244, 0.94));
+  box-shadow: 0 24px 50px -20px rgba(18, 31, 47, 0.4), 0 2px 6px rgba(18, 31, 47, 0.08), inset 0 1px 0 #fff;
+  color: #17222d;
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.message-menu-item {
+  color: inherit;
+  transition: background-color 0.12s, color 0.12s;
+}
+.message-menu-item .message-menu-icon {
+  color: #5b6672;
+}
+.message-menu-item:is(:hover, :focus-visible) {
+  outline: none;
+  background: rgba(140, 198, 63, 0.16);
+}
+.message-menu-item:is(:hover, :focus-visible) .message-menu-icon {
+  color: #6aa52b;
+}
+.message-menu-item.message-menu-item-danger,
+.message-menu-item.message-menu-item-danger .message-menu-icon {
+  color: #d64545;
+}
+.message-menu-item.message-menu-item-danger:is(:hover, :focus-visible) {
+  background: rgba(214, 69, 69, 0.1);
+}
+.message-menu-line {
+  background: rgba(18, 31, 47, 0.1);
+}
+:root[data-theme="dark"] .message-menu {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(160deg, rgba(48, 58, 70, 0.97), rgba(30, 38, 48, 0.97));
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #e8edf2;
+}
+:root[data-theme="dark"] .message-menu-item .message-menu-icon {
+  color: #aab5c0;
+}
+:root[data-theme="dark"] .message-menu-item:is(:hover, :focus-visible) .message-menu-icon {
+  color: #8cc63f;
+}
+:root[data-theme="dark"] .message-menu-item.message-menu-item-danger,
+:root[data-theme="dark"] .message-menu-item.message-menu-item-danger .message-menu-icon {
+  color: #ff7b7b;
+}
+:root[data-theme="dark"] .message-menu-line {
+  background: rgba(255, 255, 255, 0.1);
+}
+.message-menu-button {
+  color: inherit;
+  opacity: 0.75;
+}
+.message-menu-button:hover,
+.message-menu-button[aria-expanded="true"] {
+  opacity: 1;
+  background: rgba(140, 198, 63, 0.22);
+}
+/* Discussion info (Hari, 3 Dec 2026, like WhatsApp's group info): opens on the right of the chat on desktop (the chat
+   stays on the left), full width on phone. A premium glass panel: glowing ringed avatar, round quick-action buttons,
+   glass cards with icons for each section, and a red "Delete discussion" row last. */
+.design-scope .discussion-info {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+@media (min-width: 1024px) {
+  .design-scope .discussion-info {
+    border-color: var(--ui-glass-edge);
+    box-shadow: -18px 0 40px -28px rgba(18, 31, 47, 0.35);
+  }
+}
+:root[data-theme="dark"] .design-scope .discussion-info {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(24, 32, 42, 0.92);
+}
+.design-scope .discussion-info-head {
+  border-color: var(--ui-glass-edge);
+  background: transparent;
+}
+.design-scope .discussion-info-hero {
+  border: 0;
+  background: radial-gradient(18rem 10rem at 50% 0%, rgba(140, 198, 63, 0.18), transparent 70%);
+}
+.design-scope .discussion-info-avatar {
+  color: #fff;
+  background: linear-gradient(145deg, #a6d957, #5f9a26);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.85), 0 0 0 6px rgba(140, 198, 63, 0.45), 0 18px 36px -14px rgba(95, 154, 38, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.02em;
+}
+.design-scope .discussion-info-avatar.discussion-info-avatar-project,
+.design-scope .discussion-info-avatar.discussion-info-avatar-client_staff {
+  background: linear-gradient(145deg, #34506d, #142538);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.85), 0 0 0 6px rgba(52, 80, 109, 0.35), 0 18px 36px -14px rgba(20, 37, 56, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-avatar {
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.08), 0 0 0 6px rgba(140, 198, 63, 0.4), 0 18px 36px -14px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+.design-scope .discussion-info-title {
+  margin-top: 0.5rem;
+  letter-spacing: -0.01em;
+}
+.design-scope .discussion-info-actions {
+  display: flex;
+}
+.design-scope .discussion-info-action {
+  display: flex;
+  min-width: 4.75rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-ink-muted, #5b6672);
+}
+.design-scope .discussion-info-action-icon {
+  display: flex;
+  height: 3rem;
+  width: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--ui-glass-edge);
+  color: #6aa52b;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(240, 247, 232, 0.85));
+  box-shadow: 0 10px 22px -14px rgba(18, 31, 47, 0.45), inset 0 1px 0 #fff;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.design-scope .discussion-info-action:hover .discussion-info-action-icon {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 26px -14px rgba(95, 154, 38, 0.6), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope .discussion-info-action-icon {
+  color: #8cc63f;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.design-scope .discussion-info-card {
+  margin: 0 0.85rem 0.85rem;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
+  box-shadow: 0 12px 28px -22px rgba(18, 31, 47, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-card {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.design-scope .discussion-info-card-icon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #6aa52b;
+  background: rgba(140, 198, 63, 0.16);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-card-icon {
+  color: #8cc63f;
+}
+.design-scope .discussion-info-add {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(95, 154, 38, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.design-scope .discussion-info-person {
+  border-radius: 14px;
+}
+.design-scope .discussion-info-person:hover {
+  background: rgba(140, 198, 63, 0.1);
+}
+.design-scope .discussion-info-starter {
+  color: #6aa52b;
+  font-weight: 600;
+}
+.design-scope .discussion-info-footer {
+  display: block;
+}
+.design-scope .discussion-info-privacy svg {
+  height: 1rem;
+  width: 1rem;
+  margin-top: 0.05rem;
+}
+.design-scope .discussion-info-delete {
+  color: #d64545;
+  cursor: not-allowed;
+}
+:root[data-theme="dark"] .design-scope .discussion-info-delete {
+  color: #ff7b7b;
+}
+.design-scope .discussion-info-soon {
+  color: #6b7480;
+  background: rgba(18, 31, 47, 0.07);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-soon {
+  color: #aab5c0;
+  background: rgba(255, 255, 255, 0.08);
+}
+/* Phone/tablet: the info panel covers the chat, so keep it solid enough that the chat text does not show through. */
+@media (max-width: 1023px) {
+  .design-scope .discussion-info {
+    background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.95);
+  }
+  :root[data-theme="dark"] .design-scope .discussion-info {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(24, 32, 42, 0.98);
+  }
+}
+/* v76 Delete / Exit discussion: the red row is a real button now, and it asks first (red "Yes", glass "Cancel"). */
+.design-scope .discussion-info-delete {
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.design-scope .discussion-info-delete:hover {
+  background: rgba(214, 69, 69, 0.08);
+}
+.design-scope .discussion-info-confirm {
+  background: rgba(214, 69, 69, 0.06);
+}
+.design-scope .discussion-info-confirm-yes {
+  color: #fff;
+  background: linear-gradient(180deg, #e76565, #c93c3c);
+  box-shadow: 0 10px 20px -12px rgba(201, 60, 60, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.design-scope .discussion-info-confirm-no {
+  border: 1px solid var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.6);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-confirm-no {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8edf2;
+}

@@ -1078,6 +1078,9 @@ model Thread {
   createdById    String?
   participantIds String[] @default([])
   createdAt      DateTime @default(now())
+  /// v76: a discussion deleted from Discussion info (by the person who started it, the Founder or Admin). Kept, hidden.
+  deletedAt      DateTime?
+  deletedById    String?
 
   clientOrg  ClientOrg?  @relation(fields: [clientOrgId], references: [id])
   engagement Engagement? @relation(fields: [engagementId], references: [id])
