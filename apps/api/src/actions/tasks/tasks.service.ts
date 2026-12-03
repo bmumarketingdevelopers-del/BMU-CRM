@@ -920,6 +920,30 @@ export class TasksActionsService implements OnModuleInit {
     return this.mutation(me, t.id, undo, 'Paused');
   }
 
+  /**
+   * v77: finished work goes to the QC reviewer. A task without one (or the person wants someone else) picks the
+   * reviewer here, then it is sent: status "Waiting for QC reviewer", the reviewer is told. The person doing it (or
+   * their head) sends it; the work must be attached first.
+   */
+  async sendQc(me: Me, id: string, body: unknown, ip?: string): Promise<CoreTaskMutation> {
+    const input = parse(z.object({ qcReviewerId: z.string().min(1).optional() }), body ?? {});
+    const c = await this.ctx(me);
+    const t = await this.access.load(me, id);
+    const eng = await this.access.engagementOf(t);
+    const head = hasRole(me, 'founder', 'admin', 'am_lead', 'department_head') && !this.manageDenied(c, t, eng);
+    if (t.ownerId !== me.id && !head) throw new ForbiddenException('Only the person doing it (or their department head) can send it for QC');
+    if (t.status !== 'in_progress') throw new BadRequestException(t.status === 'in_qc' ? 'It is already with the QC reviewer' : 'Start the task first, then send it for QC when it is finished');
+    if (!t.attachments.length) throw new BadRequestException('Attach your work (a file or a link) before sending it for QC');
+    const reviewerId = input.qcReviewerId ?? t.qcReviewerId;
+    if (!reviewerId) throw new BadRequestException('Pick the QC reviewer who will check it');
+    if (reviewerId !== t.qcReviewerId) {
+      const reviewer = await this.qcReviewer(me, reviewerId, t.ownerId);
+      await this.prisma.task.update({ where: { id: t.id }, data: { qcReviewerId: reviewer.id } });
+      await this.audit.log(me, 'task.edited', 'Task', t.id, { qcReviewerId: t.qcReviewerId }, { qcReviewerId: reviewer.id }, ip);
+    }
+    return this.status(me, t.id, { status: 'done' }, ip);
+  }
+
   /** v75: what "My work" needs: every client (by name), the people who can check the work, and today's date (IST). */
   async dayPlanOptions(me: Me): Promise<CoreTaskDayPlanOptions> {
     if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
@@ -958,7 +982,7 @@ export class TasksActionsService implements OnModuleInit {
           departmentId: self?.departmentId ?? null,
           deadline,
           kind: 'work',
-          priority: 'normal',
+          priority: item.priority ?? 'normal',
           status: isToday ? 'in_progress' : 'todo',
           startedAt: isToday ? now : null,
           isInternal: !item.clientId,

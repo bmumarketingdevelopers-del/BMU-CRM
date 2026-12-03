@@ -76,7 +76,7 @@ export function PauseDialog({ task, onClose, onDone }: { task: Pick<CoreTaskRow,
   );
 }
 
-export function StartWorkDialog({ task, running, onClose, onDone }: { task: Pick<CoreTaskRow, "id" | "title">; running: Pick<CoreTaskRow, "id" | "title">[]; onClose: () => void; onDone: Done }) {
+export function StartWorkDialog({ task, running, onClose, onDone, justAdded = false }: { task: Pick<CoreTaskRow, "id" | "title">; running: Pick<CoreTaskRow, "id" | "title">[]; onClose: () => void; onDone: Done; /** v76: an extra task for today, already started: only ask to pause the rest. */ justAdded?: boolean }) {
   const [picked, setPicked] = useState<Set<string>>(new Set(running.map((r) => r.id)));
   const [reason, setReason] = useState("Urgent work came in");
   const [busy, setBusy] = useState(false);
@@ -87,6 +87,10 @@ export function StartWorkDialog({ task, running, onClose, onDone }: { task: Pick
     setError(undefined);
     try {
       if (pause) for (const id of picked) await api.coreTasks.pause(id, reason.trim());
+      if (justAdded) {
+        onDone(pause && picked.size ? `Paused ${picked.size}. "${task.title}" is in progress` : `"${task.title}" is in progress`, null);
+        return;
+      }
       const m = await api.coreTasks.status(task.id, "in_progress");
       onDone(pause && picked.size ? `Paused ${picked.size} and started "${task.title}"` : (m.message ?? "Started"), m.undo, m);
     } catch (e) {
@@ -98,19 +102,19 @@ export function StartWorkDialog({ task, running, onClose, onDone }: { task: Pick
   return (
     <ActionDialog
       open
-      title="Start new work"
+      title={justAdded ? "Pause your other work?" : "Start new work"}
       onClose={onClose}
       testId="start-work-dialog"
       footer={
         <Buttons
           busy={busy}
-          label={picked.size ? "Pause and start" : "Start"}
+          label={justAdded ? "Pause" : picked.size ? "Pause and start" : "Start"}
           onSubmit={() => start(true)}
           onClose={onClose}
           extra={
             picked.size > 0 && (
               <button type="button" className="px-2 py-2 text-xs text-ink-muted underline" disabled={busy} onClick={() => start(false)}>
-                Start without pausing
+                {justAdded ? "Keep them running" : "Start without pausing"}
               </button>
             )
           }
@@ -118,7 +122,7 @@ export function StartWorkDialog({ task, running, onClose, onDone }: { task: Pick
       }
     >
       <p>
-        You&apos;re starting <span className="font-semibold">{task.title}</span>. This work is still in progress. Pause it with a short reason:
+        {justAdded ? "Now working on" : "You're starting"} <span className="font-semibold">{task.title}</span>. This work is still in progress. Pause it with a short reason:
       </p>
       <ul className="grid gap-1.5">
         {running.map((r) => (
@@ -157,13 +161,15 @@ export function StartWorkDialog({ task, running, onClose, onDone }: { task: Pick
  *   const start = useStartWork(onDone);  ...  <button onClick={() => start.begin(task)}>Start</button>  {start.dialog}
  */
 export function useStartWork(onDone: Done, onError: (message: string) => void) {
-  const [ask, setAsk] = useState<{ task: Pick<CoreTaskRow, "id" | "title">; running: Pick<CoreTaskRow, "id" | "title">[] }>();
+  const [ask, setAsk] = useState<{ task: Pick<CoreTaskRow, "id" | "title">; running: Pick<CoreTaskRow, "id" | "title">[]; justAdded: boolean }>();
   const [busy, setBusy] = useState(false);
-  async function begin(task: Pick<CoreTaskRow, "id" | "title">) {
+  /** justAdded: the task was just added for today and is already in progress (only ask to pause the rest). */
+  async function begin(task: Pick<CoreTaskRow, "id" | "title">, justAdded = false) {
     setBusy(true);
     try {
       const running = (await api.coreTasks.query({ scope: "mine", status: "in_progress" })).filter((r) => r.id !== task.id && r.owner && r.status === "in_progress");
-      if (running.length) return setAsk({ task, running });
+      if (running.length) return setAsk({ task, running, justAdded });
+      if (justAdded) return;
       const m = await api.coreTasks.status(task.id, "in_progress");
       onDone(m.message ?? "Started", m.undo, m);
     } catch (e) {
@@ -176,6 +182,7 @@ export function useStartWork(onDone: Done, onError: (message: string) => void) {
     <StartWorkDialog
       task={ask.task}
       running={ask.running}
+      justAdded={ask.justAdded}
       onClose={() => setAsk(undefined)}
       onDone={(msg, undo, m) => {
         setAsk(undefined);

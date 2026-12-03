@@ -405,6 +405,8 @@ export const coreTaskDayPlanSchema = z.object({
       z.object({
         title: z.string().trim().min(2, "Write what the work is").max(200),
         clientId: z.string().min(1).nullable().optional(),
+        /** v76: how important the work is (urgent first). */
+        priority: z.enum(["urgent", "high", "normal", "low"]).default("normal"),
       }),
     )
     .min(1, "Add at least one piece of work")

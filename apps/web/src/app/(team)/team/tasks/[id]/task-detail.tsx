@@ -12,6 +12,7 @@ import { taskMenuItems, useTaskActionDialogs } from "@/components/actions/tasks/
 import { SendFileControls, SentFileList } from "@/components/sent-files";
 import { PauseDialog, useStartWork } from "@/components/actions/tasks/task-pause-dialog";
 import { TaskTimeline } from "@/components/actions/tasks/task-timeline";
+import { SendQcDialog } from "@/components/actions/tasks/task-send-qc-dialog";
 
 const day = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const dayTime = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -23,6 +24,7 @@ const primary = "bg-charcoal px-3 py-1.5 text-sm font-medium text-ivory disabled
 export function TaskDetailView({ id }: { id: string }) {
   const { me, openNew, notify, version } = useActions();
   const [pausing, setPausing] = useState(false);
+  const [pickingQc, setPickingQc] = useState(false);
   const [task, setTask] = useState<CoreTaskDetail>();
   const [error, setError] = useState<string>();
   const [tab, setTab] = useState<"details" | "history">("details");
@@ -67,6 +69,21 @@ export function TaskDetailView({ id }: { id: string }) {
   }, [task, opened, actions]);
 
   useActionShortcuts({ e: () => actions?.edit(), r: () => actions?.reassign(), d: () => actions?.deadline() });
+
+  /** v77: send finished work to the task's QC reviewer. */
+  async function sendQc() {
+    if (!task) return;
+    setBusy(true);
+    try {
+      const m = await api.coreTasks.sendQc(task.id);
+      setTask(m.task);
+      notify(m.message ?? "Sent for QC", m.undo);
+    } catch (e) {
+      notify((e as Error).message, null, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function setStatus(status: TaskStatus) {
     if (!task) return;
@@ -171,8 +188,8 @@ export function TaskDetailView({ id }: { id: string }) {
             {t.status === "todo" ? "Start" : "Resume"}
           </button>
         )}
-        {/* v75: finished work goes to the QC reviewer with the files or links of the work attached. */}
-        {open && manual && t.can.status && t.status === "in_progress" && (
+        {/* v76: with a QC reviewer, "Send to … (QC)" sits below, under the attached work; here only "Mark completed". */}
+        {open && manual && t.can.status && t.status === "in_progress" && !sendsToQc && (
           <button
             type="button"
             className={primary}
@@ -224,7 +241,6 @@ export function TaskDetailView({ id }: { id: string }) {
           )}
         </p>
       )}
-      {open && manual && t.status === "in_progress" && sendsToQc && !hasWork && t.owner?.id === me.id && <p className="mt-2 text-xs text-ink-muted">Finished? Attach your work below (a file or a link), then send it to {t.qc!.reviewer!.name}.</p>}
       {t.blocked && (
         <div className="mt-4 border border-amber bg-amber/10 px-4 py-3 text-sm" data-testid="blocked-box">
           <p className="font-semibold">Paused{t.blocked.since ? ` at ${dayTime.format(new Date(t.blocked.since))}` : ""}</p>
@@ -261,7 +277,29 @@ export function TaskDetailView({ id }: { id: string }) {
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-6">
             {/* v75: the work itself comes first: attach it, then send it to the QC reviewer. */}
-            <TaskFiles task={t} onSaved={setTask} notify={notify} />
+            <TaskFiles
+              task={t}
+              onSaved={setTask}
+              notify={notify}
+              footer={
+                // v77: on every task in progress: with a QC reviewer it goes straight to them; without one, pick one first.
+                open && manual && t.can.status && t.status === "in_progress" ? (
+                  <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4" data-testid="send-qc-box">
+                    <button
+                      type="button"
+                      className={primary}
+                      disabled={busy || !!t.can.blocked.status || !hasWork}
+                      title={t.can.blocked.status ?? (!hasWork ? "Attach your work (a file or a link) first" : undefined)}
+                      onClick={() => (sendsToQc ? sendQc() : setPickingQc(true))}
+                      data-testid="task-finish"
+                    >
+                      {sendsToQc ? `Send to ${t.qc!.reviewer!.name} (QC)` : "Send to QC reviewer"}
+                    </button>
+                    <p className="text-xs text-ink-muted">{t.can.blocked.status ?? (!hasWork ? "Attach your work above (a file or a link), then send it." : sendsToQc ? `Finished? ${t.qc!.reviewer!.name} will approve it, or send it back with a note.` : "Finished? Pick who checks it. They approve it, or send it back with a note.")}</p>
+                  </div>
+                ) : null
+              }
+            />
             {(t.description || t.brief) && (
               <section>
                 {t.description && <p className="whitespace-pre-wrap text-sm">{t.description}</p>}
@@ -330,6 +368,17 @@ export function TaskDetailView({ id }: { id: string }) {
       )}
       {dialogs}
       {start.dialog}
+      {pickingQc && (
+        <SendQcDialog
+          task={t}
+          onClose={() => setPickingQc(false)}
+          onDone={(m) => {
+            setPickingQc(false);
+            setTask(m.task);
+            notify(m.message ?? "Sent for QC", m.undo);
+          }}
+        />
+      )}
       {pausing && (
         <PauseDialog
           task={t}
@@ -469,7 +518,7 @@ function DraftBox({ task, onDone }: { task: CoreTaskDetail; onDone: () => void }
 }
 
 /** v38: files sent on the task. The owner, creator and watchers are told, and find them in Files ("Task"). */
-function TaskFiles({ task, onSaved, notify }: { task: CoreTaskDetail; onSaved: (t: CoreTaskDetail) => void; notify: (m: string) => void }) {
+function TaskFiles({ task, onSaved, notify, footer }: { task: CoreTaskDetail; onSaved: (t: CoreTaskDetail) => void; notify: (m: string) => void; /** v76: "Send to … (QC)", under the attached work. */ footer?: React.ReactNode }) {
   const done = (r: { message: string; task: CoreTaskDetail }) => {
     onSaved(r.task);
     notify(r.message);
@@ -482,6 +531,7 @@ function TaskFiles({ task, onSaved, notify }: { task: CoreTaskDetail; onSaved: (
       <div className="mt-2">
         <SendFileControls label="📎 Attach a file" upload={async (f) => done(await api.coreTasks.attachFile(task.id, f))} addLink={async (url) => done(await api.coreTasks.attachLink(task.id, { url }))} />
       </div>
+      {footer}
     </section>
   );
 }

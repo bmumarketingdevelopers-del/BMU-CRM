@@ -80,6 +80,13 @@ export class TasksActionsController {
     return this.tasks.dayPlan(me, body, ip);
   }
 
+  /** v77: send finished work to the QC reviewer (pick one when the task has none). */
+  @Post(':id/send-qc')
+  @HttpCode(200)
+  sendQc(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.tasks.sendQc(me, id, body, ip);
+  }
+
   /** v75: pause work with a short reason. */
   @Post(':id/pause')
   @HttpCode(200)
