@@ -69,6 +69,31 @@ export class TasksActionsController {
     return this.tasks.create(me, body, ip);
   }
 
+  /** v75: "My work" for a day: clients and QC reviewers to pick from, then every piece of work at once. */
+  @Get('day-plan/options')
+  dayPlanOptions(@CurrentUser() me: Me) {
+    return this.tasks.dayPlanOptions(me);
+  }
+
+  @Post('day-plan')
+  dayPlan(@CurrentUser() me: Me, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.tasks.dayPlan(me, body, ip);
+  }
+
+  /** v77: send finished work to the QC reviewer (pick one when the task has none). */
+  @Post(':id/send-qc')
+  @HttpCode(200)
+  sendQc(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.tasks.sendQc(me, id, body, ip);
+  }
+
+  /** v75: pause work with a short reason. */
+  @Post(':id/pause')
+  @HttpCode(200)
+  pause(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.tasks.pause(me, id, body, ip);
+  }
+
   @Get(':id')
   get(@CurrentUser() me: Me, @Param('id') id: string) {
     return this.tasks.get(me, id);

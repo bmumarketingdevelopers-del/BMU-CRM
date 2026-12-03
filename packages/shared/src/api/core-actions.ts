@@ -19,6 +19,8 @@ import type {
   CoreTag,
   CoreTaskBulk,
   CoreTaskCreate,
+  CoreTaskDayPlan,
+  CoreTaskDayPlanOptions,
   CoreTaskDetail,
   CoreTaskEdit,
   CoreTaskFormOptions,
@@ -121,6 +123,13 @@ export const coreActionsApi = (t: Transport) => ({
       t.post<CoreTaskMutation>(`/tasks/${id}/status`, { status, blocked }),
     /** v54: the QC reviewer passes the task, or sends it back with what to fix. */
     qc: (id: string, result: "pass" | "fail", note?: string) => t.post<CoreTaskMutation>(`/tasks/${id}/qc`, { result, note }),
+    /** v77: send finished work to the QC reviewer; qcReviewerId picks one when the task has none. */
+    sendQc: (id: string, qcReviewerId?: string) => t.post<CoreTaskMutation>(`/tasks/${id}/send-qc`, { qcReviewerId }),
+    /** v75: pause work with a short reason (resume with status "in_progress"). */
+    pause: (id: string, reason: string) => t.post<CoreTaskMutation>(`/tasks/${id}/pause`, { reason }),
+    /** v75: "My work" for a day: the clients and QC reviewers to pick from, then add every piece of work at once. */
+    dayPlanOptions: () => t.get<CoreTaskDayPlanOptions>("/tasks/day-plan/options"),
+    dayPlan: (input: CoreTaskDayPlan) => t.post<{ ids: string[]; message: string }>("/tasks/day-plan", input),
     deadline: (id: string, deadline: string, reason: string) => t.post<CoreTaskMutation>(`/tasks/${id}/deadline`, { deadline, reason }),
     duplicate: (id: string, input: { withSubtasks?: boolean; count?: number } = {}) => t.post<{ ids: string[]; undo: CoreUndo | null }>(`/tasks/${id}/duplicate`, input),
     archive: (id: string, reason: string) => t.post<CoreTaskMutation>(`/tasks/${id}/archive`, { reason }),

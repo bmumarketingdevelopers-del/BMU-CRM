@@ -9,6 +9,8 @@ import { hasRole, isLeader } from '../people.js';
 
 export const taskDetailInclude = {
   owner: { select: { id: true, name: true, departmentId: true } },
+  // v75: the client a day-plan task names directly (its Client Manager follows it).
+  clientOrg: { select: { id: true, name: true, amUserId: true } },
   deliverable: {
     select: {
       id: true,
@@ -66,7 +68,8 @@ export class TaskAccess {
     }
     if (hasRole(me, 'account_manager')) {
       const ids = await this.amEngagements(me);
-      or.push({ engagementId: { in: ids } }, { deliverable: { cycle: { engagement: { amId: me.id } } } });
+      // v75: and the day-plan work anyone does for their clients.
+      or.push({ engagementId: { in: ids } }, { deliverable: { cycle: { engagement: { amId: me.id } } } }, { clientOrg: { amUserId: me.id } });
     }
     if (hasRole(me, 'strategist')) or.push({ engagementId: { in: await this.strategistEngagements(me) } });
     if (hasRole(me, 'qc_reviewer')) or.push({ kind: 'qc' });
@@ -92,9 +95,10 @@ export class TaskAccess {
    * task's (or owner's) department; the CM of the client; a strategist on their own engagements; the author of an
    * internal task. Returns null when allowed, or the reason it isn't.
    */
-  async manageDenied(me: Me, t: { departmentId: string | null; createdById: string | null; isInternal: boolean; engagementId: string | null; owner?: { departmentId: string | null } | null; deliverable?: TaskFull['deliverable'] }): Promise<string | null> {
+  async manageDenied(me: Me, t: { departmentId: string | null; createdById: string | null; isInternal: boolean; engagementId: string | null; owner?: { departmentId: string | null } | null; deliverable?: TaskFull['deliverable']; clientOrg?: { amUserId: string | null } | null }): Promise<string | null> {
     if (me.type !== 'staff') return 'Team accounts only';
     if (isLeader(me)) return null;
+    if (hasRole(me, 'account_manager') && t.clientOrg?.amUserId === me.id) return null;
     if (t.isInternal && t.createdById === me.id && hasRole(me, 'department_head', 'account_manager', 'strategist')) return null;
     if (hasRole(me, 'department_head')) {
       const dept = await this.myDepartment(me);
