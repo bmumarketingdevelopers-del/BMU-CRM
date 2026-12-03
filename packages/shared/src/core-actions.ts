@@ -390,6 +390,45 @@ export const coreTaskStatusSchema = z.object({
   blocked: coreTaskBlockedSchema.optional(),
 });
 
+/** v75: pause work with a short reason (e.g. an urgent task came in). Without a reason, unfinished work turns overdue. */
+export const coreTaskPauseSchema = z.object({ reason: z.string().trim().min(3, "Say in a few words why it is paused").max(200) });
+
+/**
+ * v75: "My work" for a day: everything someone will do that day, in one go. Each line is client work (pick the client)
+ * or internal work; one QC reviewer checks them all. Today's lines start In progress; later days start Not started.
+ */
+export const coreTaskDayPlanSchema = z.object({
+  date: isoDay,
+  qcReviewerId: z.string().min(1, "Pick the QC reviewer who will check this work"),
+  items: z
+    .array(
+      z.object({
+        title: z.string().trim().min(2, "Write what the work is").max(200),
+        clientId: z.string().min(1).nullable().optional(),
+        /** v76: how important the work is (urgent first). */
+        priority: z.enum(["urgent", "high", "normal", "low"]).default("normal"),
+      }),
+    )
+    .min(1, "Add at least one piece of work")
+    .max(30, "Up to 30 tasks a day"),
+});
+export type CoreTaskDayPlan = z.input<typeof coreTaskDayPlanSchema>;
+export type CoreTaskDayPlanOptions = { clients: Ref[]; reviewers: (Ref & { department: string | null })[]; today: string };
+
+/** v75: how the Tasks page names each status (simple words for the daily flow). */
+export const taskFlowStatusLabels: Record<TaskStatus, string> = {
+  todo: "Not started",
+  in_progress: "In progress",
+  blocked: "Paused",
+  waiting: "Waiting",
+  in_qc: "Waiting for QC reviewer",
+  done: "Completed",
+  cancelled: "Cancelled",
+};
+
+/** v75: one step in a task's life, with its time (started, paused with reason, sent to QC, approved / rejected…). */
+export type CoreTaskTimelineEntry = { id: string; at: string; by: string | null; kind: "created" | "started" | "paused" | "resumed" | "sent_qc" | "approved" | "rejected" | "completed" | "file" | "deadline" | "reassigned" | "other"; label: string; note: string | null };
+
 export const coreTaskHandbackSchema = z.object({ reason: z.string().trim().min(3, "Say why you can't take it").max(500) });
 export const coreTaskDuplicateSchema = z.object({ withSubtasks: z.boolean().default(true), count: z.number().int().min(1).max(20).default(1) });
 export const coreTaskDependencySchema = z.object({ dependsOnId: z.string().min(1) });
@@ -460,6 +499,10 @@ export type CoreTaskRow = TaskView & {
   waitingOn: string[];
   tags: CoreTag[];
   can: CoreTaskCan;
+  /** v75: who gave the work: null when the person added it for themselves (self-assigned). */
+  assignedBy: string | null;
+  /** v75: when the work was paused (with blockedReason as the reason). */
+  pausedAt: string | null;
   /** v54: the QC check picked for the task: waiting (sent for QC), passed, or failed (back in progress with a note). */
   qc?: { reviewer: Ref | null; state: CoreTaskQcState | null; note: string | null; at: string | null; mineToReview: boolean } | null;
 };
@@ -496,6 +539,8 @@ export type CoreTaskDetail = CoreTaskRow & {
   createdAt: string;
   /** v54: every QC check, newest first. */
   qcHistory?: { id: string; result: "pass" | "fail"; note: string | null; by: string; at: string }[];
+  /** v75: every step with its time, oldest first. */
+  timeline?: CoreTaskTimelineEntry[];
 };
 
 export type CoreTaskQuery = {

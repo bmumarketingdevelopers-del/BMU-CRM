@@ -34,6 +34,11 @@ import {
   type TaskStatus,
   type CoreTaskQcState,
   coreTaskQcSchema,
+  coreTaskDayPlanSchema,
+  coreTaskPauseSchema,
+  taskFlowStatusLabels,
+  type CoreTaskDayPlanOptions,
+  type CoreTaskTimelineEntry,
 } from '@bmu/shared';
 import { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -150,6 +155,7 @@ export class TasksActionsService implements OnModuleInit {
   private manageDenied(c: Ctx, t: TaskFull, eng: { id: string; amId: string | null } | null): string | null {
     const { me } = c;
     if (c.leader) return null;
+    if (hasRole(me, 'account_manager') && t.clientOrg?.amUserId === me.id) return null;
     if (t.isInternal && t.createdById === me.id && hasRole(me, 'department_head', 'account_manager', 'strategist')) return null;
     if (hasRole(me, 'department_head') && c.dept && (t.departmentId === c.dept || t.owner?.departmentId === c.dept || t.deliverable?.departmentId === c.dept)) return null;
     if (hasRole(me, 'account_manager') && eng && (eng.amId === me.id || c.am.has(eng.id))) return null;
@@ -189,7 +195,8 @@ export class TasksActionsService implements OnModuleInit {
     const depIds = [...new Set(tasks.flatMap((t) => t.dependsOn))];
     const engIds = [...new Set(tasks.filter((t) => !t.deliverable && t.engagementId).map((t) => t.engagementId!))];
     const deptIds = [...new Set(tasks.map((t) => t.departmentId ?? t.deliverable?.departmentId).filter((x): x is string => !!x))];
-    const qcIds = [...new Set(tasks.map((t) => t.qcReviewerId).filter((x): x is string => !!x))];
+    // v75: the people named on the rows (QC reviewers, and whoever gave the work when it isn't self-assigned).
+    const qcIds = [...new Set([...tasks.map((t) => t.qcReviewerId), ...tasks.filter((t) => t.createdById !== t.ownerId).map((t) => t.createdById)].filter((x): x is string => !!x))];
     const [deps, subs, engs, depts, tags, reviewers] = await Promise.all([
       depIds.length ? this.prisma.task.findMany({ where: { id: { in: depIds } }, select: { id: true, status: true, title: true } }) : [],
       ids.length ? this.prisma.task.groupBy({ by: ['parentId', 'status'], where: { parentId: { in: ids }, archivedAt: null, isDraft: false }, _count: true }) : [],
@@ -214,13 +221,16 @@ export class TasksActionsService implements OnModuleInit {
         role: t.role,
         owner: t.owner ? { id: t.owner.id, name: t.owner.name } : null,
         deadline: t.deadline?.toISOString() ?? null,
-        overdue: !!t.deadline && t.deadline.getTime() < now && isOpen(t.status) && !t.archivedAt,
+        // v75: paused work (with its reason) is not overdue; unfinished work without one is.
+        overdue: !!t.deadline && t.deadline.getTime() < now && isOpen(t.status) && t.status !== 'blocked' && !t.archivedAt,
         blockedReason: t.blockedReason,
         timeLoggedMin: t.timeLoggedMin,
         dependsOn: t.dependsOn,
         ready: waitingOn.length === 0,
         deliverable: t.deliverable ? { id: t.deliverable.id, title: t.deliverable.title, type: t.deliverable.type, status: t.deliverable.status, dueAt: t.deliverable.dueAt?.toISOString() ?? null } : null,
-        client: eng?.clientOrg ? { id: eng.clientOrg.id, name: eng.clientOrg.name } : null,
+        client: eng?.clientOrg ? { id: eng.clientOrg.id, name: eng.clientOrg.name } : t.clientOrg ? { id: t.clientOrg.id, name: t.clientOrg.name } : null,
+        assignedBy: t.createdById && t.createdById !== t.ownerId ? (reviewers.find((r) => r.id === t.createdById)?.name ?? 'Someone') : null,
+        pausedAt: t.status === 'blocked' ? (t.blockedAt?.toISOString() ?? null) : null,
         engagementId: this.engId(t),
         priority: t.priority,
         departmentId: deptId,
@@ -264,8 +274,8 @@ export class TasksActionsService implements OnModuleInit {
     if (q.q?.trim()) and.push({ title: { contains: q.q.trim(), mode: 'insensitive' } });
     if (q.ownerId) and.push(q.ownerId === 'none' ? { ownerId: null } : { ownerId: q.ownerId });
     if (q.departmentId) and.push({ OR: [{ departmentId: q.departmentId }, { deliverable: { departmentId: q.departmentId } }] });
-    if (q.clientId) and.push(q.clientId === 'internal' ? { isInternal: true } : { OR: [{ deliverable: { cycle: { engagement: { clientOrgId: q.clientId } } } }, { engagementId: { in: (await this.prisma.engagement.findMany({ where: { clientOrgId: q.clientId }, select: { id: true } })).map((e) => e.id) } }] });
-    if (q.status) and.push(q.status === 'overdue' ? { status: { in: [...OPEN_TASK] }, deadline: { lt: new Date() } } : { status: q.status as TaskStatus });
+    if (q.clientId) and.push(q.clientId === 'internal' ? { isInternal: true } : { OR: [{ clientOrgId: q.clientId }, { deliverable: { cycle: { engagement: { clientOrgId: q.clientId } } } }, { engagementId: { in: (await this.prisma.engagement.findMany({ where: { clientOrgId: q.clientId }, select: { id: true } })).map((e) => e.id) } }] });
+    if (q.status) and.push(q.status === 'overdue' ? { status: { in: OPEN_TASK.filter((s) => s !== 'blocked') }, deadline: { lt: new Date() } } : { status: q.status as TaskStatus });
     if (q.from) and.push({ deadline: { gte: new Date(`${q.from}T00:00:00+05:30`) } });
     if (q.to) and.push({ deadline: { lt: new Date(new Date(`${q.to}T00:00:00+05:30`).getTime() + DAY_MS) } });
     if (q.tag) and.push({ id: { in: (await this.prisma.tagLink.findMany({ where: { orgId: me.orgId, targetType: 'task', tag: { name: q.tag } }, select: { targetId: true } })).map((l) => l.targetId) } });
@@ -293,7 +303,9 @@ export class TasksActionsService implements OnModuleInit {
       t.attachments.length ? this.prisma.file.findMany({ where: { id: { in: t.attachments }, archivedAt: null }, select: { id: true, name: true, mimeType: true, sizeBytes: true, uploadedById: true, createdAt: true, kind: true, path: true } }) : [],
       this.prisma.taskQcReview.findMany({ where: { taskId: t.id }, orderBy: { createdAt: 'desc' }, take: 30 }),
     ]);
-    const names = await this.people.names([...assignments.flatMap((a) => [a.fromUserId, a.toUserId, a.byId]), ...files.map((f) => f.uploadedById), ...qcReviews.map((q) => q.reviewerId)]);
+    // v75: every step with its time, from the audit trail (it already records each change).
+    const events = await this.prisma.auditEvent.findMany({ where: { orgId: me.orgId, entity: 'Task', entityId: t.id }, orderBy: { at: 'asc' }, take: 300, select: { id: true, action: true, actorId: true, before: true, after: true, at: true } });
+    const names = await this.people.names([...assignments.flatMap((a) => [a.fromUserId, a.toUserId, a.byId]), ...files.map((f) => f.uploadedById), ...qcReviews.map((q) => q.reviewerId), ...events.map((e) => e.actorId)]);
     return {
       ...row,
       description: t.description,
@@ -320,7 +332,46 @@ export class TasksActionsService implements OnModuleInit {
       createdBy: createdBy?.name ?? null,
       createdAt: t.createdAt.toISOString(),
       qcHistory: qcReviews.map((q) => ({ id: q.id, result: q.result, note: q.note, by: names.get(q.reviewerId) ?? 'Someone', at: q.createdAt.toISOString() })),
+      timeline: events.map((e) => this.timelineEntry(e, e.actorId ? (names.get(e.actorId) ?? null) : null)).filter((x): x is CoreTaskTimelineEntry => !!x),
     };
+  }
+
+  /** v75: one audit event as a plain step on the task's timeline (null: not worth showing). */
+  private timelineEntry(e: { id: string; action: string; before: unknown; after: unknown; at: Date }, by: string | null): CoreTaskTimelineEntry | null {
+    const after = (e.after ?? {}) as Record<string, unknown>;
+    const before = (e.before ?? {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    const base = { id: e.id, at: e.at.toISOString(), by };
+    switch (e.action) {
+      case 'task.created':
+        return { ...base, kind: 'created', label: after.dayPlan ? 'Added to the day plan' : 'Task created', note: null };
+      case 'task.status_changed': {
+        const to = after.status;
+        if (to === 'in_progress') return { ...base, kind: before.status === 'blocked' ? 'resumed' : 'started', label: before.status === 'blocked' ? 'Resumed' : before.status === 'in_qc' ? 'Taken back from QC' : 'Started', note: null };
+        return { ...base, kind: 'other', label: `Moved to ${taskFlowStatusLabels[to as TaskStatus] ?? String(to)}`, note: null };
+      }
+      case 'task.paused':
+      case 'task.blocked':
+        return { ...base, kind: 'paused', label: 'Paused', note: str(after.reason) };
+      case 'task.sent_for_qc':
+        return { ...base, kind: 'sent_qc', label: 'Sent to the QC reviewer', note: null };
+      case 'task.qc_passed':
+        return { ...base, kind: 'approved', label: 'Approved by the QC reviewer · Completed', note: str(after.note) };
+      case 'task.qc_failed':
+        return { ...base, kind: 'rejected', label: 'Rejected by the QC reviewer · back to In progress', note: str(after.note) };
+      case 'task.completed':
+        return { ...base, kind: 'completed', label: 'Completed', note: null };
+      case 'task.file_attached':
+      case 'task.link_attached':
+        return { ...base, kind: 'file', label: e.action === 'task.link_attached' ? 'Link added' : 'File added', note: str(after.name) };
+      case 'task.deadline_changed':
+        return { ...base, kind: 'deadline', label: 'Date changed', note: str(after.reason) };
+      case 'task.assigned':
+      case 'task.reassigned':
+        return { ...base, kind: 'reassigned', label: 'Assigned', note: null };
+      default:
+        return null;
+    }
   }
 
   /**
@@ -334,7 +385,7 @@ export class TasksActionsService implements OnModuleInit {
     const f = await this.prisma.file.create({
       data: {
         orgId: me.orgId,
-        clientOrgId: eng?.clientOrg.id ?? null,
+        clientOrgId: eng?.clientOrg.id ?? t.clientOrgId ?? null,
         engagementId: eng?.id ?? null,
         path: relPath(file.path),
         kind: fileKindFromMime(file.mimetype),
@@ -356,7 +407,7 @@ export class TasksActionsService implements OnModuleInit {
     const input = parse(sentLinkSchema, body);
     const eng = await this.access.engagementOf(t);
     const f = await this.prisma.file.create({
-      data: { orgId: me.orgId, clientOrgId: eng?.clientOrg.id ?? null, engagementId: eng?.id ?? null, path: input.url, kind: 'link', name: (input.name || sentLinkName(input.url)).slice(0, 200), folder: 'general', tags: ['task-file'], uploadedById: me.id },
+      data: { orgId: me.orgId, clientOrgId: eng?.clientOrg.id ?? t.clientOrgId ?? null, engagementId: eng?.id ?? null, path: input.url, kind: 'link', name: (input.name || sentLinkName(input.url)).slice(0, 200), folder: 'general', tags: ['task-file'], uploadedById: me.id },
     });
     return this.addToTask(me, t, f, ip);
   }
@@ -844,6 +895,114 @@ export class TasksActionsService implements OnModuleInit {
     const watchers = (await this.records.watcherIds(me.orgId, 'task', t.id)).filter((w) => w !== me.id && !tell.includes(w));
     if (watchers.length) await this.notifications.notify(me.orgId, watchers, { kind: 'task_watch', title: `${t.title}: ${passed ? 'QC passed' : 'QC not passed'}`, body: `By ${me.name}`, link: `/team/tasks/${t.id}` });
     return this.mutation(me, t.id, null, passed ? 'QC passed. The task is done.' : `QC not passed. ${t.owner?.name ?? 'The owner'} has your notes and the task is back in progress.`);
+  }
+
+  /**
+   * v75: pause work with a short reason (e.g. an urgent task came in). Paused work is not overdue; it shows the reason
+   * and the time it was paused. Resume it with status "in_progress". Whoever gave the work is told.
+   */
+  async pause(me: Me, id: string, body: unknown, ip?: string): Promise<CoreTaskMutation> {
+    const input = parse(coreTaskPauseSchema, body);
+    const c = await this.ctx(me);
+    const t = await this.access.load(me, id);
+    const eng = await this.access.engagementOf(t);
+    const head = hasRole(me, 'founder', 'admin', 'am_lead', 'department_head') && !this.manageDenied(c, t, eng);
+    if (t.ownerId !== me.id && !head) throw new ForbiddenException('Only the person doing it (or their department head) can pause it');
+    if (t.archivedAt || t.isDraft) throw new BadRequestException(t.archivedAt ? 'Restore the task first' : 'Activate the draft first');
+    if (!['in_progress', 'todo'].includes(t.status)) throw new BadRequestException(t.status === 'blocked' ? 'It is already paused' : t.status === 'in_qc' ? 'It is with the QC reviewer' : 'Only work that is not finished can be paused');
+    const now = new Date();
+    const before = { status: t.status, blockedReason: t.blockedReason, blockedAt: t.blockedAt?.toISOString() ?? null, blockedWaitingFor: t.blockedWaitingFor, blockedResponsibleId: t.blockedResponsibleId, blockedExpectedAt: t.blockedExpectedAt?.toISOString() ?? null };
+    await this.prisma.task.update({ where: { id: t.id }, data: { status: 'blocked', blockedReason: input.reason, blockedAt: now, blockedWaitingFor: null, blockedResponsibleId: null, blockedExpectedAt: null } });
+    await this.audit.log(me, 'task.paused', 'Task', t.id, { status: t.status }, { status: 'blocked', reason: input.reason }, ip);
+    const tell = [t.createdById, t.ownerId].filter((x): x is string => !!x && x !== me.id);
+    if (tell.length) await this.notifications.notify(me.orgId, [...new Set(tell)], { kind: 'task_updated', title: `Paused: ${t.title}`, body: `${me.name}: ${input.reason}`, link: `/team/tasks/${t.id}`, noEmail: true });
+    const undo = await this.undo.create(me, `"${t.title}" paused`, [{ model: 'task', id: t.id, data: before }]);
+    return this.mutation(me, t.id, undo, 'Paused');
+  }
+
+  /**
+   * v77: finished work goes to the QC reviewer. A task without one (or the person wants someone else) picks the
+   * reviewer here, then it is sent: status "Waiting for QC reviewer", the reviewer is told. The person doing it (or
+   * their head) sends it; the work must be attached first.
+   */
+  async sendQc(me: Me, id: string, body: unknown, ip?: string): Promise<CoreTaskMutation> {
+    const input = parse(z.object({ qcReviewerId: z.string().min(1).optional() }), body ?? {});
+    const c = await this.ctx(me);
+    const t = await this.access.load(me, id);
+    const eng = await this.access.engagementOf(t);
+    const head = hasRole(me, 'founder', 'admin', 'am_lead', 'department_head') && !this.manageDenied(c, t, eng);
+    if (t.ownerId !== me.id && !head) throw new ForbiddenException('Only the person doing it (or their department head) can send it for QC');
+    if (t.status !== 'in_progress') throw new BadRequestException(t.status === 'in_qc' ? 'It is already with the QC reviewer' : 'Start the task first, then send it for QC when it is finished');
+    if (!t.attachments.length) throw new BadRequestException('Attach your work (a file or a link) before sending it for QC');
+    const reviewerId = input.qcReviewerId ?? t.qcReviewerId;
+    if (!reviewerId) throw new BadRequestException('Pick the QC reviewer who will check it');
+    if (reviewerId !== t.qcReviewerId) {
+      const reviewer = await this.qcReviewer(me, reviewerId, t.ownerId);
+      await this.prisma.task.update({ where: { id: t.id }, data: { qcReviewerId: reviewer.id } });
+      await this.audit.log(me, 'task.edited', 'Task', t.id, { qcReviewerId: t.qcReviewerId }, { qcReviewerId: reviewer.id }, ip);
+    }
+    return this.status(me, t.id, { status: 'done' }, ip);
+  }
+
+  /** v75: what "My work" needs: every client (by name), the people who can check the work, and today's date (IST). */
+  async dayPlanOptions(me: Me): Promise<CoreTaskDayPlanOptions> {
+    if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
+    const [clients, people] = await Promise.all([
+      this.prisma.clientOrg.findMany({ where: { orgId: me.orgId, deletedAt: null, archivedAt: null }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 2000 }),
+      this.prisma.user.findMany({ where: { orgId: me.orgId, type: 'staff', status: 'active', deletedAt: null, id: { not: me.id } }, select: { id: true, name: true, department: { select: { name: true } } }, orderBy: { name: 'asc' } }),
+    ]);
+    return { clients, reviewers: people.map((p) => ({ id: p.id, name: p.name, department: p.department?.name ?? null })), today: istDate(new Date()) };
+  }
+
+  /**
+   * v75: "My work" for a day, all at once: each line is client work (with its client) or internal work, all checked by
+   * one QC reviewer. Today's work starts In progress; a later day's work starts Not started. Due by the end of that day.
+   */
+  async dayPlan(me: Me, body: unknown, ip?: string): Promise<{ ids: string[]; message: string }> {
+    if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
+    const input = parse(coreTaskDayPlanSchema, body);
+    const today = istDate(new Date());
+    if (input.date < today) throw new BadRequestException('Pick today or a later day');
+    const reviewer = await this.qcReviewer(me, input.qcReviewerId, me.id);
+    const clientIds = [...new Set(input.items.map((i) => i.clientId).filter((x): x is string => !!x))];
+    const clients = clientIds.length ? await this.prisma.clientOrg.findMany({ where: { id: { in: clientIds }, orgId: me.orgId, deletedAt: null }, select: { id: true, name: true } }) : [];
+    if (clients.length !== clientIds.length) throw new BadRequestException('Pick each client from the list');
+    const self = await this.prisma.user.findUnique({ where: { id: me.id }, select: { departmentId: true } });
+    const deadline = new Date(`${input.date}T23:59:00+05:30`);
+    const isToday = input.date === today;
+    const now = new Date();
+    const ids: string[] = [];
+    for (const [i, item] of input.items.entries()) {
+      const t = await this.prisma.task.create({
+        data: {
+          orgId: me.orgId,
+          title: item.title,
+          ownerId: me.id,
+          createdById: me.id,
+          departmentId: self?.departmentId ?? null,
+          deadline,
+          kind: 'work',
+          priority: item.priority ?? 'normal',
+          status: isToday ? 'in_progress' : 'todo',
+          startedAt: isToday ? now : null,
+          isInternal: !item.clientId,
+          clientOrgId: item.clientId ?? null,
+          qcReviewerId: reviewer.id,
+          sort: 800 + i,
+        },
+      });
+      ids.push(t.id);
+      await this.audit.log(me, 'task.created', 'Task', t.id, undefined, { title: t.title, dayPlan: true, date: input.date, clientOrgId: t.clientOrgId, internal: t.isInternal, qcReviewerId: reviewer.id }, ip);
+      if (isToday) await this.audit.log(me, 'task.status_changed', 'Task', t.id, { status: 'todo' }, { status: 'in_progress' }, ip);
+    }
+    await this.notifications.notify(me.orgId, [reviewer.id], {
+      kind: 'task_qc_waiting',
+      title: `${me.name} picked you as QC reviewer for ${ids.length} task${ids.length > 1 ? 's' : ''}`,
+      body: `${isToday ? 'Today' : input.date}: ${input.items.map((i) => i.title).slice(0, 5).join(', ')}${ids.length > 5 ? '…' : ''}. You'll be told when each one is ready to check.`,
+      link: '/team/tasks',
+      noEmail: true,
+    });
+    return { ids, message: `${ids.length} task${ids.length > 1 ? 's' : ''} added for ${isToday ? 'today' : input.date}${isToday ? ', in progress' : ''}. ${reviewer.name} will check them.` };
   }
 
   /** An ad-hoc task on a deliverable is done: make sure the deliverable has an open QC step. */

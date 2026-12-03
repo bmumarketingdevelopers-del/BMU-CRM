@@ -393,6 +393,8 @@ model ClientOrg {
   engagements Engagement[]
   invoices    Invoice[]
   threads     Thread[]
+  /// v75: day-plan tasks picked for this client
+  tasks       Task[]        @relation("TaskClient")
 
   @@index([orgId])
   @@map("client_orgs")
@@ -885,13 +887,17 @@ model Task {
   qcState              String?
   qcNote               String?
   qcAt                 DateTime?
+  /// v75: the client a day-plan task is for (picked from the client list; no project needed). Internal work has none.
+  clientOrgId          String?
 
   deliverable Deliverable? @relation(fields: [deliverableId], references: [id])
   owner       User?        @relation("TaskOwner", fields: [ownerId], references: [id])
+  clientOrg   ClientOrg?   @relation("TaskClient", fields: [clientOrgId], references: [id])
 
   @@index([orgId, ownerId, status])
   @@index([parentId])
   @@index([orgId, qcReviewerId, status])
+  @@index([clientOrgId])
   @@map("tasks")
 }
 
