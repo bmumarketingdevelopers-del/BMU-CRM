@@ -6,8 +6,8 @@ import type { OpsThreadSummary, OpsThreadView, SentFile } from "@bmu/shared";
 import { LoadState, PageTitle } from "@/components/ui";
 import { useActions } from "@/components/actions/actions-provider";
 import { RowMenu } from "@/components/actions/row-menu";
-import { EmptyAdd, errMsg } from "@/components/ops/kit";
-import { DiscussionDrawer } from "@/components/ops/discussion-drawer";
+import { errMsg } from "@/components/ops/kit";
+import { DiscussionStartPanel } from "@/components/ops/discussion-drawer";
 import { MessageToRequestDrawer } from "@/components/ops/message-to-request";
 import { PendingFiles, SENT_FILE_MAX } from "@/components/sent-files";
 import { api } from "@/lib/api";
@@ -359,12 +359,28 @@ function Avatar({ name, size = "h-9 w-9" }: { name: string; size?: string }) {
  * discussion. Phone and tablet: the list first, tap one to open it, ← goes back. Desktop: list left, discussion right.
  * Used by /team/discussions (nothing open) and /team/discussions/<id> (that one open, e.g. from a notification).
  */
+/** The type filter as pills (same values as before: everything, project, internal, client chats). */
+const KIND_FILTERS: { value: string; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "project", label: "Project" },
+  { value: "internal", label: "Internal" },
+  { value: "client_staff", label: "Client" },
+];
+
+/**
+ * v63 (Hari, 3 Dec 2026): Discussions as one glossy chat screen, like WhatsApp Web: the list on the left (search finds
+ * discussions and people; tap a person to start one with them), the open discussion or a new one on the right (no more
+ * drawer: DiscussionStartPanel), and a calm welcome when nothing is open. Same data, same steps.
+ */
 export function DiscussionsLayout({ openId, startNew = false }: { openId?: string; startNew?: boolean }) {
   const router = useRouter();
   const { notify } = useActions();
   const list = useLoad(() => api.ops.threads.list());
+  // People for the search ("message someone"), from the same list the new-discussion picker uses.
+  const opts = useLoad(() => api.ops.threads.options());
   const [selectedId, setSelectedId] = useState<string | undefined>(openId);
   const [creating, setCreating] = useState(startNew);
+  const [startPeople, setStartPeople] = useState<string[]>();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
 
@@ -375,85 +391,124 @@ export function DiscussionsLayout({ openId, startNew = false }: { openId?: strin
     return () => clearInterval(t);
   }, [refreshList]);
 
-  const rows = (list.data ?? []).filter((t) => (!kind || t.kind === kind) && (!q.trim() || [t.title, t.client?.name, t.engagement].some((x) => x?.toLowerCase().includes(q.trim().toLowerCase()))));
+  const needle = q.trim().toLowerCase();
+  const rows = (list.data ?? []).filter((t) => (!kind || t.kind === kind) && (!needle || [t.title, t.client?.name, t.engagement, t.lastMessage?.body, t.lastMessage?.author].some((x) => x?.toLowerCase().includes(needle))));
+  const peopleHits = needle ? (opts.data?.people ?? []).filter((p) => [p.name, p.department, p.title].some((x) => x?.toLowerCase().includes(needle))).slice(0, 8) : [];
 
   /** Opens a discussion without reloading the page; the address follows so it can be shared or refreshed. */
   function open(id?: string) {
+    setCreating(false);
     setSelectedId(id);
     window.history.replaceState(null, "", discussionUrl(id));
   }
+  /** A new discussion in the right panel, optionally with someone already added (from the people search). */
+  function startWith(people?: string[]) {
+    setStartPeople(people);
+    setCreating(true);
+  }
 
+  const rightOpen = creating || !!selectedId;
   return (
     <>
-      <PageTitle title="Discussions" subtitle="Project threads for everyone on a client, internal threads for the people you add, and chats with your clients." />
+      {/* The classic look keeps its page title; the new one shows "Discussions" inside the chat panel. */}
+      <div className="classic-only">
+        <PageTitle title="Discussions" subtitle="Project threads for everyone on a client, internal threads for the people you add, and chats with your clients." />
+      </div>
       {!list.data ? (
         <LoadState loading={list.loading} error={list.error} />
-      ) : list.data.length === 0 && !selectedId ? (
-        <EmptyAdd
-          title="No discussions yet"
-          body="Start one about a project, or an internal thread with the people who need to weigh in."
-          action={
-            <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-2 rounded-md bg-green px-4 py-2 text-sm font-medium text-charcoal hover:opacity-90" data-testid="new-discussion">
-              <IconPlus /> New discussion
-            </button>
-          }
-        />
       ) : (
-        <div className="mb-20 grid overflow-hidden rounded-xl border border-border bg-surface-raised lg:mb-0 lg:h-[min(calc(100vh-260px),780px)] lg:min-h-[420px] lg:grid-cols-[340px_1fr]" data-testid="discussions-layout">
+        <div className="discussions-shell mb-20 grid overflow-hidden rounded-xl border border-border bg-surface-raised lg:mb-0 lg:h-[min(calc(100vh-160px),860px)] lg:min-h-[460px] lg:grid-cols-[360px_1fr]" data-testid="discussions-layout">
           {/* Discussion list */}
-          <div className={`min-w-0 border-border lg:flex lg:min-h-0 lg:flex-col lg:border-r ${selectedId ? "hidden" : "flex flex-col"}`} data-testid="discussions-list">
-            <div className="grid gap-2 border-b border-border p-3">
-              <button type="button" onClick={() => setCreating(true)} className="flex items-center justify-center gap-2 rounded-md bg-green px-4 py-2.5 text-sm font-medium text-charcoal hover:opacity-90" data-testid="new-discussion">
-                <IconPlus /> New discussion
-              </button>
-              <input
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm placeholder:text-ink-muted"
-                placeholder="Search title or client"
-                aria-label="Search discussions"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              <select className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" aria-label="Filter by type" value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="">All discussions</option>
-                <option value="project">Project</option>
-                <option value="internal">Internal</option>
-                <option value="client_staff">Client chats</option>
-              </select>
+          <div className={`discussions-list min-w-0 border-border lg:flex lg:min-h-0 lg:flex-col lg:border-r ${rightOpen ? "hidden" : "flex flex-col"}`} data-testid="discussions-list">
+            <div className="discussions-list-head grid gap-3 border-b border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="discussions-heading font-display text-xl font-semibold text-charcoal">Discussions</h1>
+                <button type="button" onClick={() => startWith()} className="discussions-new-button flex items-center gap-2 rounded-md bg-green px-3 py-2 text-sm font-medium text-charcoal hover:opacity-90" aria-label="New discussion" title="New discussion" data-testid="new-discussion">
+                  <IconPlus />
+                  <span className="discussions-new-label">New discussion</span>
+                </button>
+              </div>
+              <div className="discussions-search relative">
+                <span className="discussions-search-icon pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted">
+                  <IconSearch />
+                </span>
+                <input
+                  className="w-full rounded-md border border-border bg-surface py-2 pr-3 pl-9 text-sm placeholder:text-ink-muted"
+                  placeholder="Search people, discussions or messages"
+                  aria-label="Search discussions and people"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </div>
+              <div className="discussions-filters flex flex-wrap gap-1.5" role="radiogroup" aria-label="Filter by type">
+                {KIND_FILTERS.map((f) => (
+                  <button key={f.value} type="button" role="radio" aria-checked={kind === f.value} onClick={() => setKind(f.value)} className={`discussions-filter rounded-full border border-border px-3 py-1 text-xs ${kind === f.value ? "discussions-filter-on bg-charcoal text-ivory" : "text-ink-muted hover:text-ink"}`}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <ul aria-label="Discussions" className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
               {rows.map((t) => (
                 <li key={t.id}>
-                  <DiscussionRow t={t} active={t.id === selectedId} onOpen={() => open(t.id)} />
+                  <DiscussionRow t={t} active={t.id === selectedId && !creating} onOpen={() => open(t.id)} />
                 </li>
               ))}
-              {rows.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-muted">No discussions match.</li>}
+              {list.data.length === 0 && !needle && (
+                <li className="discussions-list-empty px-6 py-10 text-center text-sm text-ink-muted">No discussions yet. Search for someone above, or press New discussion.</li>
+              )}
+              {(list.data.length > 0 || needle) && rows.length === 0 && peopleHits.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-muted">Nothing matches “{q.trim()}”.</li>}
+              {peopleHits.length > 0 && (
+                <>
+                  <li className="discussions-section-label px-4 pt-3 pb-1 text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">People</li>
+                  {peopleHits.map((p) => (
+                    <li key={p.id}>
+                      <button type="button" onClick={() => startWith([p.id])} className="discussion-person-row flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-canvas" data-testid="discussion-person">
+                        <Avatar name={p.name} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-charcoal">{p.name}</span>
+                          <span className="block truncate text-xs text-ink-muted">{[p.title, p.department].filter(Boolean).join(" · ") || "Team member"}</span>
+                        </span>
+                        <span className="discussion-person-cta text-xs font-medium text-ink-muted">Message</span>
+                      </button>
+                    </li>
+                  ))}
+                </>
+              )}
             </ul>
           </div>
 
-          {/* Open discussion */}
-          <section className={`min-w-0 lg:block lg:h-full lg:min-h-0 ${selectedId ? "block" : "hidden"}`} data-testid="discussion-panel">
-            {selectedId ? (
+          {/* Open discussion, a new one, or the welcome */}
+          <section className={`discussions-chat min-w-0 lg:block lg:h-full lg:min-h-0 ${rightOpen ? "block" : "hidden"}`} data-testid="discussion-panel">
+            {creating ? (
+              <DiscussionStartPanel
+                key={(startPeople ?? []).join(",") || "new"}
+                people={startPeople}
+                onCancel={() => setCreating(false)}
+                onSaved={(id, m) => {
+                  notify(m);
+                  setCreating(false);
+                  router.push(discussionUrl(id));
+                }}
+              />
+            ) : selectedId ? (
               <DiscussionPanel key={selectedId} id={selectedId} onBack={() => open(undefined)} onPosted={() => list.refresh()} onOpened={() => list.refresh()} />
             ) : (
-              <div className="flex h-full min-h-80 flex-col items-center justify-center gap-2 bg-ivory p-6 text-center text-sm text-ink-muted">
-                <span className="text-ink-muted">
+              <div className="discussions-welcome flex h-full min-h-80 flex-col items-center justify-center gap-3 bg-ivory p-8 text-center">
+                <span className="discussions-welcome-icon text-ink-muted">
                   <IconChat />
                 </span>
-                Pick a discussion on the left to read and reply.
+                <p className="discussions-welcome-title font-display text-lg font-semibold text-charcoal">{list.data.length ? "Pick a discussion to read and reply" : "Your discussions will appear here"}</p>
+                <p className="max-w-sm text-sm text-ink-muted">
+                  {list.data.length
+                    ? "Choose one on the left, or start a new one with the people who need to weigh in."
+                    : "Search for a teammate on the left to send them a message, or start a project thread for a client's team."}
+                </p>
               </div>
             )}
           </section>
         </div>
       )}
-      <DiscussionDrawer
-        open={creating}
-        onClose={() => setCreating(false)}
-        onSaved={(id, m) => {
-          notify(m);
-          setCreating(false);
-          router.push(discussionUrl(id));
-        }}
-      />
     </>
   );
 }
@@ -471,9 +526,9 @@ function DiscussionRow({ t, active, onOpen }: { t: OpsThreadSummary; active: boo
       onClick={onOpen}
       aria-current={active ? "true" : undefined}
       data-thread={t.title}
-      className={`flex w-full items-start gap-3 border-b border-l-4 border-b-border px-4 py-3 text-left ${active ? "border-l-green bg-green/15" : "border-l-transparent hover:bg-canvas"}`}
+      className={`discussion-row flex w-full items-start gap-3 border-b border-l-4 border-b-border px-4 py-3 text-left ${active ? "discussion-row-active border-l-green bg-green/15" : "border-l-transparent hover:bg-canvas"}`}
     >
-      <span className="mt-0.5 text-ink-muted" title={kindLabel(t.kind)}>
+      <span className={`discussion-row-kind discussion-row-kind-${t.kind} mt-0.5 text-ink-muted`} title={kindLabel(t.kind)}>
         {t.kind === "internal" ? <IconPeople /> : <IconChat />}
       </span>
       <span className="min-w-0 flex-1">
@@ -484,7 +539,7 @@ function DiscussionRow({ t, active, onOpen }: { t: OpsThreadSummary; active: boo
         <span className="flex items-center justify-between gap-2">
           <span className={`truncate text-sm ${unread ? "font-medium text-charcoal" : "text-ink-muted"}`}>{last}</span>
           {unread > 0 && (
-            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-green px-1.5 text-[11px] font-bold text-charcoal" aria-label={`${unread} unread`} data-testid="discussion-unread">
+            <span className="discussion-unread flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-green px-1.5 text-[11px] font-bold text-charcoal" aria-label={`${unread} unread`} data-testid="discussion-unread">
               {unread}
             </span>
           )}
@@ -962,8 +1017,11 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
   return (
     <div className="relative flex flex-col lg:h-full">
       {/* Header: tap the name to open Discussion info (like WhatsApp's group info) */}
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+      <div className="discussion-head flex items-center gap-3 border-b border-border px-4 py-3">
         {back}
+        <span className={`discussion-avatar discussion-avatar-${t.kind}`} aria-hidden>
+          {t.kind === "internal" ? <IconPeople /> : <IconChat />}
+        </span>
         <button type="button" onClick={() => setInfoOpen(true)} className="min-w-0 flex-1 text-left" aria-label={`Discussion info: ${t.title}`} data-testid="discussion-info-open">
           <span className="block truncate text-base font-semibold text-charcoal">{t.title}</span>
           <span className="block truncate text-xs text-ink-muted">{subtitle}</span>
@@ -987,11 +1045,11 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
       )}
 
       {/* Messages */}
-      <ol className="max-h-[60vh] min-h-80 space-y-3 overflow-y-auto bg-ivory p-4 lg:max-h-none lg:min-h-0 lg:flex-1" aria-label="Messages">
+      <ol className="discussion-messages max-h-[60vh] min-h-80 space-y-3 overflow-y-auto bg-ivory p-4 lg:max-h-none lg:min-h-0 lg:flex-1" aria-label="Messages">
         {shown.map((m) => (
           <li key={m.id} className={`flex items-end gap-2 ${m.mine ? "justify-end" : "justify-start"}`} data-message={m.id}>
             {!m.mine && <Avatar name={m.author} />}
-            <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-sm sm:max-w-[70%] ${m.mine ? "rounded-br-sm bg-green/25 text-charcoal" : "rounded-bl-sm border border-border bg-paper text-charcoal"}`}>
+            <div className={`discussion-bubble max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-sm sm:max-w-[70%] ${m.mine ? "discussion-bubble-mine rounded-br-sm bg-green/25 text-charcoal" : "discussion-bubble-theirs rounded-bl-sm border border-border bg-paper text-charcoal"}`}>
               {!m.mine && (
                 <p className="mb-0.5 text-xs font-semibold text-charcoal">
                   {m.author}
@@ -1063,7 +1121,7 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
 
       {/* Reply bar */}
       {t.canPost ? (
-        <form onSubmit={send} className="grid gap-2 border-t border-border bg-paper p-3">
+        <form onSubmit={send} className="discussion-reply-bar grid gap-2 border-t border-border bg-paper p-3">
           <PendingFiles files={files} onRemove={(fid) => setFiles((x) => x.filter((y) => y.id !== fid))} />
           {files.length > 0 && <span className="text-xs text-ink-muted">{t.kind === "internal" ? "Only the people in this discussion see the files (also in their Files)." : t.kind === "client_staff" ? "The client gets these files with your message." : "Everyone on this client's team sees the files (also in their Files)."}</span>}
           <div className="flex items-end gap-2">
@@ -1106,9 +1164,9 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
               rows={1}
               maxLength={4000}
               placeholder="Type a message"
-              className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl border border-border bg-surface px-4 py-2.5 text-sm placeholder:text-ink-muted"
+              className="discussion-reply-input max-h-40 min-h-11 flex-1 resize-none rounded-3xl border border-border bg-surface px-4 py-2.5 text-sm placeholder:text-ink-muted"
             />
-            <button type="submit" disabled={busy} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green text-charcoal hover:opacity-90 disabled:opacity-50" aria-label="Send" title="Send (Enter)">
+            <button type="submit" disabled={busy} className="discussion-send flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green text-charcoal hover:opacity-90 disabled:opacity-50" aria-label="Send" title="Send (Enter)">
               <IconSend />
             </button>
           </div>

@@ -5238,3 +5238,407 @@ textarea.enquiry-field {
   transform: translate(-50%, -50%) scale(1.6);
   box-shadow: 0 0 0 4px rgba(140, 198, 63, 0.25);
 }
+/* 33. Discussions as one glossy chat screen, like WhatsApp Web (Hari's samples, 3 Dec 2026): a floating frosted panel,
+       the chat list on the left (round avatars by type, a glowing open chat, green unread bubbles), the open chat on
+       the right (frosted bubbles from others, navy ones for mine, a glass message bar with a green Send), and a new
+       discussion in the same panel with round icon buttons that open small popups. Look only. */
+.design-scope .discussions-shell {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 28px;
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow), 0 40px 80px -40px rgba(18, 31, 47, 0.35);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+@media (min-width: 1024px) {
+  .design-scope .discussions-shell {
+    margin-top: 0.25rem;
+  }
+}
+.design-scope .discussions-list {
+  border-color: var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12));
+}
+:root[data-theme="dark"] .design-scope .discussions-list {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
+}
+.design-scope .discussions-list-head {
+  border-color: var(--ui-glass-edge);
+  padding: 1rem 1rem 0.85rem;
+}
+.design-scope .discussions-heading {
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+/* "New discussion": a round glossy green button with a plus. */
+.design-scope .discussions-new-button {
+  height: 2.5rem;
+  width: 2.5rem;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0;
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -8px rgba(92, 154, 28, 0.8);
+  color: #10200a;
+  transition: transform 0.15s ease;
+}
+.design-scope .discussions-new-button:hover {
+  opacity: 1;
+  transform: translateY(-1px) scale(1.04);
+}
+.design-scope .discussions-new-label {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.design-scope .discussions-search input {
+  height: 2.6rem;
+  border-color: var(--ui-glass-edge);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06);
+}
+:root[data-theme="dark"] .design-scope .discussions-search input {
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussions-filter {
+  border-color: var(--ui-glass-edge);
+  padding: 0.3rem 0.85rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.45);
+  font-weight: 500;
+}
+:root[data-theme="dark"] .design-scope .discussions-filter {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.design-scope .discussions-filter-on,
+:root[data-theme="dark"] .design-scope .discussions-filter-on {
+  border-color: var(--site-navy-button-border, #0f1a26);
+  background: var(--site-navy-button, linear-gradient(180deg, #1e3144, #0d1824));
+  color: #ffffff;
+}
+/* Chat list rows: a round avatar coloured by type, the open one glowing. */
+.design-scope .discussion-row {
+  align-items: center;
+  margin: 0.15rem 0.5rem;
+  width: calc(100% - 1rem);
+  border: 1px solid transparent;
+  border-radius: 18px;
+  padding: 0.65rem 0.75rem;
+  transition: background 0.15s ease;
+}
+.design-scope .discussion-row:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+:root[data-theme="dark"] .design-scope .discussion-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussion-row-active,
+.design-scope .discussion-row-active:hover {
+  border-color: rgba(140, 198, 63, 0.55);
+  background: linear-gradient(160deg, rgba(140, 198, 63, 0.18), rgba(255, 255, 255, 0.55));
+  box-shadow: 0 10px 22px -16px rgba(92, 154, 28, 0.8);
+}
+:root[data-theme="dark"] .design-scope .discussion-row-active,
+:root[data-theme="dark"] .design-scope .discussion-row-active:hover {
+  background: linear-gradient(160deg, rgba(140, 198, 63, 0.18), rgba(255, 255, 255, 0.04));
+}
+.design-scope .discussion-row-kind,
+.design-scope .discussion-avatar {
+  display: inline-flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px -8px rgba(18, 31, 47, 0.45);
+  color: #ffffff;
+}
+.design-scope :is(.discussion-row-kind, .discussion-avatar) svg {
+  height: 1.15rem;
+  width: 1.15rem;
+}
+.design-scope :is(.discussion-row-kind-project, .discussion-avatar-project) {
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+}
+.design-scope :is(.discussion-row-kind-internal, .discussion-avatar-internal) {
+  background: linear-gradient(160deg, #a6dc5c, #5c9a1c);
+}
+.design-scope :is(.discussion-row-kind-client_staff, .discussion-avatar-client_staff) {
+  background: linear-gradient(160deg, #9fd4ff, #2f86cc);
+}
+.design-scope .discussion-avatar-new {
+  background: var(--ui-glass-sheen), rgba(140, 198, 63, 0.25);
+  color: #4f8a17;
+}
+:root[data-theme="dark"] .design-scope .discussion-avatar-new {
+  color: #a8e05f;
+}
+.design-scope .discussion-unread {
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: 0 4px 10px -4px rgba(92, 154, 28, 0.8);
+}
+.design-scope .discussions-section-label {
+  padding-left: 1.25rem;
+}
+.design-scope .discussion-person-row {
+  margin: 0.1rem 0.5rem;
+  width: calc(100% - 1rem);
+  border-radius: 18px;
+}
+.design-scope .discussion-person-cta {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background: var(--ui-glass-sheen);
+  color: #4f8a17;
+}
+/* The right side: header, messages, bubbles and the message bar. */
+.design-scope .discussions-chat {
+  background: transparent;
+}
+.design-scope :is(.discussion-head, .discussion-start-head) {
+  border-color: var(--ui-glass-edge);
+  padding: 0.85rem 1.1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.15));
+}
+:root[data-theme="dark"] .design-scope :is(.discussion-head, .discussion-start-head) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+}
+.design-scope .discussion-messages {
+  background:
+    radial-gradient(30rem 18rem at 100% 0%, rgba(124, 196, 255, 0.12), transparent 70%),
+    radial-gradient(30rem 18rem at 0% 100%, rgba(140, 198, 63, 0.1), transparent 70%);
+}
+.design-scope .discussion-bubble {
+  border-radius: 20px;
+  padding: 0.6rem 0.9rem;
+}
+.design-scope .discussion-bubble-theirs {
+  border-color: var(--ui-glass-edge);
+  border-bottom-left-radius: 6px;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.78);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+:root[data-theme="dark"] .design-scope .discussion-bubble-theirs {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.06);
+}
+/* Mine: BMU navy with white text (the time, ticks and menu turn light too). */
+.design-scope .discussion-bubble-mine,
+:root[data-theme="dark"] .design-scope .discussion-bubble-mine {
+  border-bottom-right-radius: 6px;
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 24px -14px rgba(18, 31, 47, 0.7);
+  color: #ffffff;
+}
+.design-scope .discussion-bubble-mine :is(.text-charcoal, .text-ink, p) {
+  color: #ffffff;
+}
+.design-scope .discussion-bubble-mine .text-ink-muted,
+.design-scope .discussion-bubble-mine button {
+  color: rgba(255, 255, 255, 0.72);
+}
+.design-scope .discussion-reply-bar {
+  border-color: var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.5));
+}
+:root[data-theme="dark"] .design-scope .discussion-reply-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.05));
+}
+.design-scope .discussion-reply-input {
+  border-color: var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06), 0 0 0 1px rgba(18, 31, 47, 0.04);
+}
+:root[data-theme="dark"] .design-scope .discussion-reply-input {
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussion-reply-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.3), 0 0 0 1px rgba(140, 198, 63, 0.8);
+}
+.design-scope .discussion-send {
+  background: linear-gradient(180deg, #a6dc5c, #6fae2a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 18px -8px rgba(92, 154, 28, 0.85);
+  color: #10200a;
+}
+/* The welcome when nothing is open. */
+.design-scope .discussions-welcome {
+  background: transparent;
+}
+.design-scope .discussions-welcome-icon {
+  display: inline-flex;
+  height: 4.5rem;
+  width: 4.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  background: var(--ui-glass-sheen), rgba(140, 198, 63, 0.16);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: #4f8a17;
+}
+.design-scope .discussions-welcome-icon svg {
+  height: 1.9rem;
+  width: 1.9rem;
+}
+:root[data-theme="dark"] .design-scope .discussions-welcome-icon {
+  color: #a8e05f;
+}
+/* A new discussion: round icon buttons in the header, each opening a small glass popup. */
+.discussion-start-head {
+  position: relative;
+}
+.discussion-start-icon {
+  position: relative;
+  display: inline-flex;
+  height: 2.4rem;
+  width: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-charcoal);
+}
+.design-scope .discussion-start-icon {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.6);
+  box-shadow: var(--ui-glass-panel-shadow);
+  color: var(--ink);
+  transition: transform 0.15s ease;
+}
+:root[data-theme="dark"] .design-scope .discussion-start-icon {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.05);
+}
+.design-scope .discussion-start-icon:hover {
+  transform: translateY(-1px);
+}
+.discussion-start-icon-on,
+.design-scope .discussion-start-icon-on,
+:root[data-theme="dark"] .design-scope .discussion-start-icon-on {
+  border-color: #0f1a26;
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+  color: #ffffff;
+}
+.discussion-start-icon-error,
+.design-scope .discussion-start-icon-error {
+  border-color: #d9534f;
+  box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.25);
+  color: #b4432c;
+}
+.discussion-start-icon-badge {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  display: inline-flex;
+  height: 1.1rem;
+  min-width: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 0.25rem;
+  background: #8cc63f;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #10200a;
+}
+.discussion-start-back {
+  display: inline-flex;
+  height: 2.2rem;
+  width: 2.2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+.discussion-start-pop {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0.75rem;
+  z-index: 30;
+  width: min(24rem, calc(100% - 1.5rem));
+  max-height: min(28rem, 60vh);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 0.9rem;
+  background: var(--color-surface-raised, #fff);
+  box-shadow: 0 20px 40px -20px rgba(18, 31, 47, 0.45);
+}
+.design-scope .discussion-start-pop {
+  border-color: var(--ui-glass-edge);
+  border-radius: 22px;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.92);
+  box-shadow: var(--ui-glass-panel-shadow), 0 30px 60px -30px rgba(18, 31, 47, 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  animation: discussion-pop-in 0.16s ease-out;
+}
+:root[data-theme="dark"] .design-scope .discussion-start-pop {
+  background: var(--ui-glass-sheen), rgba(14, 22, 32, 0.94);
+}
+@keyframes discussion-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.discussion-start-option {
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+}
+.design-scope .discussion-start-option {
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.5);
+}
+:root[data-theme="dark"] .design-scope .discussion-start-option {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.discussion-start-option-on,
+.design-scope .discussion-start-option-on,
+:root[data-theme="dark"] .design-scope .discussion-start-option-on {
+  border-color: #0f1a26;
+  background: linear-gradient(160deg, #2b4560, #121f2f);
+  color: #ffffff;
+}
+.discussion-start-note {
+  max-width: 28rem;
+  font-size: 0.85rem;
+  color: var(--color-ink-muted);
+}
+.design-scope .discussion-start-note {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.5);
+  box-shadow: var(--ui-glass-panel-shadow);
+}
+:root[data-theme="dark"] .design-scope .discussion-start-note {
+  background: var(--ui-glass-sheen), rgba(255, 255, 255, 0.04);
+}
+.discussion-person-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.design-scope .discussion-person-chip {
+  border-color: rgba(140, 198, 63, 0.55);
+  background: rgba(140, 198, 63, 0.16);
+}
+/* Phone: the panel is a little less rounded so it uses the width. */
+@media (max-width: 767px) {
+  .design-scope .discussions-shell {
+    border-radius: 22px;
+  }
+}
