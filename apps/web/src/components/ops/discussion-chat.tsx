@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
+import type { EmojiClickData, EmojiStyle, Theme } from "emoji-picker-react";
 import type { OpsThreadSummary, OpsThreadView, SentFile } from "@bmu/shared";
 import { LoadState, PageTitle } from "@/components/ui";
 import { useActions } from "@/components/actions/actions-provider";
 import { RowMenu } from "@/components/actions/row-menu";
-import { EmptyAdd, errMsg } from "@/components/ops/kit";
-import { DiscussionDrawer } from "@/components/ops/discussion-drawer";
+import { errMsg } from "@/components/ops/kit";
+import { DiscussionStartPanel } from "@/components/ops/discussion-drawer";
 import { MessageToRequestDrawer } from "@/components/ops/message-to-request";
 import { PendingFiles, SENT_FILE_MAX } from "@/components/sent-files";
 import { api } from "@/lib/api";
@@ -50,11 +53,32 @@ const AVATAR_TONES = ["bg-green/30", "bg-amber/60", "bg-red/30", "bg-grey/50", "
 const avatarTone = (name: string) => AVATAR_TONES[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length];
 const discussionUrl = (id?: string) => (id ? `/team/discussions/${id}` : "/team/discussions");
 
+// Emoji picker (Hari, 3 Dec 2026: like WhatsApp). Loaded only when someone opens it, so the chat stays fast.
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), { ssr: false, loading: () => <p className="ui-loading p-4 text-sm text-ink-muted">Loading emoji…</p> });
+
 // Line icons (no icon package in this project)
 const svg = "h-5 w-5 shrink-0";
 const IconPlus = () => (
   <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
     <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+const IconPaperclip = () => (
+  <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V5.75a3 3 0 0 1 6 0v10a1.5 1.5 0 0 1-3 0V7" />
+  </svg>
+);
+const IconSmile = () => (
+  <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" />
+    <path d="M9 9.5h.01M15 9.5h.01" strokeWidth={2.6} />
+  </svg>
+);
+const IconSticker = () => (
+  <svg className={svg} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M20 13V8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h5" />
+    <path d="M20 13a7 7 0 0 1-7 7v-3a4 4 0 0 1 4-4h3Z" />
   </svg>
 );
 const IconSearch = () => (
@@ -359,12 +383,28 @@ function Avatar({ name, size = "h-9 w-9" }: { name: string; size?: string }) {
  * discussion. Phone and tablet: the list first, tap one to open it, ← goes back. Desktop: list left, discussion right.
  * Used by /team/discussions (nothing open) and /team/discussions/<id> (that one open, e.g. from a notification).
  */
+/** The type filter as pills (same values as before: everything, project, internal, client chats). */
+const KIND_FILTERS: { value: string; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "project", label: "Project" },
+  { value: "internal", label: "Internal" },
+  { value: "client_staff", label: "Client" },
+];
+
+/**
+ * v63 (Hari, 3 Dec 2026): Discussions as one glossy chat screen, like WhatsApp Web: the list on the left (search finds
+ * discussions and people; tap a person to start one with them), the open discussion or a new one on the right (no more
+ * drawer: DiscussionStartPanel), and a calm welcome when nothing is open. Same data, same steps.
+ */
 export function DiscussionsLayout({ openId, startNew = false }: { openId?: string; startNew?: boolean }) {
   const router = useRouter();
   const { notify } = useActions();
   const list = useLoad(() => api.ops.threads.list());
+  // People for the search ("message someone"), from the same list the new-discussion picker uses.
+  const opts = useLoad(() => api.ops.threads.options());
   const [selectedId, setSelectedId] = useState<string | undefined>(openId);
   const [creating, setCreating] = useState(startNew);
+  const [startPeople, setStartPeople] = useState<string[]>();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
 
@@ -375,85 +415,128 @@ export function DiscussionsLayout({ openId, startNew = false }: { openId?: strin
     return () => clearInterval(t);
   }, [refreshList]);
 
-  const rows = (list.data ?? []).filter((t) => (!kind || t.kind === kind) && (!q.trim() || [t.title, t.client?.name, t.engagement].some((x) => x?.toLowerCase().includes(q.trim().toLowerCase()))));
+  const needle = q.trim().toLowerCase();
+  const rows = (list.data ?? []).filter((t) => (!kind || t.kind === kind) && (!needle || [t.title, t.client?.name, t.engagement, t.lastMessage?.body, t.lastMessage?.author].some((x) => x?.toLowerCase().includes(needle))));
+  const peopleHits = needle ? (opts.data?.people ?? []).filter((p) => [p.name, p.department, p.title].some((x) => x?.toLowerCase().includes(needle))).slice(0, 8) : [];
 
   /** Opens a discussion without reloading the page; the address follows so it can be shared or refreshed. */
   function open(id?: string) {
+    setCreating(false);
     setSelectedId(id);
     window.history.replaceState(null, "", discussionUrl(id));
   }
+  /** A new discussion in the right panel, optionally with someone already added (from the people search). */
+  function startWith(people?: string[]) {
+    setStartPeople(people);
+    setCreating(true);
+  }
 
+  const rightOpen = creating || !!selectedId;
   return (
     <>
-      <PageTitle title="Discussions" subtitle="Project threads for everyone on a client, internal threads for the people you add, and chats with your clients." />
+      {/* The classic look keeps its page title; the new one shows "Discussions" inside the chat panel. */}
+      <div className="classic-only">
+        <PageTitle title="Discussions" subtitle="Project threads for everyone on a client, internal threads for the people you add, and chats with your clients." />
+      </div>
       {!list.data ? (
         <LoadState loading={list.loading} error={list.error} />
-      ) : list.data.length === 0 && !selectedId ? (
-        <EmptyAdd
-          title="No discussions yet"
-          body="Start one about a project, or an internal thread with the people who need to weigh in."
-          action={
-            <button type="button" onClick={() => setCreating(true)} className="inline-flex items-center gap-2 rounded-md bg-green px-4 py-2 text-sm font-medium text-charcoal hover:opacity-90" data-testid="new-discussion">
-              <IconPlus /> New discussion
-            </button>
-          }
-        />
       ) : (
-        <div className="mb-20 grid overflow-hidden rounded-xl border border-border bg-surface-raised lg:mb-0 lg:h-[min(calc(100vh-260px),780px)] lg:min-h-[420px] lg:grid-cols-[340px_1fr]" data-testid="discussions-layout">
+        // Hari, 3 Dec 2026: glass waves sit behind the chat box (new look only); the box is frosted glass over them.
+        <div className="discussions-stage relative isolate">
+        <div aria-hidden className="discussions-stage-waves pointer-events-none absolute -z-10 hidden" />
+        <div className="discussions-shell mb-20 grid overflow-hidden rounded-xl border border-border bg-surface-raised lg:mb-0 lg:h-[min(calc(100vh-210px),860px)] lg:min-h-[460px] lg:grid-cols-[360px_1fr]" data-testid="discussions-layout">
           {/* Discussion list */}
-          <div className={`min-w-0 border-border lg:flex lg:min-h-0 lg:flex-col lg:border-r ${selectedId ? "hidden" : "flex flex-col"}`} data-testid="discussions-list">
-            <div className="grid gap-2 border-b border-border p-3">
-              <button type="button" onClick={() => setCreating(true)} className="flex items-center justify-center gap-2 rounded-md bg-green px-4 py-2.5 text-sm font-medium text-charcoal hover:opacity-90" data-testid="new-discussion">
-                <IconPlus /> New discussion
-              </button>
-              <input
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm placeholder:text-ink-muted"
-                placeholder="Search title or client"
-                aria-label="Search discussions"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              <select className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" aria-label="Filter by type" value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="">All discussions</option>
-                <option value="project">Project</option>
-                <option value="internal">Internal</option>
-                <option value="client_staff">Client chats</option>
-              </select>
+          <div className={`discussions-list min-w-0 border-border lg:flex lg:min-h-0 lg:flex-col lg:border-r ${rightOpen ? "hidden" : "flex flex-col"}`} data-testid="discussions-list">
+            <div className="discussions-list-head grid gap-3 border-b border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="discussions-heading font-display text-xl font-semibold text-charcoal">Discussions</h1>
+                <button type="button" onClick={() => startWith()} className="discussions-new-button flex items-center gap-2 rounded-md bg-green px-3 py-2 text-sm font-medium text-charcoal hover:opacity-90" aria-label="New discussion" title="New discussion" data-testid="new-discussion">
+                  <IconPlus />
+                  <span className="discussions-new-label">New discussion</span>
+                </button>
+              </div>
+              <div className="discussions-search relative">
+                <span className="discussions-search-icon pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted">
+                  <IconSearch />
+                </span>
+                <input
+                  className="w-full rounded-md border border-border bg-surface py-2 pr-3 pl-9 text-sm placeholder:text-ink-muted"
+                  placeholder="Search people, discussions or messages"
+                  aria-label="Search discussions and people"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </div>
+              <div className="discussions-filters flex flex-wrap gap-1.5" role="radiogroup" aria-label="Filter by type">
+                {KIND_FILTERS.map((f) => (
+                  <button key={f.value} type="button" role="radio" aria-checked={kind === f.value} onClick={() => setKind(f.value)} className={`discussions-filter rounded-full border border-border px-3 py-1 text-xs ${kind === f.value ? "discussions-filter-on bg-charcoal text-ivory" : "text-ink-muted hover:text-ink"}`}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <ul aria-label="Discussions" className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
               {rows.map((t) => (
                 <li key={t.id}>
-                  <DiscussionRow t={t} active={t.id === selectedId} onOpen={() => open(t.id)} />
+                  <DiscussionRow t={t} active={t.id === selectedId && !creating} onOpen={() => open(t.id)} />
                 </li>
               ))}
-              {rows.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-muted">No discussions match.</li>}
+              {list.data.length === 0 && !needle && (
+                <li className="discussions-list-empty px-6 py-10 text-center text-sm text-ink-muted">No discussions yet. Search for someone above, or press New discussion.</li>
+              )}
+              {(list.data.length > 0 || needle) && rows.length === 0 && peopleHits.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-muted">Nothing matches “{q.trim()}”.</li>}
+              {peopleHits.length > 0 && (
+                <>
+                  <li className="discussions-section-label px-4 pt-3 pb-1 text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">People</li>
+                  {peopleHits.map((p) => (
+                    <li key={p.id}>
+                      <button type="button" onClick={() => startWith([p.id])} className="discussion-person-row flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-canvas" data-testid="discussion-person">
+                        <Avatar name={p.name} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-charcoal">{p.name}</span>
+                          <span className="block truncate text-xs text-ink-muted">{[p.title, p.department].filter(Boolean).join(" · ") || "Team member"}</span>
+                        </span>
+                        <span className="discussion-person-cta text-xs font-medium text-ink-muted">Message</span>
+                      </button>
+                    </li>
+                  ))}
+                </>
+              )}
             </ul>
           </div>
 
-          {/* Open discussion */}
-          <section className={`min-w-0 lg:block lg:h-full lg:min-h-0 ${selectedId ? "block" : "hidden"}`} data-testid="discussion-panel">
-            {selectedId ? (
+          {/* Open discussion, a new one, or the welcome */}
+          <section className={`discussions-chat min-w-0 lg:block lg:h-full lg:min-h-0 ${rightOpen ? "block" : "hidden"}`} data-testid="discussion-panel">
+            {creating ? (
+              <DiscussionStartPanel
+                key={(startPeople ?? []).join(",") || "new"}
+                people={startPeople}
+                onCancel={() => setCreating(false)}
+                onSaved={(id, m) => {
+                  notify(m);
+                  setCreating(false);
+                  router.push(discussionUrl(id));
+                }}
+              />
+            ) : selectedId ? (
               <DiscussionPanel key={selectedId} id={selectedId} onBack={() => open(undefined)} onPosted={() => list.refresh()} onOpened={() => list.refresh()} />
             ) : (
-              <div className="flex h-full min-h-80 flex-col items-center justify-center gap-2 bg-ivory p-6 text-center text-sm text-ink-muted">
-                <span className="text-ink-muted">
+              <div className="discussions-welcome flex h-full min-h-80 flex-col items-center justify-center gap-3 bg-ivory p-8 text-center">
+                <span className="discussions-welcome-icon text-ink-muted">
                   <IconChat />
                 </span>
-                Pick a discussion on the left to read and reply.
+                <p className="discussions-welcome-title font-display text-lg font-semibold text-charcoal">{list.data.length ? "Pick a discussion to read and reply" : "Your discussions will appear here"}</p>
+                <p className="max-w-sm text-sm text-ink-muted">
+                  {list.data.length
+                    ? "Choose one on the left, or start a new one with the people who need to weigh in."
+                    : "Search for a teammate on the left to send them a message, or start a project thread for a client's team."}
+                </p>
               </div>
             )}
           </section>
         </div>
+        </div>
       )}
-      <DiscussionDrawer
-        open={creating}
-        onClose={() => setCreating(false)}
-        onSaved={(id, m) => {
-          notify(m);
-          setCreating(false);
-          router.push(discussionUrl(id));
-        }}
-      />
     </>
   );
 }
@@ -471,9 +554,9 @@ function DiscussionRow({ t, active, onOpen }: { t: OpsThreadSummary; active: boo
       onClick={onOpen}
       aria-current={active ? "true" : undefined}
       data-thread={t.title}
-      className={`flex w-full items-start gap-3 border-b border-l-4 border-b-border px-4 py-3 text-left ${active ? "border-l-green bg-green/15" : "border-l-transparent hover:bg-canvas"}`}
+      className={`discussion-row flex w-full items-start gap-3 border-b border-l-4 border-b-border px-4 py-3 text-left ${active ? "discussion-row-active border-l-green bg-green/15" : "border-l-transparent hover:bg-canvas"}`}
     >
-      <span className="mt-0.5 text-ink-muted" title={kindLabel(t.kind)}>
+      <span className={`discussion-row-kind discussion-row-kind-${t.kind} mt-0.5 text-ink-muted`} title={kindLabel(t.kind)}>
         {t.kind === "internal" ? <IconPeople /> : <IconChat />}
       </span>
       <span className="min-w-0 flex-1">
@@ -484,7 +567,7 @@ function DiscussionRow({ t, active, onOpen }: { t: OpsThreadSummary; active: boo
         <span className="flex items-center justify-between gap-2">
           <span className={`truncate text-sm ${unread ? "font-medium text-charcoal" : "text-ink-muted"}`}>{last}</span>
           {unread > 0 && (
-            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-green px-1.5 text-[11px] font-bold text-charcoal" aria-label={`${unread} unread`} data-testid="discussion-unread">
+            <span className="discussion-unread flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-green px-1.5 text-[11px] font-bold text-charcoal" aria-label={`${unread} unread`} data-testid="discussion-unread">
               {unread}
             </span>
           )}
@@ -781,6 +864,54 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
   // v38: files (v39: and links) to send with the reply; they go to Files for the people in this discussion.
   const [files, setFiles] = useState<SentFile[]>([]);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  // Emoji / GIF / Sticker tabs at the bottom, like WhatsApp. GIF and Sticker are placeholders for now (Hari, 3 Dec 2026).
+  const [emojiTab, setEmojiTab] = useState<"emoji" | "gif" | "sticker">("emoji");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const emojiBox = useRef<HTMLDivElement>(null);
+  const emojiPop = useRef<HTMLDivElement>(null);
+  // The card floats above the page (like our glass dropdowns), just over the smiley, so a short chat panel never cuts it.
+  const [emojiPlace, setEmojiPlace] = useState<{ left: number; bottom: number; height: number }>();
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const place = () => {
+      const r = emojiBox.current?.closest("form")?.getBoundingClientRect();
+      if (!r) return;
+      const width = Math.min(352, innerWidth - 24);
+      setEmojiPlace({ left: Math.max(12, Math.min(r.left + 12, innerWidth - width - 12)), bottom: innerHeight - r.top + 8, height: Math.max(220, Math.min(400, r.top - 80)) });
+    };
+    place();
+    addEventListener("resize", place);
+    addEventListener("scroll", place, true);
+    return () => {
+      removeEventListener("resize", place);
+      removeEventListener("scroll", place, true);
+    };
+  }, [emojiOpen]);
+  // Click outside the emoji button + picker, or Esc, closes the picker.
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const away = (e: MouseEvent) => !emojiBox.current?.contains(e.target as Node) && !emojiPop.current?.contains(e.target as Node) && setEmojiOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setEmojiOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [emojiOpen]);
+  /** Puts the picked emoji where the cursor is in the message (the picker stays open for more, like WhatsApp). */
+  function addEmoji(d: EmojiClickData) {
+    const el = input.current;
+    const from = el?.selectionStart ?? body.length;
+    const to = el?.selectionEnd ?? body.length;
+    setBody((b) => b.slice(0, from) + d.emoji + b.slice(to));
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(from + d.emoji.length, from + d.emoji.length);
+    });
+  }
   const [searchOpen, setSearchOpen] = useState(false);
   const [find, setFind] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
@@ -962,8 +1093,11 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
   return (
     <div className="relative flex flex-col lg:h-full">
       {/* Header: tap the name to open Discussion info (like WhatsApp's group info) */}
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+      <div className="discussion-head flex items-center gap-3 border-b border-border px-4 py-3">
         {back}
+        <span className={`discussion-avatar discussion-avatar-${t.kind}`} aria-hidden>
+          {t.kind === "internal" ? <IconPeople /> : <IconChat />}
+        </span>
         <button type="button" onClick={() => setInfoOpen(true)} className="min-w-0 flex-1 text-left" aria-label={`Discussion info: ${t.title}`} data-testid="discussion-info-open">
           <span className="block truncate text-base font-semibold text-charcoal">{t.title}</span>
           <span className="block truncate text-xs text-ink-muted">{subtitle}</span>
@@ -987,11 +1121,11 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
       )}
 
       {/* Messages */}
-      <ol className="max-h-[60vh] min-h-80 space-y-3 overflow-y-auto bg-ivory p-4 lg:max-h-none lg:min-h-0 lg:flex-1" aria-label="Messages">
+      <ol className="discussion-messages max-h-[60vh] min-h-80 space-y-3 overflow-y-auto bg-ivory p-4 lg:max-h-none lg:min-h-0 lg:flex-1" aria-label="Messages">
         {shown.map((m) => (
           <li key={m.id} className={`flex items-end gap-2 ${m.mine ? "justify-end" : "justify-start"}`} data-message={m.id}>
             {!m.mine && <Avatar name={m.author} />}
-            <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-sm sm:max-w-[70%] ${m.mine ? "rounded-br-sm bg-green/25 text-charcoal" : "rounded-bl-sm border border-border bg-paper text-charcoal"}`}>
+            <div className={`discussion-bubble max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-sm sm:max-w-[70%] ${m.mine ? "discussion-bubble-mine rounded-br-sm bg-green/25 text-charcoal" : "discussion-bubble-theirs rounded-bl-sm border border-border bg-paper text-charcoal"}`}>
               {!m.mine && (
                 <p className="mb-0.5 text-xs font-semibold text-charcoal">
                   {m.author}
@@ -1063,7 +1197,7 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
 
       {/* Reply bar */}
       {t.canPost ? (
-        <form onSubmit={send} className="grid gap-2 border-t border-border bg-paper p-3">
+        <form onSubmit={send} className="discussion-reply-bar relative grid gap-2 border-t border-border bg-paper p-3">
           <PendingFiles files={files} onRemove={(fid) => setFiles((x) => x.filter((y) => y.id !== fid))} />
           {files.length > 0 && <span className="text-xs text-ink-muted">{t.kind === "internal" ? "Only the people in this discussion see the files (also in their Files)." : t.kind === "client_staff" ? "The client gets these files with your message." : "Everyone on this client's team sees the files (also in their Files)."}</span>}
           <div className="flex items-end gap-2">
@@ -1073,11 +1207,12 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
                 onClick={() => setAttachOpen((x) => !x)}
                 className={`mb-1 rounded-full p-2 text-charcoal hover:bg-canvas ${attachOpen ? "bg-canvas" : ""}`}
                 aria-label="Attach files or add a link"
+                title="Attach"
                 aria-haspopup="menu"
                 aria-expanded={attachOpen}
                 data-testid="discussion-attach-toggle"
               >
-                <IconPlus />
+                <IconPaperclip />
               </button>
               {attachOpen && (
                 <AttachMenu
@@ -1092,7 +1227,53 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
                 />
               )}
             </div>
+            <div ref={emojiBox} className="discussion-emoji">
+              <button
+                type="button"
+                onClick={() => (setEmojiOpen((x) => !x), setAttachOpen(false))}
+                className={`discussion-emoji-button mb-1 rounded-full p-2 text-charcoal hover:bg-canvas ${emojiOpen ? "discussion-emoji-button-on bg-canvas" : ""}`}
+                aria-label="Emoji"
+                title="Emoji"
+                aria-expanded={emojiOpen}
+                data-testid="discussion-emoji-toggle"
+              >
+                <IconSmile />
+              </button>
+              {emojiOpen && emojiPlace && createPortal(
+                <div ref={emojiPop} className="discussion-emoji-pop fixed z-[90] w-[min(352px,calc(100vw-1.5rem))] overflow-hidden rounded-[22px] border border-border bg-surface" style={{ left: emojiPlace.left, bottom: emojiPlace.bottom }} data-testid="discussion-emoji-picker">
+                  {emojiTab === "emoji" ? (
+                  <EmojiPicker
+                    onEmojiClick={addEmoji}
+                    theme={(document.documentElement.dataset.theme === "dark" ? "dark" : "light") as Theme}
+                    emojiStyle={"native" as EmojiStyle}
+                    searchPlaceHolder="Search emoji"
+                    previewConfig={{ showPreview: false }}
+                    lazyLoadEmojis
+                    width="100%"
+                    height={emojiPlace.height}
+                  />
+                  ) : (
+                    <div style={{ height: emojiPlace.height }} className="discussion-emoji-soon flex flex-col items-center justify-center gap-2 px-8 text-center" data-testid={`discussion-${emojiTab}-soon`}>
+                      <span className="discussion-emoji-soon-badge flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold">{emojiTab === "gif" ? "GIF" : <IconSticker />}</span>
+                      <p className="font-semibold text-charcoal">{emojiTab === "gif" ? "GIFs" : "Stickers"} are coming soon</p>
+                      <p className="text-xs text-ink-muted">For now, attach a GIF or picture with the paperclip. It shows in the chat as a picture.</p>
+                    </div>
+                  )}
+                  <div className="discussion-emoji-tabs flex justify-center p-2.5" role="tablist" aria-label="Emoji, GIF or sticker">
+                    <div className="discussion-emoji-tabs-group flex rounded-full border border-border">
+                      {([["emoji", "Emoji"], ["gif", "GIF"], ["sticker", "Stickers"]] as const).map(([key, label]) => (
+                        <button key={key} type="button" role="tab" aria-selected={emojiTab === key} aria-label={label} title={label} onClick={() => setEmojiTab(key)} className={`discussion-emoji-tab flex h-9 w-[4.5rem] items-center justify-center text-xs font-bold ${emojiTab === key ? "discussion-emoji-tab-on" : ""}`}>
+                          {key === "emoji" ? <IconSmile /> : key === "gif" ? "GIF" : <IconSticker />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>,
+                document.body,
+              )}
+            </div>
             <textarea
+              ref={input}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
@@ -1106,9 +1287,9 @@ function DiscussionPanel({ id, onBack, onPosted, onOpened }: { id: string; onBac
               rows={1}
               maxLength={4000}
               placeholder="Type a message"
-              className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl border border-border bg-surface px-4 py-2.5 text-sm placeholder:text-ink-muted"
+              className="discussion-reply-input max-h-40 min-h-11 flex-1 resize-none rounded-3xl border border-border bg-surface px-4 py-2.5 text-sm placeholder:text-ink-muted"
             />
-            <button type="submit" disabled={busy} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green text-charcoal hover:opacity-90 disabled:opacity-50" aria-label="Send" title="Send (Enter)">
+            <button type="submit" disabled={busy} className="discussion-send flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green text-charcoal hover:opacity-90 disabled:opacity-50" aria-label="Send" title="Send (Enter)">
               <IconSend />
             </button>
           </div>

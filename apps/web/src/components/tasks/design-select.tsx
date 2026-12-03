@@ -46,6 +46,7 @@ export function DesignSelect({
   className = "",
   disabled,
   "aria-label": ariaLabel,
+  "data-testid": testId,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -53,6 +54,8 @@ export function DesignSelect({
   className?: string;
   disabled?: boolean;
   "aria-label": string;
+  /** Optional test tag, put on the button. */
+  "data-testid"?: string;
 }) {
   const choices = readChoices(children);
   const selected = Math.max(0, choices.findIndex((c) => c.value === value));
@@ -177,6 +180,7 @@ export function DesignSelect({
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
         className={`design-select-button flex items-center justify-between gap-2 text-left ${className}`}
+        data-testid={testId}
       >
         <span className="min-w-0 truncate">{current?.label}</span>
         <svg aria-hidden viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

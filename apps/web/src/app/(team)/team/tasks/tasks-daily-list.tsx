@@ -202,7 +202,7 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
           </div>
         </div>
         {/* At a glance: Hari's big numbers beside the title (each number is also a filter). */}
-        <div className="tasks-stat-row grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4" data-testid="tasks-stats">
+        <div className="tasks-stat-row grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-[repeat(4,auto)]" data-testid="tasks-stats">
           {(
             [
               ["in_progress", "In progress", counts.in_progress, "default"],
@@ -211,7 +211,7 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
               ["done", "Done", counts.done, "default"],
             ] as [string, string, number, "default" | "warn"][]
           ).map(([k, label, v, tone]) => (
-            <button key={k} type="button" onClick={() => set({ status: f.status === k ? "" : k })} aria-pressed={f.status === k} title={f.status === k ? "Show all" : `Show only ${label}`} className={`-m-1 rounded-2xl p-1 text-left transition-colors hover:bg-ui-accent-soft/40 ${f.status === k ? "bg-ui-accent-soft/60" : ""}`}>
+            <button key={k} type="button" onClick={() => set({ status: f.status === k ? "" : k })} aria-pressed={f.status === k} title={f.status === k ? "Show all" : `Show only ${label}`} className={`tasks-stat-button text-left ${f.status === k ? "tasks-stat-button-on" : ""}`}>
               <StatTile value={v} label={label} tone={tone} testId={`tasks-stat-${k}`} />
             </button>
           ))}
@@ -239,16 +239,18 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
           </PillToggle>
         </PillGroup>
         {/* v77: export by week, month, or start and end date. */}
-        <button type="button" className={softPill} onClick={() => setExporting(true)} data-testid="task-export">
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" />
-          </svg>
-          Export
+        <button type="button" className="csv-button border border-border px-3 py-1.5 text-sm text-ink-muted hover:text-ink" onClick={() => setExporting(true)} data-testid="task-export">
+          <span aria-hidden className="csv-button-icon">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" />
+            </svg>
+          </span>
+          Export CSV
         </button>
       </div>
 
       {/* Filters: Hari's glass card. */}
-      <FilterPanel active={active} className="tasks-filter-card dash-panel mt-4 mb-6 overflow-hidden rounded-3xl! [&>p]:px-5 [&>p]:pt-4 [&>div]:px-5 [&>div]:pb-5" testId="task-filters">
+      <FilterPanel active={active} className="tasks-filter-card design-glass-panel mt-4 mb-5 overflow-hidden rounded-3xl! [&>p]:px-5 [&>p]:pt-4 [&>div]:px-5 [&>div]:pb-5" testId="task-filters">
         <Select redesign={redesign} value={f.show} onChange={(v) => set({ show: v as Filters["show"] })} label="Show">
           <option value="open">Open and recent</option>
           <option value="completed">Completed (all time)</option>
@@ -270,9 +272,9 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
             </option>
           ))}
         </Select>
-        {/* v77: "Date" sits inside the field (no label outside). */}
+        {/* Date: just the field ("Select date"), no label (Hari, 3 Dec 2026). */}
         {redesign ? (
-          <DesignDate className={designField} value={f.day} onChange={(v) => set({ day: v })} aria-label="Date" placeholder="Date" title="Tasks for this day" />
+          <DesignDate className={designField} value={f.day} onChange={(v) => set({ day: v })} aria-label="Date" title="Tasks for this day" />
         ) : (
           <input type="date" className="w-full border border-border bg-surface-raised px-2 py-1.5 text-sm" value={f.day} onChange={(e) => set({ day: e.target.value })} aria-label="Date" title="Date" />
         )}
@@ -358,7 +360,8 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
           canAssign={canAssign}
           onAssign={() => {
             setAdding(null);
-            openNew("task", {}, () => reload());
+            // Straight to the assign form (the "+ New → Task" chooser is skipped).
+            openNew("task", { assign: "1" }, () => reload());
           }}
           onClose={() => setAdding(null)}
           onSaved={(m, added) => {
@@ -416,7 +419,9 @@ function Select({ redesign, value, onChange, label, children }: { redesign: bool
 // Client share the rest and can shrink (long names wrap), so the row always fits inside the panel.
 // v78: one grid per day: every column is as wide as its widest entry, with the same space (gap-x) between all of them;
 // Task takes whatever room is left. Header, list and each row are subgrids of it, so they all line up. No scroll bar.
-const TABLE = "xl:grid xl:grid-cols-[auto_minmax(10rem,1fr)_auto_auto_auto_auto_auto_auto] xl:gap-x-8";
+// Hari, 3 Dec 2026: the same column widths on every day card, so Type, Client, Priority, Status… line up from one day
+// to the next (auto widths made each day's columns sit in a different place). Task takes the room that is left.
+const TABLE = "xl:grid xl:grid-cols-[3.25rem_minmax(10rem,1fr)_6.5rem_10rem_6rem_9.5rem_7rem_5.5rem] xl:gap-x-4";
 const ROW = "xl:col-span-full xl:grid xl:grid-cols-subgrid";
 
 function TaskLine({ t, n, mine, onOpen, onStart, onPause, busy, redesign }: { t: CoreTaskRow; n: number; mine: boolean; onOpen: () => void; onStart: () => void; onPause: () => void; busy: boolean; redesign: boolean }) {
