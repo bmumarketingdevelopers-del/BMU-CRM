@@ -50,7 +50,7 @@ afterAll(async () => {
 });
 
 describe('files sent in a discussion', () => {
-  it('reach the people in the discussion and leadership only', async () => {
+  it('reach only the people in the discussion (v78: leadership too, for internal ones)', async () => {
     const t = await http().post('/ops/threads').set(as('am')).send({ kind: 'internal', clientOrgId: ids.sunrise, title: `Brief ${stamp}`, message: 'See the file', participantIds: [ids.head] }).expect(201);
     ids.thread = t.body.id;
     const f = await http().post(`/ops/threads/${ids.thread}/attachments`).set(as('am')).attach('file', png, { filename: `moodboard-${stamp}.png`, contentType: 'image/png' }).expect(201);
@@ -63,9 +63,13 @@ describe('files sent in a discussion', () => {
     // In the discussion: the Department Head sees it in Files and can open it.
     expect((await listed('head', ids.discussionFile))?.source).toBe('discussion');
     await http().get(`/files/${ids.discussionFile}`).set(as('head')).expect(200);
-    // Leadership: Founder and Branch Manager yes; Finance (sees every other file) no.
-    expect(await listed('founder', ids.discussionFile)).toBeTruthy();
-    await http().get(`/files/${ids.discussionFile}`).set(as('admin')).expect(200);
+    // v78: an internal discussion is private to the people in it: the Founder and Branch Manager (not in it) don't see
+    // its files either; Finance (sees every other file) no.
+    expect(await listed('founder', ids.discussionFile)).toBeUndefined();
+    await http().get(`/files/${ids.discussionFile}`).set(as('admin')).expect(404);
+    // …and the discussion itself: not in their list, and it doesn't open.
+    expect(((await http().get('/ops/threads').set(as('founder')).expect(200)).body as { id: string }[]).some((x) => x.id === ids.thread)).toBe(false);
+    await http().get(`/ops/threads/${ids.thread}`).set(as('founder')).expect(404);
     expect(await listed('finance', ids.discussionFile)).toBeUndefined();
     await http().get(`/files/${ids.discussionFile}`).set(as('finance')).expect(404);
     // Not in it: a producer, the client.

@@ -25,7 +25,19 @@ type Sent = {
   sent: string[];
   /** v38: Founder / Branch Manager: every sent file too. */
   allSent: boolean;
+  /** v78: …except files sent only in internal discussions / groups they are not in (those stay private to the group). */
+  hiddenSent: string[];
 };
+
+/** v78: for the Founder / Branch Managers: files sent only in internal groups they did not start and are not in. */
+async function privateGroupFiles(prisma: PrismaService, me: Me): Promise<string[]> {
+  const [others, visible] = await Promise.all([
+    prisma.message.findMany({ where: { orgId: me.orgId, attachments: { isEmpty: false }, thread: { type: 'internal', NOT: [{ createdById: me.id }, { participantIds: { has: me.id } }] } }, select: { attachments: true } }),
+    sentFiles(prisma, me, 'all'),
+  ]);
+  const seen = new Set(visible);
+  return [...new Set(others.flatMap((m) => m.attachments))].filter((id) => !seen.has(id));
+}
 
 export type FileScope =
   | ({ all: true } & Sent)
@@ -65,12 +77,12 @@ async function sentFiles(prisma: PrismaService, me: Me, projectClients: 'all' | 
 }
 
 export async function fileScope(prisma: PrismaService, me: Me): Promise<FileScope> {
-  if (me.type !== 'staff') return { all: false, cmClients: [], headDepts: [], memberDept: null, workClients: [], headClients: [], sent: [], allSent: false };
+  if (me.type !== 'staff') return { all: false, cmClients: [], headDepts: [], memberDept: null, workClients: [], headClients: [], sent: [], allSent: false, hiddenSent: [] };
   const allSent = has(me, SENT_FILES_ALL);
   // Project threads are open to leadership; a Department Head's on the clients they may see (as in Discussions).
   const allProjects = has(me, ['founder', 'admin', 'am_lead']);
   const head = await headScope(prisma, me);
-  if (has(me, ALL_FILES)) return { all: true, allSent, sent: allSent ? [] : await sentFiles(prisma, me, allProjects ? 'all' : (head?.clientIds ?? [])) };
+  if (has(me, ALL_FILES)) return { all: true, allSent, sent: allSent ? [] : await sentFiles(prisma, me, allProjects ? 'all' : (head?.clientIds ?? [])), hiddenSent: allSent ? await privateGroupFiles(prisma, me) : [] };
   const self = await prisma.user.findUnique({ where: { id: me.id }, select: { departmentId: true } });
   const [managed, engs, myTasks] = await Promise.all([
     prisma.clientOrg.findMany({ where: { orgId: me.orgId, amUserId: me.id }, select: { id: true } }),
@@ -97,12 +109,13 @@ export async function fileScope(prisma: PrismaService, me: Me): Promise<FileScop
   const mine = engIds.length ? await prisma.engagement.findMany({ where: { id: { in: engIds } }, select: { clientOrgId: true } }) : [];
   const workClients = [...new Set([...mine.map((e) => e.clientOrgId), ...deptEngs.map((e) => e.clientOrgId), ...cmClients])];
   const sent = await sentFiles(prisma, me, allProjects ? 'all' : (head?.clientIds ?? [...new Set([...mine.map((e) => e.clientOrgId), ...cmClients])]));
-  return { all: false, cmClients, headDepts, memberDept: self?.departmentId ?? null, workClients, headClients: [...new Set(deptEngs.map((e) => e.clientOrgId))], sent, allSent };
+  return { all: false, cmClients, headDepts, memberDept: self?.departmentId ?? null, workClients, headClients: [...new Set(deptEngs.map((e) => e.clientOrgId))], sent, allSent, hiddenSent: [] };
 }
 
 /** The files a person may see, as a Prisma filter. */
 export function fileWhere(me: Me, s: FileScope): Prisma.FileWhereInput {
-  if (s.all && s.allSent) return {};
+  // v78: everything, except files sent only in internal groups they are not in (unless they uploaded them).
+  if (s.all && s.allSent) return s.hiddenSent.length ? { OR: [{ uploadedById: me.id }, { id: { notIn: s.hiddenSent } }] } : {};
   // v38: files sent in discussions and on tasks: only the people they were sent to (and the sender).
   const mine: Prisma.FileWhereInput[] = [{ uploadedById: me.id }, ...(s.sent.length ? [{ id: { in: s.sent } }] : [])];
   const notSent: Prisma.FileWhereInput = { NOT: { tags: { hasSome: SENT_FILE_TAGS } } };
@@ -130,7 +143,7 @@ function byDepartment(s: Extract<FileScope, { all: false }>, myDepts: string[]):
 /** Whether a person may see one file (same rules as fileWhere). */
 export function canSeeFile(me: Me, s: FileScope, f: { id: string; tags: string[]; uploadedById: string | null; clientOrgId: string | null; departmentId: string | null }) {
   if (f.uploadedById === me.id || s.sent.includes(f.id)) return true;
-  if (f.tags.some((t) => SENT_FILE_TAGS.includes(t))) return s.all && s.allSent;
+  if (f.tags.some((t) => SENT_FILE_TAGS.includes(t))) return s.all && s.allSent && !s.hiddenSent.includes(f.id);
   if (s.all) return true;
   if (f.clientOrgId && s.cmClients.includes(f.clientOrgId)) return true;
   if (f.departmentId && s.headDepts.includes(f.departmentId)) return true;
