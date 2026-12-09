@@ -5,7 +5,8 @@
 // buttons in the dark theme. Colours come only from the --ui-* names in globals.css, so every piece follows light and
 // dark. Look only: no data or behaviour lives here.
 import { outfit } from "@/lib/design-font";
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentType, CSSProperties, ReactNode } from "react";
+import type { IconProps } from "@phosphor-icons/react";
 
 /** The redesign's font (picked by Hari): Outfit (lib/design-font.ts), only in the redesign preview. */
 /** The redesign font for pieces that open outside the page (dropdown lists). */
@@ -100,6 +101,18 @@ const statusBg: Record<string, string> = {
 /** The task's status as a rounded pill, tinted by status. */
 export function StatusPill({ status, label }: { status: string; label: string }) {
   return <span className={`design-status-pill inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-ink ${statusBg[status] ?? "bg-ui-status-todo"}`}>{label}</span>;
+}
+
+export type IconTone = "green" | "amber" | "blue" | "violet" | "teal" | "navy" | "rose";
+
+/** A coloured glossy square with a line icon (section heads and list rows, like My workspace). Shows only in the new
+ *  look; the classic look never sees it. */
+export function IconTile({ icon: Icon, tone = "green", size = "md", className = "" }: { icon: ComponentType<IconProps>; tone?: IconTone; size?: "sm" | "md"; className?: string }) {
+  return (
+    <span aria-hidden className={`design-icon-tile design-icon-tile-${tone} design-icon-tile-${size} ${className}`}>
+      <Icon weight="duotone" />
+    </span>
+  );
 }
 
 /** A person's initials in a soft circle (no photos needed). */

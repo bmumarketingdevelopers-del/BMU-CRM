@@ -7,6 +7,7 @@ import Link from "next/link";
 import { use, useState } from "react";
 import { formatINR, quoteStatusLabels, type QuoteAcceptFileKind, type QuoteView } from "@bmu/shared";
 import { QuotationDocument } from "@/components/quotes/quotation-document";
+import { QuoteShareButton } from "@/components/share/share-button";
 import { Button, Input, LoadState, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -170,8 +171,10 @@ function TellPaid({ q, onDone }: { q: QuoteView; onDone: (v: QuoteView & { messa
   );
 }
 
-export default function ClientQuotePage({ params }: { params: Promise<{ id: string }> }) {
+export default function ClientQuotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ share?: string }> }) {
   const { id } = use(params);
+  // Hari, 9 Dec: the list's Share opens this page with ?share=1, which opens the Share pop-up.
+  const wantsShare = use(searchParams).share === "1";
   const loaded = useLoad(() => api.quotes.mineOne(id), { live: ["Quotation"] });
   const [fresh, setFresh] = useState<QuoteView>();
   const [msg, setMsg] = useState<string>();
@@ -213,7 +216,7 @@ export default function ClientQuotePage({ params }: { params: Promise<{ id: stri
         />
       )}
       {q.status === "sent" && !q.can.decide && <p className="mb-3 text-sm text-ink-muted">Your account Owner can accept or decline this quotation.</p>}
-      <QuotationDocument q={q} />
+      <QuotationDocument q={q} actions={<QuoteShareButton q={q} mine autoOpen={wantsShare} />} />
     </>
   );
 }

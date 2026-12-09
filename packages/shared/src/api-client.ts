@@ -53,6 +53,7 @@ import { commsApi } from "./api/comms.js";
 import { finance2Api } from "./api/finance2.js";
 import { integrationsApi } from "./api/integrations.js";
 import { v20Api, type SignInResult } from "./api/v20.js";
+import type { ShareEmailInput, ShareEmailResult } from "./service-flows.js";
 import type { ClientChatList, ClientFile, CreateRequest, DecideRequest, FinalDeliveryView, NotificationView, RequestView, ThreadAttachment, ThreadSummary, ThreadView } from "./requests.js";
 
 export type QcTemplateView = { id: string; key: string; name: string; version: number; items: string[] };
@@ -371,6 +372,8 @@ export function createApiClient(baseUrl: string, options: Options = {}) {
       delivery: () => request<FinalDeliveryView[]>("/client/delivery"),
       signOff: (engagementId: string) => post<FinalDeliveryView[]>(`/client/engagements/${engagementId}/sign-off`),
       files: () => request<ClientFile[]>("/client/files"),
+      /** Hari, 9 Dec: Share > Email from BMU Hub (a file the client can download, attached). */
+      shareEmailFile: (id: string, input: ShareEmailInput) => post<ShareEmailResult>(`/client/files/${id}/share-email`, input),
       thread: () => request<ThreadView>("/client/thread"),
       sendMessage: (body: string, attachmentIds: string[] = []) => post<ThreadView>("/client/thread/messages", { body, attachmentIds }),
       // Chat list and the BMU Owner (Founder) chat

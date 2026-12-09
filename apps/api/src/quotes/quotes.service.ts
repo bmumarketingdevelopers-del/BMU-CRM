@@ -54,6 +54,7 @@ import { CM_DESIGNATION, signingFileUrl, signsAsCm } from '../service/cm-signing
 import { sendStoredFile } from '../storage/file-store.js';
 import { founderSigner, readInvoiceBranding } from '../service/invoice-branding.service.js';
 import { ServiceBillingService } from '../service/service-billing.service.js';
+import { EmailService, emailSharedDocument, sharedPdf, type SharePdf } from '../service/email.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 
 type QuoteDb = NonNullable<Awaited<ReturnType<PrismaService['quotation']['findFirst']>>>;
@@ -75,7 +76,22 @@ export class QuotesService {
     private readonly billing: ServiceBillingService,
     private readonly payments: BillingService,
     private readonly ai: AiService,
+    private readonly email: EmailService,
   ) {}
+
+  /**
+   * Hari, 9 Dec 2026: "Email from BMU Hub" on the Share button. The PDF is made in the browser from the quotation on
+   * screen; here we check the person may see this quotation (team: they manage the client; client: it was sent to
+   * them) and that it is final (never a draft), then email it with the PDF attached.
+   */
+  async shareEmail(me: Me, id: string, mine: boolean, body: unknown, file: SharePdf | undefined, ip?: string) {
+    const q = mine ? await this.mineOne(me, id) : await this.get(me, id);
+    if (q.status === 'draft' && !q.finalized) throw new BadRequestException('Finalize the quotation first: a draft is not shared');
+    if (q.status === 'cancelled') throw new BadRequestException('This quotation was cancelled');
+    const r = await emailSharedDocument(this.email, me, { body, what: `Quotation ${q.number}`, fileName: `Quotation ${q.number}.pdf`, contentType: 'application/pdf', bytes: await sharedPdf(file), entity: 'Quotation', entityId: q.id });
+    await this.audit.log(me, 'quote.shared_by_email', 'Quotation', q.id, undefined, { to: r.to }, ip);
+    return r;
+  }
 
   // ------------------------------------------------------------------------------------------------ access
 

@@ -1,7 +1,13 @@
 // Every email the system sends goes through here. With SMTP_* set in .env it is really sent with nodemailer;
 // without it the email is only stored ("simulated") so Command Centre -> Outbox shows what would have gone out.
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Me } from '@bmu/shared';
 import { waitUntil } from '@vercel/functions';
+import { memoryStorage } from 'multer';
+import { readFile } from 'node:fs/promises';
+import { localFile } from '../storage/file-store.js';
+import { z } from 'zod';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isServerless } from '../runtime/process-role.js';
@@ -153,4 +159,61 @@ ${input.button ? `<p style="margin:24px 0 8px"><a href="${escapeHtml(appUrl(inpu
       await this.prisma.emailOutbox.update({ where: { id }, data: { status: 'failed', error: msg } });
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Hari, 9 Dec 2026: "Email from BMU Hub" on the Share button (quotations, invoices, files). One document goes to one
+// address, attached, with the sender's short note. The route that calls this first checks the person may see (and
+// share) that document; this checks the address and the size, then sends. Every send is in the Outbox and audit log.
+
+/** Up to 8 MB attached (mail servers stop at 10 to 25 MB, and an attachment grows by a third inside the email). */
+export const SHARE_EMAIL_MAX_BYTES = 8 * 1024 * 1024;
+
+/** The PDF the browser made, kept in memory only (never stored), up to the email limit. */
+export const sharePdfUpload = FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: SHARE_EMAIL_MAX_BYTES } });
+/** buffer: sent with the request (local); path: uploaded straight to storage first (Vercel, see storage/uploads.ts). */
+export type SharePdf = { buffer?: Buffer; path?: string; originalname: string; mimetype: string; size: number };
+
+const shareEmailBody = z.object({
+  to: z.string().trim().max(200).email('Enter a valid email address'),
+  note: z.string().trim().max(1000).optional(),
+});
+
+/** The PDF sent with the request: it must be there and be a PDF. */
+export async function sharedPdf(file: SharePdf | undefined): Promise<Buffer> {
+  if (!file || (!file.buffer?.length && !file.path)) throw new BadRequestException('The PDF did not arrive. Try again.');
+  if (file.mimetype !== 'application/pdf') throw new BadRequestException('Only a PDF can be sent');
+  if (file.size > SHARE_EMAIL_MAX_BYTES) throw new BadRequestException('This PDF is too big to email (8 MB at most). Share it from your device instead.');
+  return file.buffer?.length ? file.buffer : readFile(file.path!);
+}
+
+/** A stored file's bytes to attach (the size is checked first, so a big video is never read into memory). */
+export async function storedFileForEmail(f: { path: string; kind: string; sizeBytes: number | null }): Promise<Buffer> {
+  if (f.kind === 'link') throw new BadRequestException('This is a link, not a file: share the link instead');
+  if ((f.sizeBytes ?? 0) > SHARE_EMAIL_MAX_BYTES) throw new BadRequestException('This file is too big to email (8 MB at most). Share it from your device instead.');
+  return readFile(await localFile(f.path));
+}
+
+export async function emailSharedDocument(
+  email: EmailService,
+  me: Me,
+  doc: { body: unknown; what: string; fileName: string; contentType: string; bytes: Buffer; entity: string; entityId: string },
+) {
+  const p = shareEmailBody.safeParse(doc.body);
+  if (!p.success) throw new BadRequestException(p.error.issues[0]?.message ?? 'Check the email address');
+  if (!doc.bytes.length) throw new BadRequestException('Nothing to attach');
+  if (doc.bytes.length > SHARE_EMAIL_MAX_BYTES) throw new BadRequestException('This file is too big to email (8 MB at most). Share it from your device instead.');
+  const id = await email.send({
+    orgId: me.orgId,
+    to: p.data.to,
+    subject: `${doc.what} from ${me.name}`,
+    heading: doc.what,
+    paragraphs: [`${me.name} shared ${doc.what} with you. It is attached to this email.`, ...(p.data.note ? [p.data.note] : [])],
+    kind: 'shared_document',
+    entity: doc.entity,
+    entityId: doc.entityId,
+    attachments: [{ filename: doc.fileName.slice(0, 150), contentType: doc.contentType, base64: doc.bytes.toString('base64') }],
+  });
+  if (!id) throw new BadRequestException('The email could not be sent. Check the address.');
+  return { to: p.data.to, message: `Sent to ${p.data.to}` };
 }

@@ -368,6 +368,10 @@ const MESSAGE_MENU_ICONS: Record<string, React.ReactNode> = {
   request: menuIcon("M4 4h16v12H8l-4 4zM8 9h8M8 12h5"),
   edit: menuIcon("M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"),
   delete: menuIcon("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"),
+  // v77 group admins (people menu in Discussion info)
+  admin: menuIcon("M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4"),
+  unadmin: menuIcon("M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9.5 12h5"),
+  remove: menuIcon("M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM16 11h6"),
 };
 
 /**
@@ -375,7 +379,7 @@ const MESSAGE_MENU_ICONS: Record<string, React.ReactNode> = {
  * row and Delete in red after a line. It floats above the page (so the message list never cuts it) and opens upwards
  * when there is no room below. Same actions as the classic menu (RowMenu), which the classic look still uses.
  */
-function MessageMenu({ items, align }: { items: RowMenuItem[]; align: "left" | "right" }) {
+function MessageMenu({ items, align, label = "Message actions" }: { items: RowMenuItem[]; align: "left" | "right"; label?: string }) {
   const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number }>();
   const button = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -429,12 +433,12 @@ function MessageMenu({ items, align }: { items: RowMenuItem[]; align: "left" | "
   );
   return (
     <>
-      <button ref={button} type="button" aria-label="Message actions" aria-haspopup="menu" aria-expanded={!!place} onClick={toggle} className="message-menu-button rounded-full px-1.5 text-base leading-none">
+      <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!place} onClick={toggle} className="message-menu-button rounded-full px-1.5 text-base leading-none">
         ⋯
       </button>
       {place &&
         createPortal(
-          <div ref={card} role="menu" aria-label="Message actions" className="message-menu fixed z-[90] w-56 rounded-2xl border p-1.5" style={place}>
+          <div ref={card} role="menu" aria-label={label} className="message-menu fixed z-[90] w-56 rounded-2xl border p-1.5" style={place}>
             {main.map(row)}
             {danger.length > 0 && main.length > 0 && <div className="message-menu-line my-1 h-px" aria-hidden />}
             {danger.map(row)}
@@ -781,6 +785,9 @@ function DiscussionInfo({ t, meId, onClose, onChanged, onSearch, onGone }: { t: 
   const options = useLoad(() => api.ops.threads.options(), { live: false });
   const people = t.people ?? [];
   const canManage = !!t.canManage;
+  // v77: group admins (the person who started it is always one).
+  const admins = t.adminIds ?? [];
+  const isAdmin = (id: string) => id === t.startedBy?.id || admins.includes(id);
   const files = t.messages.flatMap((m) => m.attachments ?? []);
   const media = files.slice(-6).reverse();
   const addable = (options.data?.people ?? []).filter((p) => !people.some((x) => x.id === p.id));
@@ -804,7 +811,7 @@ function DiscussionInfo({ t, meId, onClose, onChanged, onSearch, onGone }: { t: 
     }
   }
 
-  async function save(body: { title?: string; addIds?: string[]; removeIds?: string[] }, after?: () => void) {
+  async function save(body: { title?: string; addIds?: string[]; removeIds?: string[]; makeAdminIds?: string[]; dropAdminIds?: string[] }, after?: () => void) {
     setBusy(true);
     setError(undefined);
     try {
@@ -981,7 +988,12 @@ function DiscussionInfo({ t, meId, onClose, onChanged, onSearch, onGone }: { t: 
                       {p.name}
                       {p.id === meId ? " (You)" : ""}
                     </span>
-                    {starter && <span className="discussion-info-starter block text-xs text-ink-muted">Started this discussion</span>}
+                    {(starter || admins.includes(p.id)) && (
+                      <span className="discussion-info-starter flex items-center gap-1.5 text-xs text-ink-muted">
+                        <span className="discussion-info-admin-badge rounded-full border border-green px-1.5 py-px text-[10px] font-semibold" data-testid="discussion-admin-badge">Group admin</span>
+                        {starter && "Started this discussion"}
+                      </span>
+                    )}
                   </span>
                   {canManage && !starter && (
                     <>
@@ -996,9 +1008,15 @@ function DiscussionInfo({ t, meId, onClose, onChanged, onSearch, onGone }: { t: 
                           </button>
                         </span>
                       ) : (
-                        <button type="button" onClick={() => setConfirmRemove(p.id)} className="rounded-md px-2 py-1 text-xs text-red hover:bg-red/10" aria-label={`Remove ${p.name}`} data-testid="discussion-remove">
-                          Remove
-                        </button>
+                        <MessageMenu
+                          label={`Options for ${p.name}`}
+                          align="right"
+                          items={[
+                            { key: "admin", label: "Make group admin", hidden: isAdmin(p.id), onSelect: () => save({ makeAdminIds: [p.id] }) },
+                            { key: "unadmin", label: "Remove as admin", hidden: !admins.includes(p.id), onSelect: () => save({ dropAdminIds: [p.id] }) },
+                            { key: "remove", label: "Remove from group", danger: true, onSelect: () => setConfirmRemove(p.id) },
+                          ]}
+                        />
                       )}
                     </>
                   )}
@@ -1007,7 +1025,7 @@ function DiscussionInfo({ t, meId, onClose, onChanged, onSearch, onGone }: { t: 
             })}
           </ul>
           {error && <p className="mt-2 text-sm text-red">{error}</p>}
-          {!canManage && <p className="mt-3 text-xs text-ink-muted">Only the person who started this discussion, the Founder or a Branch Manager can change the title or the people.</p>}
+          {!canManage && <p className="mt-3 text-xs text-ink-muted">Only the group admins, the Founder or a Branch Manager can change the title or the people.</p>}
         </div>
 
         {/* Privacy note and, last, the red row (like WhatsApp): Delete discussion for the person who started it, the

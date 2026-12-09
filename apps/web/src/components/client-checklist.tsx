@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { CheckCircle, ClockCountdown, Key, Package, WarningCircle } from "@phosphor-icons/react";
 import type { ClientOnboarding, RequirementItemView } from "@bmu/shared";
+import { IconTile } from "@/components/tasks/task-design";
 import { Panel } from "@/components/dash";
 import { Badge, Button, Input } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -32,6 +34,7 @@ export function ClientChecklist({ kind }: { kind: "access" | "items" }) {
       title={kind === "access" ? "Account access" : "Items we need from you"}
       subtitle={kind === "access" ? "Tell us how to get into the accounts we will work on." : "Your project start date is set as soon as we have everything."}
       flush
+      icon={<IconTile icon={kind === "access" ? Key : Package} tone={kind === "access" ? "teal" : "amber"} />}
     >
       <div data-testid={`checklist-${kind}`}>
         {error && (
@@ -40,9 +43,9 @@ export function ClientChecklist({ kind }: { kind: "access" | "items" }) {
           </p>
         )}
         {groups.map((e) => (
-          <section key={e.id} className="border-b border-border px-5 py-4 last:border-b-0">
-            <h3 className="text-sm font-semibold">{e.serviceName}</h3>
-            <ul className="divide-y divide-border">
+          <section key={e.id} className="client-checklist-group border-b border-border px-5 py-4 last:border-b-0">
+            <h3 className="client-checklist-service text-sm font-semibold">{e.serviceName}</h3>
+            <ul className="client-checklist-items divide-y divide-border">
               {e.requirements.map((r) => (
                 <Item
                   key={r.id}
@@ -72,15 +75,18 @@ function Item({ r, withFile, onSend }: { r: RequirementItemView; withFile: boole
   const [busy, setBusy] = useState(false);
   const canSend = r.status === "pending" || r.status === "blocked";
   return (
-    <li className="py-3 text-sm">
+    <li className={`client-checklist-item client-checklist-item-${r.status} py-3 text-sm`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span>{r.label}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <IconTile icon={r.status === "received" ? CheckCircle : r.status === "waiting" ? ClockCountdown : WarningCircle} tone={r.status === "received" ? "green" : r.status === "waiting" ? "blue" : r.status === "blocked" ? "rose" : "amber"} size="sm" />
+          <span className="client-checklist-label">{r.label}</span>
+        </span>
         <Badge tone={tone[r.status]}>{label[r.status]}</Badge>
       </div>
       {r.status === "blocked" && r.blockedReason && <p className="mt-1 text-xs text-ink-muted">{r.blockedReason}</p>}
       {canSend && (
         <form
-          className="mt-2 grid gap-2"
+          className="client-checklist-form mt-2 grid gap-2"
           onSubmit={async (ev) => {
             ev.preventDefault();
             setBusy(true);

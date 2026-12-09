@@ -19,7 +19,8 @@ export default async function SignInPage() {
     <main className={`signin-page flex flex-1 items-center justify-center px-4 py-8 sm:px-8 ${outfit.variable} ${outfit.className}`} style={{ "--font-albert-sans": "var(--font-outfit)" } as React.CSSProperties}>
       <GlassWaves />
       <div className="signin-shell grid w-full max-w-[72rem] lg:grid-cols-[1.05fr_1fr]">
-        <div aria-hidden className="signin-art-panel hidden lg:flex">
+        {/* Hari, 8 Dec: the picture shows on phone and tablet too (a compact card above the form). */}
+        <div aria-hidden className="signin-art-panel flex">
           <span className="signin-art-word">CRM WORKSPACE</span>
           {/* Hari's picture (three people at a table), background removed. */}
           <Image src="/sign-in/team-scene-clean.png" alt="" width={590} height={440} className="signin-art-scene" priority />

@@ -61,14 +61,17 @@ export function StatRow({ children, cols = 4 }: { children: ReactNode; cols?: 2 
 }
 
 /** Titled block with an optional action on the right. */
-export function Panel({ title, subtitle, action, children, className = "", flush = false }: { title?: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) {
+export function Panel({ title, subtitle, action, children, className = "", flush = false, icon }: { title?: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string; flush?: boolean; icon?: ReactNode }) {
   return (
     <section className={`dash-panel border border-border bg-surface-raised ${className}`}>
       {(title || action) && (
         <header className="dash-panel-header flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
-          <div>
+          <div className={icon ? "flex items-center gap-3" : undefined}>
+            {icon}
+            <div>
             {title && <h2 className="dash-panel-title text-[15px] font-semibold tracking-tight">{title}</h2>}
             {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
+            </div>
           </div>
           {action}
         </header>

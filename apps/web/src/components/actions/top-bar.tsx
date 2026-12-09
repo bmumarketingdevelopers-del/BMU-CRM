@@ -12,7 +12,8 @@ import type { ReactNode } from "react";
 import { designFont } from "@/components/tasks/task-design";
 import { useActions } from "./actions-provider";
 
-function ThemeSwitch() {
+/** The moon / sun button. Exported for the creator and client portals' new look (no staff top bar there). */
+export function ThemeSwitch() {
   const [theme, setTheme] = useState<Theme>("light");
   // The layout's script already set the saved theme on <html>; show the matching icon once mounted.
   useEffect(() => {

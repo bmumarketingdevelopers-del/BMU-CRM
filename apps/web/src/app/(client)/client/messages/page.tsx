@@ -78,6 +78,8 @@ export default function ClientMessagesPage() {
     setPhoneChatOpen(true);
   };
 
+  /** Avatar colour per kind of chat (new look): the Owner navy, the Client Manager blue, team members violet. */
+  const kindOf = (key: ChatKey) => (key === "owner" ? "owner" : key === "am" ? "am" : "staff");
   const rows: { key: ChatKey; name: string; line: string; at?: string; unread: number; initial: string; title?: string | null }[] = [
     ...(chats.owner
       ? [{ key: "owner" as const, name: "BMU Owner", line: chats.owner.lastMessage?.body || "No messages yet", at: chats.owner.lastMessage?.at, unread: chats.owner.unread, initial: "B" }]
@@ -90,13 +92,24 @@ export default function ClientMessagesPage() {
 
   return (
     <>
+      {/* New look: no page title, the chat fills the screen (Hari, 7 Dec); the hours show as a chip in the chat head. */}
+      <div className="classic-only">
       <PageTitle
         title="Messages"
         subtitle={amName ? `Talk to ${amName}, your Client Manager. Replies come the same working day (9:30–6:30, Mon–Sat).` : "Talk to your Client Manager. Replies come the same working day."}
       />
-      <div className="grid border border-border bg-surface-raised lg:grid-cols-[280px_1fr]" data-testid="client-chat-layout">
+      </div>
+      <div className="client-messages grid border border-border bg-surface-raised lg:grid-cols-[300px_1fr]" data-testid="client-chat-layout">
+        <span aria-hidden className="client-messages-aurora">
+          <span className="client-messages-orb client-messages-orb-1" />
+          <span className="client-messages-orb client-messages-orb-2" />
+          <span className="client-messages-orb client-messages-orb-3" />
+        </span>
         {/* Chat list */}
-        <ul className={`border-border lg:block lg:border-r ${phoneChatOpen ? "hidden" : "block"}`} aria-label="Chats" data-testid="client-chat-list">
+        <ul className={`client-chat-list border-border lg:block lg:border-r ${phoneChatOpen ? "hidden" : "block"}`} aria-label="Chats" data-testid="client-chat-list">
+          <li className="client-chat-list-head design-only-flex" aria-hidden>
+            <span>Your BMU contacts</span>
+          </li>
           {rows.map((r) => (
             <li key={r.key}>
               <button
@@ -104,20 +117,20 @@ export default function ClientMessagesPage() {
                 onClick={() => open(r.key)}
                 aria-current={r.key === current ? "true" : undefined}
                 data-testid={`client-chat-row-${r.key}`}
-                className={`flex w-full items-center gap-3 border-b border-border px-4 py-3 text-left hover:bg-canvas ${r.key === current ? "lg:bg-canvas" : ""}`}
+                className={`client-chat-row ${r.key === current ? "client-chat-row-on lg:bg-canvas" : ""} flex w-full items-center gap-3 border-b border-border px-4 py-3 text-left hover:bg-canvas`}
               >
-                <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-charcoal text-sm font-semibold text-ivory">
+                <span aria-hidden className={`client-chat-avatar client-chat-avatar-${kindOf(r.key)} flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-charcoal text-sm font-semibold text-ivory`}>
                   {r.initial}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate font-medium text-charcoal">{r.name}</span>
-                    {r.at && <span className={`shrink-0 text-[11px] ${r.unread ? "font-semibold text-green" : "text-ink-muted"}`}>{timeOf(r.at)}</span>}
+                    <span className="client-chat-name truncate font-medium text-charcoal">{r.name}</span>
+                    {r.at && <span className={`client-chat-time shrink-0 text-[11px] ${r.unread ? "font-semibold text-green" : "text-ink-muted"}`}>{timeOf(r.at)}</span>}
                   </span>
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm text-ink-muted">{r.line}</span>
+                    <span className="client-chat-line truncate text-sm text-ink-muted">{r.line}</span>
                     {r.unread > 0 && (
-                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-green px-1.5 text-[11px] font-semibold text-white" aria-label={`${r.unread} unread`}>
+                      <span className="client-chat-unread flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-green px-1.5 text-[11px] font-semibold text-white" aria-label={`${r.unread} unread`}>
                         {r.unread}
                       </span>
                     )}
@@ -129,17 +142,21 @@ export default function ClientMessagesPage() {
         </ul>
 
         {/* Open chat */}
-        <section className={`min-w-0 lg:block ${phoneChatOpen ? "block" : "hidden"}`} aria-label={`Chat with ${head.name}`} data-testid="client-chat-panel">
-          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-            <button type="button" onClick={() => setPhoneChatOpen(false)} className="-ml-1 px-1 text-lg text-charcoal lg:hidden" aria-label="Back to chats" data-testid="client-chat-back">
+        <section className={`client-chat-panel min-w-0 lg:block ${phoneChatOpen ? "block" : "hidden"}`} aria-label={`Chat with ${head.name}`} data-testid="client-chat-panel">
+          <div className="client-chat-head flex items-center gap-3 border-b border-border px-4 py-3">
+            <button type="button" onClick={() => setPhoneChatOpen(false)} className="client-chat-back -ml-1 px-1 text-lg text-charcoal lg:hidden" aria-label="Back to chats" data-testid="client-chat-back">
               ←
             </button>
-            <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-charcoal text-sm font-semibold text-ivory">
+            <span aria-hidden className={`client-chat-avatar client-chat-avatar-${kindOf(current)} client-chat-head-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-charcoal text-sm font-semibold text-ivory`}>
               {head.initial}
             </span>
-            <span className="min-w-0">
-              <span className="block truncate font-medium text-charcoal">{head.name}</span>
-              <span className="block truncate text-xs text-ink-muted">{current === "owner" ? "BMU Owner" : current === "am" ? (amName ? "Client Manager" : "Not assigned yet") : `BMU Marketing${"title" in head && head.title ? ` · ${head.title}` : ""}`}</span>
+            <span className="min-w-0 flex-1">
+              <span className="client-chat-head-name block truncate font-medium text-charcoal">{head.name}</span>
+              <span className="client-chat-head-role block truncate text-xs text-ink-muted">{current === "owner" ? "BMU Owner" : current === "am" ? (amName ? "Client Manager" : "Not assigned yet") : `BMU Marketing${"title" in head && head.title ? ` · ${head.title}` : ""}`}</span>
+            </span>
+            <span className="client-chat-hours design-only-inline" aria-hidden>
+              <span className="client-chat-hours-dot" />
+              Mon–Sat · 9:30–6:30
             </span>
           </div>
           {threadError ? (
@@ -148,7 +165,7 @@ export default function ClientMessagesPage() {
             <p className="ui-loading p-4 text-sm text-ink-muted">Loading…</p>
           ) : (
             // The chat box has its own border; this panel already has one, so hide the inner one here.
-            <div className="[&>div]:border-0" data-testid="client-chat-box">
+            <div className="client-chat-box [&>div]:border-0" data-testid="client-chat-box">
               <Chat
                 key={current}
                 thread={thread}
@@ -157,6 +174,7 @@ export default function ClientMessagesPage() {
                   refreshList().catch(() => {});
                 }}
                 onRefresh={async () => setThread(await loadThread(current))}
+                attachMenu
                 onUpload={(f) => (current === "owner" ? api.service.uploadOwnerAttachment(f) : current === "am" ? api.service.uploadAttachment(f) : api.client.uploadStaffAttachment(current, f))}
               />
             </div>

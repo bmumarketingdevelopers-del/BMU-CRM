@@ -206,13 +206,16 @@ export class OpsCommsService {
     };
   }
 
-  /** The person who started it, Founder and Admin may change the title and the people (like WhatsApp group admins). */
-  private canManage(me: Me, t: { createdById: string | null }) {
-    return t.createdById === me.id || hasRole(me, 'founder', 'admin');
+  /**
+   * Who may change the title and the people, make admins and delete it: the person who started it, its group admins
+   * (v77, like WhatsApp), the Founder and Branch Managers.
+   */
+  private canManage(me: Me, t: { createdById: string | null; adminIds?: string[] }) {
+    return t.createdById === me.id || !!t.adminIds?.includes(me.id) || hasRole(me, 'founder', 'admin');
   }
 
   /** Discussion info for the panel: who started it and the people in it (with ids). */
-  private async info(me: Me, t: { createdById: string | null; participantIds: string[] }) {
+  private async info(me: Me, t: { createdById: string | null; participantIds: string[]; adminIds: string[] }) {
     const ids = [...new Set([t.createdById, ...t.participantIds].filter((x): x is string => !!x))];
     const users = ids.length ? await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : [];
     const byId = (id: string) => users.find((u) => u.id === id);
@@ -221,13 +224,14 @@ export class OpsCommsService {
       startedBy: starter ? { id: starter.id, name: starter.name } : null,
       people: ids.map(byId).filter((u): u is { id: string; name: string } => !!u),
       canManage: this.canManage(me, t),
+      adminIds: t.adminIds.filter((x) => t.participantIds.includes(x)),
     };
   }
 
   /** v76: delete a discussion (the person who started it, the Founder or Admin). Soft: hidden for everyone, kept in the database. */
   async remove(me: Me, id: string, ip?: string) {
     const t = await this.load(me, id);
-    if (!this.canManage(me, t)) throw new ForbiddenException('Only the person who started this discussion, the Founder or Admin can delete it');
+    if (!this.canManage(me, t)) throw new ForbiddenException('Only the group admins, the Founder or a Branch Manager can delete this discussion');
     await this.prisma.thread.update({ where: { id: t.id }, data: { deletedAt: new Date(), deletedById: me.id } });
     await this.audit.log(me, 'thread.deleted', 'Thread', t.id, { title: t.title, kind: t.type, people: t.participantIds.length, messages: t.messages.length }, undefined, ip);
     return { message: 'Discussion deleted' };
@@ -238,7 +242,8 @@ export class OpsCommsService {
     const t = await this.load(me, id);
     if (t.createdById === me.id) throw new BadRequestException('You started this discussion, so you can delete it instead of leaving');
     if (!t.participantIds.includes(me.id)) throw new BadRequestException("You aren't in this discussion's people list, so there is nothing to leave");
-    await this.prisma.thread.update({ where: { id: t.id }, data: { participantIds: t.participantIds.filter((x) => x !== me.id) } });
+    // An admin who leaves stops being an admin.
+    await this.prisma.thread.update({ where: { id: t.id }, data: { participantIds: t.participantIds.filter((x) => x !== me.id), adminIds: t.adminIds.filter((x) => x !== me.id) } });
     await this.audit.log(me, 'thread.left', 'Thread', t.id, undefined, { title: t.title }, ip);
     return { message: 'You left the discussion' };
   }
@@ -246,7 +251,7 @@ export class OpsCommsService {
   /** Discussion info: change the title, add people, remove people. The person who started it can't be removed. */
   async update(me: Me, id: string, body: unknown, ip?: string): Promise<OpsThreadView> {
     const t = await this.load(me, id);
-    if (!this.canManage(me, t)) throw new ForbiddenException('Only the person who started this discussion, the Founder or a Branch Manager can change it');
+    if (!this.canManage(me, t)) throw new ForbiddenException('Only the group admins, the Founder or a Branch Manager can change this discussion');
     const input = parse(opsThreadUpdateSchema, body);
     if (t.createdById && input.removeIds.includes(t.createdById)) throw new BadRequestException("The person who started the discussion can't be removed");
     const adding = input.addIds.filter((x) => !t.participantIds.includes(x) && x !== t.createdById);
@@ -266,8 +271,13 @@ export class OpsCommsService {
       }
     }
     const removed = t.participantIds.filter((x) => input.removeIds.includes(x));
-    await this.prisma.thread.update({ where: { id: t.id }, data: { ...(input.title ? { title: input.title } : {}), participantIds: participants } });
-    await this.audit.log(me, 'thread.updated', 'Thread', t.id, undefined, { title: input.title ?? null, added: adding.length, removed: removed.length }, ip);
+    // v77: group admins must be in the people list; removing someone from the group also removes them as admin.
+    if (input.makeAdminIds.some((x) => !participants.includes(x))) throw new BadRequestException('Only people in this discussion can be made admins');
+    const admins = [...new Set([...t.adminIds.filter((x) => participants.includes(x) && !input.dropAdminIds.includes(x)), ...input.makeAdminIds.filter((x) => x !== t.createdById)])];
+    const madeAdmin = admins.filter((x) => !t.adminIds.includes(x));
+    const droppedAdmin = t.adminIds.filter((x) => !admins.includes(x));
+    await this.prisma.thread.update({ where: { id: t.id }, data: { ...(input.title ? { title: input.title } : {}), participantIds: participants, adminIds: admins } });
+    await this.audit.log(me, 'thread.updated', 'Thread', t.id, undefined, { title: input.title ?? null, added: adding.length, removed: removed.length, madeAdmin, droppedAdmin }, ip);
     if (adding.length)
       await this.notifications.notify(me.orgId, adding, { kind: 'thread_started', title: `${me.name} added you to "${input.title ?? t.title ?? 'Discussion'}"`, body: t.clientOrg?.name ?? 'Internal discussion', link: `/team/discussions/${t.id}`, noEmail: true });
     return this.thread(me, t.id);

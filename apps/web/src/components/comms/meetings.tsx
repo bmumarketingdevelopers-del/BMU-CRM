@@ -10,7 +10,7 @@ import { meetingResponseLabels, type BookingPageView, type BookingSlots, type Ca
 import { Badge, Button, Card, Input, LoadState, PageTitle, Select } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
-import { ClientMeetingRow, ClientRequestForm, FixedMeetingActions, FounderMeetingRequest, JoinButton, TeamRequestCard, teamTime } from "./meeting-requests";
+import { ClientMeetingRow, ClientRequestForm, FixedMeetingActions, FounderMeetingRequest, JoinButton, MeetingDateBlock, TeamRequestCard, teamTime } from "./meeting-requests";
 
 const IST = { timeZone: "Asia/Kolkata" } as const;
 export const dayLabel = new Intl.DateTimeFormat("en-IN", { ...IST, weekday: "short", day: "numeric", month: "short" });
@@ -521,6 +521,11 @@ export function ClientMeetings() {
   const [error, setError] = useState<string>();
   if (!list.data) return <LoadState loading={list.loading} error={list.error} />;
   const d = list.data;
+  // New look: the lobby card at the top shows the next booked call, else the newest request (like Meet's "Ready to join?").
+  const next = d.upcoming[0];
+  const asked = d.requests[0];
+  const lead = next ?? asked;
+  const hostName = lead?.host.name ?? d.am?.name ?? "Client Manager";
   return (
     <>
       <PageTitle
@@ -529,28 +534,70 @@ export function ClientMeetings() {
         action={d.am && !booking ? <Button onClick={() => setBooking(true)} data-testid="book-call">Request a meeting</Button> : undefined}
       />
       {error && <p className="mb-4 border border-red bg-red/10 px-3 py-2 text-sm">{error}</p>}
+      <section className="meeting-lobby design-only-block" aria-label="Your next meeting">
+        <div className="meeting-lobby-stage">
+          <span className="meeting-lobby-glow" aria-hidden />
+          <span className="meeting-lobby-avatar" aria-hidden>
+            {hostName.charAt(0).toUpperCase()}
+          </span>
+          <span className="meeting-lobby-name">
+            <span className="meeting-lobby-name-dot" aria-hidden />
+            {hostName}
+            <span className="meeting-lobby-name-role">{lead && lead.host.name !== d.am?.name ? "Host" : "Client Manager"}</span>
+          </span>
+          <span className="meeting-lobby-badge">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3" /></svg>
+            {next?.joinUrl && /^https:\/\/meet\.google\.com\//i.test(next.joinUrl) ? "Google Meet" : "Video call"}
+          </span>
+        </div>
+        <div className="meeting-lobby-info">
+          <p className="meeting-lobby-kicker">{next ? "Your next meeting" : asked ? "Meeting requested" : "No meeting booked"}</p>
+          {lead ? (
+            <>
+              <p className="meeting-lobby-time">{whenLabel(lead.startAt)}</p>
+              <p className="meeting-lobby-meta">
+                <span className="client-chip">{lead.durationMin} min</span>
+                <span className="client-chip">with {lead.host.name}</span>
+                {lead.agenda && <span className="meeting-lobby-agenda">{lead.agenda}</span>}
+              </p>
+              {next?.joinUrl ? (
+                <div className="meeting-lobby-join">
+                  <JoinButton url={next.joinUrl} as={next.joinAs} />
+                </div>
+              ) : (
+                <p className="meeting-lobby-note">{next ? "The join link appears here once the meeting is set up." : "Your Client Manager is arranging it and will confirm the time."}</p>
+              )}
+            </>
+          ) : (
+            <p className="meeting-lobby-note">{d.am ? `Ask for a call any time. ${d.am.name} sets it up with the right people.` : "Your Client Manager will set up meetings with you."}</p>
+          )}
+        </div>
+      </section>
       {booking && <ClientRequestForm onDone={() => { setBooking(false); list.reload(); }} />}
       {!!d.requests.length && (
         <>
-          <h2 className="mb-2 mt-6 font-semibold">Requested</h2>
-          <div className="mb-8 border-t border-border">
+          <h2 className="client-section-title mb-2 mt-6 font-semibold">Requested <span className="client-section-count client-section-count-amber design-only-inline">{d.requests.length}</span></h2>
+          <div className="client-meeting-list mb-8 border-t border-border">
             {d.requests.map((m) => (
               <ClientMeetingRow key={m.id} m={m} onCancel={() => window.confirm("Cancel this request?") && api.meetings.clientCancel(m.id).then(list.reload).catch((e: Error) => setError(e.message))} />
             ))}
           </div>
         </>
       )}
-      <h2 className="mb-2 mt-6 font-semibold">Upcoming</h2>
-      <div className="mb-8 border-t border-border">
+      <h2 className="client-section-title mb-2 mt-6 font-semibold">Upcoming {!!d.upcoming.length && <span className="client-section-count design-only-inline">{d.upcoming.length}</span>}</h2>
+      <div className="client-meeting-list mb-8 border-t border-border">
         {d.upcoming.map((m) => (
           <ClientMeetingRow key={m.id} m={m} onCancel={() => window.confirm("Cancel this meeting?") && api.meetings.clientCancel(m.id).then(list.reload).catch((e: Error) => setError(e.message))} />
         ))}
-        {!d.upcoming.length && <p className="py-6 text-center text-sm text-ink-muted">No meetings scheduled.</p>}
+        {!d.upcoming.length && <p className="client-meeting-empty py-6 text-center text-sm text-ink-muted">No meetings scheduled.</p>}
       </div>
-      <h2 className="mb-2 font-semibold">Past calls</h2>
-      <div className="border-t border-border">
+      <h2 className="client-section-title mb-2 font-semibold">Past calls</h2>
+      <div className="client-meeting-list border-t border-border">
         {d.past.map((m) => (
-          <div key={m.id} className="border-b border-border py-3 text-sm">
+          <div key={m.id} className="client-meeting-card client-meeting-card-past border-b border-border py-3 text-sm">
+            <div className="flex min-w-0 items-start gap-4">
+            <MeetingDateBlock iso={m.startAt} zone="Asia/Kolkata" tone="past" />
+            <div className="min-w-0">
             <p className="font-medium">
               {m.title} <span className="text-xs font-normal text-ink-muted">· {whenLabel(m.startAt)}</span>
               {m.ended && (
@@ -573,9 +620,11 @@ export function ClientMeetings() {
                 ))}
               </ul>
             )}
+            </div>
+            </div>
           </div>
         ))}
-        {!d.past.length && <p className="py-6 text-center text-sm text-ink-muted">Nothing yet.</p>}
+        {!d.past.length && <p className="client-meeting-empty py-6 text-center text-sm text-ink-muted">Nothing yet.</p>}
       </div>
     </>
   );

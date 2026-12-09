@@ -1,4 +1,5 @@
 import type { Transport } from "./transport.js";
+import { shareEmailForm, type ShareEmailInput, type ShareEmailResult } from "../service-flows.js";
 import type { QuoteAcceptFileKind, QuoteDecisionInput, QuoteOverviewInput, QuotePaidInput, QuoteRow, QuoteSaveInput, QuoteTemplateInput, QuoteTemplateRow, QuoteView } from "../quotations.js";
 
 const qs = (q: Record<string, string | undefined>) => {
@@ -33,6 +34,9 @@ export const quotationsApi = (t: Transport) => ({
     /** Client portal */
     mine: () => t.get<QuoteRow[]>("/client/quotes"),
     mineOne: (id: string) => t.get<QuoteView>(`/client/quotes/${id}`),
+    /** Hari, 9 Dec: Share > Email from BMU Hub (team: shareEmail; client: mineShareEmail). */
+    shareEmail: (id: string, input: ShareEmailInput, pdf: Blob, fileName: string) => t.request<ShareEmailResult>(`/quotes/${id}/share-email`, { method: "POST", body: shareEmailForm(input, pdf, fileName) }),
+    mineShareEmail: (id: string, input: ShareEmailInput, pdf: Blob, fileName: string) => t.request<ShareEmailResult>(`/client/quotes/${id}/share-email`, { method: "POST", body: shareEmailForm(input, pdf, fileName) }),
     decide: (id: string, body: QuoteDecisionInput) => t.post<QuoteView & { message: string }>(`/client/quotes/${id}/decision`, body),
     notifyPaid: (id: string, body: QuotePaidInput) => t.post<QuoteView & { message: string }>(`/client/quotes/${id}/paid`, body),
     uploadAcceptance: (id: string, kind: QuoteAcceptFileKind, file: Blob) => {

@@ -28,7 +28,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PrismaService } from '../prisma/prisma.service.js';
 import { headScope } from '../engagements/engagement-access.js';
 import { ATTACHMENT_KIND } from '../requests/messages.service.js';
-import { appUrl } from '../service/email.service.js';
+import { appUrl, EmailService, emailSharedDocument, storedFileForEmail } from '../service/email.service.js';
 import { day, hasRole, isLeadership, lc, relPath, sha256, type OpsUpload } from './ops-util.js';
 import { startJob, type JobHandle } from '../runtime/jobs.js';
 import { claimOnce } from '../runtime/claims.js';
@@ -73,7 +73,19 @@ export class OpsFilesService implements OnModuleInit {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly registry: ActionsRegistry,
+    private readonly email: EmailService,
   ) {}
+
+  /**
+   * Hari, 9 Dec: Share > "Email from BMU Hub" for a team file. Same rule as "Share link": only the Client Manager or a
+   * Branch Manager sends files outside BMU, and never an archived file.
+   */
+  async shareEmail(me: Me, fileId: string, body: unknown, ip?: string) {
+    const f = await this.assertShare(me, fileId);
+    const r = await emailSharedDocument(this.email, me, { body, what: f.name ?? 'A file', fileName: f.name ?? 'file', contentType: f.mimeType ?? 'application/octet-stream', bytes: await storedFileForEmail(f), entity: 'File', entityId: f.id });
+    await this.audit.log(me, 'file.shared_by_email', 'File', f.id, undefined, { to: r.to }, ip);
+    return r;
+  }
 
   onModuleInit() {
     // v35: the Founder's daily summary of files sent to and received from clients (after 19:00 IST).

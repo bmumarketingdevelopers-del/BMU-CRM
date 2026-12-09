@@ -48,10 +48,12 @@ export type AiPanelProps = {
   /** Extra buttons for the finished result. */
   actions?: (text: string, result: AiResult) => ReactNode;
   className?: string;
+  /** New look only (Hari, 8 Dec): a round icon before the title (e.g. an IconTile); the classic look keeps its green square. */
+  icon?: ReactNode;
 };
 
 /** Reusable AI box: generate (streamed), then Copy, Edit, Regenerate and Insert. Never sends anything by itself. */
-export function AiPanel({ feature, title, description, targetId, options, input, buttonLabel = "Draft with AI", controls, onInsert, insertLabel = "Insert", canInsert, actions, className = "" }: AiPanelProps) {
+export function AiPanel({ feature, title, description, targetId, options, input, buttonLabel = "Draft with AI", controls, onInsert, insertLabel = "Insert", canInsert, actions, className = "", icon }: AiPanelProps) {
   const status = useAiStatus();
   const [text, setText] = useState("");
   const [extra, setExtra] = useState("");
@@ -112,12 +114,15 @@ export function AiPanel({ feature, title, description, targetId, options, input,
   return (
     <section className={`border border-border bg-surface-raised p-5 ${className}`} aria-label={title}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-2 font-semibold">
-            <span aria-hidden className="inline-block size-2 bg-green" />
-            {title}
-          </h3>
-          {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
+        <div className="flex min-w-0 items-start gap-3">
+          {icon}
+          <div className="min-w-0">
+            <h3 className="flex items-center gap-2 font-semibold">
+              <span aria-hidden className={`inline-block size-2 bg-green ${icon ? "classic-only" : ""}`} />
+              {title}
+            </h3>
+            {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {controls}

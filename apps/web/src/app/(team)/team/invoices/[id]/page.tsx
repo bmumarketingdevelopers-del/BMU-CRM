@@ -3,11 +3,12 @@
 // v29: a Client Manager's view of one of their clients' invoices, with "Sign invoice" when it waits for a signature.
 // v52: a draft can be edited in the shared form, then issued; once issued, its items and amounts are locked.
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useActionsMaybe } from "@/components/actions/actions-provider";
 import { SigningStatus } from "@/components/service/signing-status";
 import { TaxInvoice } from "@/components/service/tax-invoice";
+import { InvoiceShareButton } from "@/components/share/share-button";
 import { Button, LoadState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -15,6 +16,8 @@ import { useLoad } from "@/lib/use-load";
 export default function TeamInvoicePage() {
   const { id } = useParams<{ id: string }>()!;
   const router = useRouter();
+  // Hari, 9 Dec: the list's Share opens this page with ?share=1, which opens the Share pop-up.
+  const wantsShare = useSearchParams()?.get("share") === "1";
   const state = useLoad(() => api.service.cmTaxInvoice(id));
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState(false);
@@ -77,7 +80,7 @@ export default function TeamInvoicePage() {
             </div>
           )}
           <SigningStatus key={`${state.data.id}-${state.data.signing.signed}`} id={id} invoice={state.data} onSigned={state.reload} />
-          <TaxInvoice t={state.data} />
+          <TaxInvoice t={state.data} actions={<InvoiceShareButton t={state.data} autoOpen={wantsShare} />} />
         </>
       ) : (
         <LoadState loading={state.loading} error={state.error} />

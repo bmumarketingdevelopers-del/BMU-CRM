@@ -72,27 +72,31 @@ export default function TeamThreadPage({ params }: { params: Promise<{ id: strin
         }
       />
       {ownerError && <p className="mb-3 text-sm text-red">{ownerError}</p>}
-      <Chat
-        thread={t}
-        allowInternal={!isOwnerChat}
-        onSend={async (body, internal, files) => setFresh(await api.threads.send(id, body, internal, files))}
-        onRefresh={async () => setFresh(await api.threads.get(id))}
-        onUpload={(f) => api.service.uploadAttachment(f, id)}
-        draft={draft}
-        messageMenu={(m) =>
-          (actions?.canNew("task") || canRequest) && m.body ? (
-            <RowMenu
-              label="Message actions"
-              className="ml-1 align-middle"
-              align={m.mine ? "right" : "left"}
-              items={[
-                { key: "task", label: "Create task", hidden: !actions?.canNew("task"), onSelect: () => actions?.openNew("task", { title: m.body.split("\n")[0].slice(0, 120), description: m.body, source: `message:${m.id}`, clientId: t.client.id }) },
-                { key: "request", label: "Create request", hidden: !canRequest || m.internal, onSelect: () => setToRequest({ id: m.id, body: m.body }) },
-              ]}
-            />
-          ) : null
-        }
-      />
+      {/* New look (Hari, 9 Dec): the same chat look as client Messages (globals.css client-chat-box), in a glass card that
+          fills the screen. The chat itself, its menus and the internal note are unchanged. */}
+      <div className="client-chat-box team-chat-box border border-border [&>div]:border-0" data-testid="team-chat-box">
+        <Chat
+          thread={t}
+          allowInternal={!isOwnerChat}
+          onSend={async (body, internal, files) => setFresh(await api.threads.send(id, body, internal, files))}
+          onRefresh={async () => setFresh(await api.threads.get(id))}
+          onUpload={(f) => api.service.uploadAttachment(f, id)}
+          draft={draft}
+          messageMenu={(m) =>
+            (actions?.canNew("task") || canRequest) && m.body ? (
+              <RowMenu
+                label="Message actions"
+                className="ml-1 align-middle"
+                align={m.mine ? "right" : "left"}
+                items={[
+                  { key: "task", label: "Create task", hidden: !actions?.canNew("task"), onSelect: () => actions?.openNew("task", { title: m.body.split("\n")[0].slice(0, 120), description: m.body, source: `message:${m.id}`, clientId: t.client.id }) },
+                  { key: "request", label: "Create request", hidden: !canRequest || m.internal, onSelect: () => setToRequest({ id: m.id, body: m.body }) },
+                ]}
+              />
+            ) : null
+          }
+        />
+      </div>
       {toRequest && <MessageToRequestDrawer message={toRequest} clientId={t.client.id} onClose={() => setToRequest(undefined)} onDone={async (msg) => (actions?.notify(msg), setFresh(await api.threads.get(id)))} />}
       <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <AiPanel

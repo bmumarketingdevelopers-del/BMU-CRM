@@ -213,6 +213,19 @@ export function serviceInvoiceVariant(i: { status: string; kind: string; dueDate
   return "due";
 }
 
+/** Hari, 9 Dec 2026: Share > "Email from BMU Hub": who it goes to and a short note (quotations, invoices, files). */
+export type ShareEmailInput = { to: string; note?: string };
+export type ShareEmailResult = { to: string; message: string };
+
+/** The form for a PDF made in the browser: the address, the note and the PDF. */
+export function shareEmailForm(input: ShareEmailInput, pdf: Blob, fileName: string): FormData {
+  const form = new FormData();
+  form.append("to", input.to);
+  if (input.note) form.append("note", input.note);
+  form.append("file", pdf instanceof File ? pdf : new File([pdf], fileName, { type: "application/pdf" }));
+  return form;
+}
+
 export type ServiceTaxInvoice = {
   id: string;
   number: string;

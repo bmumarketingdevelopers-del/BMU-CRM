@@ -9,11 +9,13 @@
  * - Every page has a two-tone icon in its group colour (Work green, Plan sky blue, You peach).
  * - The current page: a full oval that glows green all round (a fine green edge and a soft green glow, like the dark
  *   "Mine" pill), the same width as the other items.
- * - Phone: the same links in one sideways row (as before, restyled).
+ * - Phone (Hari, 8 Dec): a slim top bar (menu button; search / + New / bell / light-dark on its right) and a menu
+ *   drawer that slides in from the left.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowsClockwise,
   ArrowsCounterClockwise,
@@ -72,6 +74,7 @@ import {
   Kanban,
   Lifebuoy,
   Lightbulb,
+  List,
   Lightning,
   ListBullets,
   ListChecks,
@@ -121,9 +124,10 @@ import {
   UsersThree,
   VideoCamera,
   Wallet,
+  X,
   type IconProps,
 } from "@phosphor-icons/react";
-import { LiveStatus } from "./live/live-status";
+import { outfit } from "@/lib/design-font";
 import { Logo } from "./logo";
 import { InstallAppButton } from "./service/install-app-button";
 import { SignOutButton } from "./sign-out-button";
@@ -261,6 +265,33 @@ const ITEM_ICONS: Record<string, Icon> = {
   "/admin/privacy": LockKey,
   "/admin/data": Export,
   "/admin/tenant": Gear,
+  // Creator portal (Hari, 7 Dec 2026)
+  "/creator": FileText,
+  "/creator/revisions": ArrowsClockwise,
+  "/creator/payouts": Wallet,
+  "/creator/profile": UserCircle,
+  // Client portal (Hari, 7 Dec 2026)
+  "/client": House,
+  "/client/journey": Path,
+  "/client/progress": ChartLineUp,
+  "/client/onboarding": ListChecks,
+  "/client/approvals": SealCheck,
+  "/client/reviews": Eye,
+  "/client/calendar": CalendarBlank,
+  "/client/requests": ChatCircleDots,
+  "/client/files": FolderSimple,
+  "/client/assets": Images,
+  "/client/brand-kit": Palette,
+  "/client/quotes": FileText,
+  "/client/billing": Receipt,
+  "/client/reports": PresentationChart,
+  "/client/insights": Lightbulb,
+  "/client/messages": ChatsCircle,
+  "/client/meetings": VideoCamera,
+  "/client/docs": FileDoc,
+  "/client/settings": Gear,
+  "/client/team": UsersThree,
+  "/client/profile": UserCircle,
 };
 
 /** Each group's icon and colour (the colours live in globals.css: --ui-tint-*). */
@@ -284,6 +315,11 @@ const GROUPS: Record<string, { icon: Icon; tint: "work" | "plan" | "you" | "admi
   Operations: { icon: Gear, tint: "work" },
   Finance: { icon: CurrencyInr, tint: "you" },
   Platform: { icon: HardDrives, tint: "admin" },
+  // Creator portal
+  "Your work": { icon: Briefcase, tint: "work" },
+  // Client portal
+  "Your account": { icon: House, tint: "work" },
+  Settings: { icon: Gear, tint: "plan" },
 };
 const groupOf = (section: string) => GROUPS[section] ?? { icon: Circle, tint: "admin" as const };
 const tintStyle = (tint: string) => ({ "--tile-bg": `var(--ui-tint-${tint}-bg)`, "--tile-ink": `var(--ui-tint-${tint}-ink)` }) as CSSProperties;
@@ -315,7 +351,7 @@ export function DesignSideNav({ sections, rail = false }: { sections: NavSection
   // One group open at a time, and only when the person clicks it (nothing opens by itself on load or on a new page).
   const [open, setOpen] = useState<string | undefined>();
 
-  const link = (i: { label: string; href: string }, tint: string, phone = false) => {
+  const link = (i: { label: string; href: string }, tint: string) => {
     const on = i.href === current;
     return (
       <Link
@@ -323,7 +359,7 @@ export function DesignSideNav({ sections, rail = false }: { sections: NavSection
         prefetch={false}
         aria-current={on ? "page" : undefined}
         style={tintStyle(tint)}
-        className={`design-nav-link relative flex items-center gap-2.5 rounded-[14px] text-sm whitespace-nowrap transition-colors ${phone ? "shrink-0 px-2.5 py-1.5 pr-3" : "py-1.5 pr-2 pl-3"} ${on ? "design-nav-current font-semibold" : "text-ink-muted hover:bg-[var(--ui-glass)] hover:text-ink"}`}
+        className={`design-nav-link relative flex items-center gap-2.5 rounded-[14px] text-sm whitespace-nowrap transition-colors py-1.5 pr-2 pl-3 ${on ? "design-nav-current font-semibold" : "text-ink-muted hover:bg-[var(--ui-glass)] hover:text-ink"}`}
       >
         <Tile icon={ITEM_ICONS[i.href] ?? Circle} />
         <span className="min-w-0 truncate">{i.label}</span>
@@ -331,12 +367,6 @@ export function DesignSideNav({ sections, rail = false }: { sections: NavSection
       </Link>
     );
   };
-
-  const phoneRow = (
-    <nav className="design-side-nav-phone flex gap-1.5 overflow-x-auto px-3 pb-3 [scrollbar-width:none] md:hidden" aria-label="Menu">
-      {sections.flatMap((s) => s.items.filter((i) => i.href).map((i) => <span key={`${s.section}-${i.label}`}>{link({ label: i.label, href: i.href! }, groupOf(s.section).tint, true)}</span>))}
-    </nav>
-  );
 
   // The slim rail: the group bubbles, then the open group's pages as icons (names on hover).
   if (rail) {
@@ -394,7 +424,6 @@ export function DesignSideNav({ sections, rail = false }: { sections: NavSection
             </ul>
           )}
         </nav>
-        {phoneRow}
       </>
     );
   }
@@ -442,8 +471,6 @@ export function DesignSideNav({ sections, rail = false }: { sections: NavSection
           })}
         </ul>
       </nav>
-      {/* Phone: every link in one sideways row, as before. */}
-      {phoneRow}
     </>
   );
 }
@@ -486,7 +513,143 @@ function RailButton({ rail, onClick }: { rail: boolean; onClick: () => void }) {
  * app and the profile card. The shrink button turns it into a slim icon rail (desktop and tablet; remembered in this
  * browser). On a phone it is the top bar, as before.
  */
-export function DesignAside({ sections, surface, homeHref, name, roleLine }: { sections: NavSection[]; surface: string; homeHref: string; name: string; roleLine: string }) {
+/** The sidebar logo: the client app's own logo or name (Command Centre → Branding & Theme) when set, else BMU's. */
+function SidebarLogo({ homeHref, brand, size }: { homeHref: string; brand?: { name: string; logoUrl: string }; size?: number }) {
+  if (!brand) return <Logo href={homeHref} seeThrough size={size} />;
+  return (
+    <Link href={homeHref} className="design-sidebar-brand block min-w-0" aria-label={`${brand.name} home`}>
+      {brand.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={brand.logoUrl} alt={brand.name} className={`object-contain ${size ? "h-5 max-w-[48px]" : "h-7 max-w-[150px]"}`} />
+      ) : size ? (
+        <span className="font-display text-lg font-bold">{brand.name.slice(0, 1)}</span>
+      ) : (
+        <span className="font-display text-lg font-semibold" data-testid="brand-name">
+          {brand.name}
+          <span className="text-green">.</span>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** The greeting at the top of the phone menu, by the time of day on this device. */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning," : h < 17 ? "Good afternoon," : "Good evening,";
+}
+
+/**
+ * Phone (Hari, 8 Dec, like his reference): a slim glass top bar with the menu button (search, + New, bell and
+ * light/dark sit on its right: globals.css); the button slides in a menu drawer from the left: a greeting with the name and a close button,
+ * every group with its pages (the current one highlighted), and Sign out (asks first) at the bottom. Same links.
+ */
+function PhoneMenu({ sections, name }: { sections: NavSection[]; name: string }) {
+  const path = usePathname()!;
+  const current = activeHref(sections, path);
+  // Open for the page it was opened on: going to another page closes it by itself.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const [hello, setHello] = useState("Hello,");
+  // One group open at a time, only when tapped (like the laptop menu).
+  const [group, setGroup] = useState<string | undefined>();
+  const open = openOn === path;
+  const close = () => setOpenOn(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenOn(null);
+    window.addEventListener("keydown", onKey);
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = before;
+    };
+  }, [open]);
+
+  return (
+    <>
+      <div className="design-phone-bar mx-3 mt-3 flex items-center gap-3 rounded-2xl border border-[var(--ui-glass-edge)] px-2.5 py-2 md:hidden">
+        <button type="button" onClick={() => (setHello(greeting()), setOpenOn(path))} aria-label="Open the menu" aria-expanded={open} className="design-phone-bar-menu flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" data-testid="phone-menu-open">
+          <List size={22} weight="bold" aria-hidden />
+        </button>
+      </div>
+      {open &&
+        createPortal(
+          <div className={`design-phone-drawer-overlay fixed inset-0 z-[80] md:hidden ${outfit.className}`} onMouseDown={close} data-testid="phone-menu">
+            <div role="dialog" aria-modal="true" aria-label="Menu" onMouseDown={(e) => e.stopPropagation()} className="design-phone-drawer fixed inset-y-0 left-0 flex w-[min(86vw,340px)] flex-col text-ink">
+              <div className="design-phone-drawer-head flex items-center gap-3 px-5 pt-5 pb-4">
+                <InitialsAvatar name={name} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-ink-muted">{hello}</p>
+                  <p className="truncate text-base font-semibold">{name}</p>
+                </div>
+                <button type="button" onClick={close} aria-label="Close the menu" className="design-phone-drawer-close flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+                  <X size={18} weight="bold" aria-hidden />
+                </button>
+              </div>
+              {/* Hari, 8 Dec: the same groups as the laptop menu (WORK / PLAN / YOU …); a tap opens that group's pages,
+                  one group at a time. */}
+              <nav aria-label="Menu" className="design-phone-drawer-list min-h-0 flex-1 overflow-y-auto px-3 py-3">
+                {sections.map((s) => {
+                  const g = groupOf(s.section);
+                  const items = s.items.filter((i) => i.href);
+                  if (!items.length) return null;
+                  const isOpen = group === s.section;
+                  const listId = `phone-nav-${s.section.toLowerCase().replace(/\s+/g, "-")}`;
+                  return (
+                    <div key={s.section} className="design-phone-drawer-group mb-1" style={tintStyle(g.tint)}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={listId}
+                        onClick={() => setGroup(isOpen ? undefined : s.section)}
+                        className={`design-nav-group flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left text-xs font-semibold tracking-[0.14em] uppercase transition-colors ${isOpen ? "design-nav-group-open" : "text-ink-muted hover:bg-[var(--ui-glass)] hover:text-ink"}`}
+                      >
+                        <Tile icon={g.icon} bubble />
+                        <span>{s.section}</span>
+                      </button>
+                      {isOpen && (
+                      <ul id={listId} className="design-nav-items mt-1 mb-2 ml-1 space-y-0.5">
+                        {items.map((i) => {
+                          const on = i.href === current;
+                          return (
+                            <li key={i.label}>
+                              <Link
+                                href={i.href!}
+                                prefetch={false}
+                                onClick={close}
+                                aria-current={on ? "page" : undefined}
+                                style={tintStyle(g.tint)}
+                                className={`design-nav-link design-phone-drawer-link relative flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-[15px] transition-colors ${on ? "design-nav-current font-semibold" : "text-ink hover:bg-[var(--ui-glass)]"}`}
+                              >
+                                <Tile icon={ITEM_ICONS[i.href!] ?? Circle} />
+                                <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                                {i.label === "Messages" && <UnreadBadge />}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </nav>
+              <div className="design-phone-drawer-foot px-3 py-3">
+                <SignOutButton confirm className="design-phone-drawer-signout flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-[15px] font-semibold">
+                  <SignOut size={20} weight="duotone" aria-hidden />
+                  Sign out
+                </SignOutButton>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+export function DesignAside({ sections, surface, homeHref, name, roleLine, brand }: { sections: NavSection[]; surface: string; homeHref: string; name: string; roleLine: string; brand?: { name: string; logoUrl: string } }) {
   const [rail, setRail] = useState(false);
   useEffect(() => {
     try {
@@ -508,30 +671,29 @@ export function DesignAside({ sections, surface, homeHref, name, roleLine }: { s
   const pill = "rounded-full border border-[var(--ui-glass-edge)] bg-[var(--ui-glass)] text-ink-muted transition-colors hover:bg-ui-accent-soft hover:text-ink";
   return (
     <aside data-rail={rail || undefined} className={`design-sidebar print:hidden md:sticky md:top-0 md:h-screen md:shrink-0 md:py-3 md:pl-3 md:transition-[width] md:duration-300 ${rail ? "md:w-[92px]" : "md:w-64 lg:w-72"}`}>
-      <div className="design-sidebar-panel design-sidebar-leaves design-glass-panel flex flex-col text-ink md:h-full md:rounded-[28px]">
-        {/* Full header: logo, Live and the shrink button at the top right, then the chips. */}
+      <PhoneMenu sections={sections} name={name} />
+      <div className="design-sidebar-panel design-sidebar-leaves design-glass-panel hidden flex-col text-ink md:flex md:h-full md:rounded-[28px]">
+        {/* Full header: logo and the shrink button at the top right, then the chips (Hari, 8 Dec: no Live pill). */}
         <div className={`px-5 pt-5 pb-4 ${rail ? "md:hidden" : ""}`}>
           <div className="flex items-start justify-between gap-2">
-            <Logo href={homeHref} seeThrough />
+            <SidebarLogo homeHref={homeHref} brand={brand} />
             <div className="flex items-center gap-1.5 pt-0.5">
-              <LiveStatus look="pill" />
               <RailButton rail={false} onClick={toggle} />
             </div>
           </div>
           <SidebarBadges surface={surface} />
         </div>
-        {/* Rail header: the small logo, then the Live dot and the open button side by side. */}
+        {/* Rail header: the small logo, then the open button. */}
         <div className={`hidden flex-col items-center gap-3 px-2 pt-5 pb-1 ${rail ? "md:flex" : ""}`}>
-          <Logo href={homeHref} seeThrough size={20} />
+          <SidebarLogo homeHref={homeHref} brand={brand} size={20} />
           <div className="flex items-center gap-2">
-            <LiveStatus look="dot" />
             <RailButton rail onClick={toggle} />
           </div>
         </div>
         <DesignSideNav sections={sections} rail={rail} />
         {!rail && <InstallAppButton look="glass" />}
         {/* Profile: the full card, or (rail) the initials with the two buttons as icons. */}
-        <div className={`design-sidebar-profile mx-3 mb-3 flex items-center gap-3 rounded-2xl border border-[var(--ui-glass-edge)] p-3 md:block ${rail ? "md:hidden" : ""}`}>
+        <div className={`design-sidebar-profile mx-3 mb-3 flex items-center gap-3 rounded-2xl border border-[var(--ui-glass-edge)] p-3 ${rail ? "md:hidden" : ""}`}>
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <InitialsAvatar name={name} size="md" />
             <div className="min-w-0">
@@ -539,19 +701,14 @@ export function DesignAside({ sections, surface, homeHref, name, roleLine }: { s
               <p className="truncate text-xs text-ink-muted">{roleLine}</p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 md:mt-2.5">
-            <a href="/security" className={`px-3 py-1 text-xs ${pill}`}>
-              Sign-in security
-            </a>
-            <SignOutButton className={`px-3 py-1 text-xs ${pill}`} />
-          </div>
+          {/* Hari, 8 Dec: Sign out is a round icon button at the right end of the card. */}
+          <SignOutButton confirm title="Sign out" className={`design-sidebar-signout flex h-9 w-9 shrink-0 items-center justify-center ${pill}`}>
+            <SignOut size={17} weight="duotone" aria-hidden />
+          </SignOutButton>
         </div>
         <div className={`design-sidebar-profile mx-2 mb-3 hidden flex-col items-center gap-2 rounded-2xl border border-[var(--ui-glass-edge)] py-3 ${rail ? "md:flex" : ""}`} title={`${name} · ${roleLine}`}>
           <InitialsAvatar name={name} size="md" />
-          <a href="/security" title="Sign-in security" aria-label="Sign-in security" className={`flex h-8 w-8 items-center justify-center ${pill}`}>
-            <ShieldCheck size={16} weight="duotone" aria-hidden />
-          </a>
-          <SignOutButton title="Sign out" className={`flex h-8 w-8 items-center justify-center ${pill}`}>
+          <SignOutButton confirm title="Sign out" className={`flex h-8 w-8 items-center justify-center ${pill}`}>
             <SignOut size={16} weight="duotone" aria-hidden />
           </SignOutButton>
         </div>

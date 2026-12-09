@@ -10,7 +10,7 @@ import { DesignAside } from "./design-sidebar";
 import { GlobalSearch } from "./global-search";
 import { ActionsProvider } from "./actions/actions-provider";
 import { NewButton } from "./actions/new-button";
-import { TopBar } from "./actions/top-bar";
+import { TopBar, ThemeSwitch } from "./actions/top-bar";
 import { LiveProvider } from "@/lib/live";
 import { outfit } from "@/lib/design-font";
 import { DesignDatePicker } from "./tasks/design-date";
@@ -28,14 +28,17 @@ export function AppShell({ me, surface, nav, children, brand, themeSwitch = fals
     : undefined;
   // v54 redesign preview: Search, + New and the bell move from the sidebar to the top bar, next to the moon icon
   // (moved, not copied: each has a keyboard shortcut that must exist once).
-  const toolsOnTop = themeSwitch && me.type === "staff";
+  // Hari, 7 Dec 2026: the new look is for every signed-in surface that asks for it (staff, creators, clients);
+  // only the staff tools (search, + New, the bell) move to the top bar, because only staff have them.
+  const designLook = themeSwitch;
+  const toolsOnTop = designLook && me.type === "staff";
   const roleLine = me.clientOrg ? me.clientOrg.name : me.roleTitle || personRoleTitle(me.roles, { specialty: me.specialty });
   // v54 redesign preview: a floating glass sidebar (same links; groups that open and close, coloured icons, the
   // current page glowing green), with a button that shrinks it to a slim icon rail (design-sidebar.tsx).
-  const designAside = <DesignAside sections={nav} surface={surface} homeHref={homePathFor(me)} name={me.name} roleLine={roleLine} />;
+  const designAside = <DesignAside sections={nav} surface={surface} homeHref={homePathFor(me)} name={me.name} roleLine={roleLine} brand={brand} />;
   const shell = (
-    <div className={`flex min-h-screen flex-col md:flex-row ${toolsOnTop ? "design-shell" : ""}`} style={brandStyle}>
-      {toolsOnTop ? designAside : (
+    <div className={`flex min-h-screen flex-col md:flex-row ${designLook ? "design-shell" : ""}`} style={brandStyle}>
+      {designLook ? designAside : (
       <aside className="print:hidden border-b border-border bg-ivory md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-5 py-4 md:py-5">
           <div>
@@ -83,7 +86,7 @@ export function AppShell({ me, surface, nav, children, brand, themeSwitch = fals
         </div>
       </aside>
       )}
-      <main className={`min-w-0 flex-1 bg-surface px-5 py-8 md:py-10 ${toolsOnTop ? "md:pr-10 md:pl-7" : "md:px-10"}`}>
+      <main className={`min-w-0 flex-1 bg-surface px-5 py-8 md:py-10 ${designLook ? "md:pr-10 md:pl-7" : "md:px-10"}`}>
         <div className="mx-auto max-w-6xl">
           {me.type === "staff" && (
             <TopBar
@@ -99,11 +102,19 @@ export function AppShell({ me, surface, nav, children, brand, themeSwitch = fals
               }
             />
           )}
+          {/* Creators and clients in the new look: their bell and the light/dark button, top right (no staff tools). */}
+          {me.type !== "staff" && designLook && (
+            <div className="top-bar -mt-3 mb-5 flex items-center justify-end gap-2 md:-mt-5">
+              <GlobalSearch surface="team" look="top" pages={nav} pagesOnly />
+              <NotificationBell look="top" />
+              <ThemeSwitch />
+            </div>
+          )}
           <BrowserAlertsPrompt />
           {children}
         </div>
       </main>
-      {me.type !== "creator" && <Copilot audience={me.type === "client" ? "client" : "staff"} look={toolsOnTop ? "robot" : "classic"} />}
+      {me.type !== "creator" && <Copilot audience={me.type === "client" ? "client" : "staff"} look={designLook ? "robot" : "classic"} />}
     </div>
   );
   // v11 core: team members get the shared action system (+ New, drawers, reassign, undo toasts).
@@ -126,7 +137,7 @@ export function AppShell({ me, surface, nav, children, brand, themeSwitch = fals
   );
   // v54 redesign preview: one wrapper (no box of its own) around the whole signed-in app, pop-ups included, that gives
   // every page the Outfit font and the new look (globals.css: .design-scope). Everyone else gets the app unchanged.
-  return toolsOnTop ? (
+  return designLook ? (
     <div className={`design-scope contents ${outfit.variable} ${outfit.className}`} style={{ "--font-albert-sans": "var(--font-outfit)" } as React.CSSProperties}>
       {app}
       {/* Every plain date field opens the Tasks calendar instead of the browser's own one (design only). */}
