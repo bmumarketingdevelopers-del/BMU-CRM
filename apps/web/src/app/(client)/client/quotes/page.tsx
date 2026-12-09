@@ -17,7 +17,7 @@ export default function ClientQuotesPage() {
       {!list.data ? (
         <LoadState loading={list.loading} error={list.error} />
       ) : list.data.length === 0 ? (
-        <p className="py-10 text-center text-sm text-ink-muted">No quotations yet.</p>
+        <p className="client-empty client-empty-quotes py-10 text-center text-sm text-ink-muted">No quotations yet.</p>
       ) : (
         <ul className="divide-y divide-border border border-border bg-surface-raised" data-testid="client-quotes">
           {list.data.map((q) => (

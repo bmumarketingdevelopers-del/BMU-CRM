@@ -19,6 +19,7 @@ export function Chat({
   onUpload,
   draft,
   messageMenu,
+  attachMenu = false,
 }: {
   thread: ThreadView;
   allowInternal?: boolean;
@@ -29,6 +30,9 @@ export function Chat({
   draft?: { n: number; text: string };
   /** v11: a "⋯" menu per message (team side: "Create task"). */
   messageMenu?: (m: ThreadMessage) => ReactNode;
+  /** Client Messages (Hari, 7 Dec): the paperclip first shows a small menu (Document / Photos & videos / Camera),
+   *  like WhatsApp, instead of opening the file window straight away. */
+  attachMenu?: boolean;
 }) {
   const [body, setBody] = useState("");
   const [draftSeen, setDraftSeen] = useState(0);
@@ -43,7 +47,23 @@ export function Chat({
   const [error, setError] = useState<string>();
   const end = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const mediaPicker = useRef<HTMLInputElement>(null);
+  const cameraPicker = useRef<HTMLInputElement>(null);
+  const attachBox = useRef<HTMLDivElement>(null);
+  const [attachOpen, setAttachOpen] = useState(false);
   const refresh = useRef(onRefresh);
+  // A click outside the paperclip menu, or Esc, closes it.
+  useEffect(() => {
+    if (!attachOpen) return;
+    const away = (e: MouseEvent) => !attachBox.current?.contains(e.target as Node) && setAttachOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAttachOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [attachOpen]);
   useEffect(() => {
     refresh.current = onRefresh;
   }, [onRefresh]);
@@ -73,7 +93,7 @@ export function Chat({
       setError((err as Error).message);
     } finally {
       setUploading(false);
-      if (picker.current) picker.current.value = "";
+      for (const p of [picker, mediaPicker, cameraPicker]) if (p.current) p.current.value = "";
     }
   }
 
@@ -103,12 +123,12 @@ export function Chat({
   }
 
   return (
-    <div className="flex flex-col border border-border bg-surface-raised">
-      <div className="max-h-[60vh] min-h-64 space-y-3 overflow-y-auto p-4" aria-live="polite">
+    <div className="chat-box flex flex-col border border-border bg-surface-raised">
+      <div className="chat-scroll max-h-[60vh] min-h-64 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {thread.messages.map((m) => (
-          <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`} data-testid="chat-message">
+          <div key={m.id} className={`chat-row ${m.mine ? "chat-row-mine justify-end" : "chat-row-theirs justify-start"} flex`} data-testid="chat-message">
             <div
-              className={`max-w-[85%] px-3 py-2 text-sm sm:max-w-[80%] ${
+              className={`chat-bubble ${m.internal ? "chat-bubble-internal" : m.mine ? "chat-bubble-mine" : "chat-bubble-theirs"} max-w-[85%] px-3 py-2 text-sm sm:max-w-[80%] ${
                 m.internal ? "border border-dashed border-amber bg-amber/10" : m.mine ? "bg-charcoal text-ivory" : m.isClient ? "bg-green/15" : "bg-canvas text-charcoal"
               }`}
             >
@@ -131,7 +151,7 @@ export function Chat({
                   ))}
                 </ul>
               )}
-              <div className={`mt-1 text-[11px] ${m.mine && !m.internal ? "text-grey" : "text-ink-muted"}`}>
+              <div className={`chat-meta mt-1 text-[11px] ${m.mine && !m.internal ? "text-grey" : "text-ink-muted"}`}>
                 {m.internal && "🔒 Internal · "}
                 {m.author} · {when.format(new Date(m.at))}
                 {messageMenu?.(m)}
@@ -142,9 +162,9 @@ export function Chat({
         {thread.messages.length === 0 && <p className="text-center text-sm text-ink-muted">No messages yet. Say hello.</p>}
         <div ref={end} />
       </div>
-      <form onSubmit={submit} className="grid gap-2 border-t border-border p-3">
+      <form onSubmit={submit} className="chat-composer grid gap-2 border-t border-border p-3">
         <textarea
-          className="w-full border border-border bg-surface px-3 py-2 text-sm"
+          className="chat-input w-full border border-border bg-surface px-3 py-2 text-sm"
           rows={2}
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -152,9 +172,9 @@ export function Chat({
           aria-label="Message"
         />
         {files.length > 0 && (
-          <ul className="flex flex-wrap gap-2 text-xs">
+          <ul className="chat-files flex flex-wrap gap-2 text-xs">
             {files.map((f) => (
-              <li key={f.id} className="flex items-center gap-1 border border-border bg-canvas/50 px-2 py-1">
+              <li key={f.id} className="chat-file flex items-center gap-1 border border-border bg-canvas/50 px-2 py-1">
                 📎 {f.name}
                 <button type="button" className="ml-1 text-ink-muted hover:text-red" aria-label={`Remove ${f.name}`} onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>
                   ×
@@ -163,17 +183,64 @@ export function Chat({
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={busy || uploading}>
+        <div className="chat-actions flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={busy || uploading} className="chat-send">
+            <svg aria-hidden viewBox="0 0 24 24" className="chat-button-icon hidden h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="M4 12 20 4l-4 16-4-6.5L4 12Zm8 1.5L20 4" /></svg>
             {busy ? "Sending…" : "Send"}
           </Button>
           {onUpload && (
-            <>
+            <div ref={attachBox} className="chat-attach-wrap relative">
               <input ref={picker} type="file" multiple className="hidden" onChange={(e) => attach(e.target.files)} aria-label="Attach files" data-testid="chat-file" />
-              <Button type="button" variant="secondary" disabled={uploading || files.length >= 5} onClick={() => picker.current?.click()}>
+              {attachMenu && (
+                <>
+                  <input ref={mediaPicker} type="file" multiple accept="image/*,video/*" className="hidden" onChange={(e) => attach(e.target.files)} aria-label="Attach photos and videos" />
+                  <input ref={cameraPicker} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => attach(e.target.files)} aria-label="Take a photo" />
+                </>
+              )}
+              {attachMenu && attachOpen && (
+                <div role="menu" aria-label="Attach" className="chat-attach-menu" data-testid="chat-attach-menu">
+                  {[
+                    { label: "Document", hint: "PDF, Word, Excel…", ref: picker, tone: "violet", d: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4" },
+                    { label: "Photos & videos", hint: "From this device", ref: mediaPicker, tone: "blue", d: "M3 5h18v14H3zM8.5 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM21 15l-5-5L5 19" },
+                    { label: "Camera", hint: "Take a photo", ref: cameraPicker, tone: "rose", d: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" },
+                  ].map((o) => (
+                    <button
+                      key={o.label}
+                      type="button"
+                      role="menuitem"
+                      className="chat-attach-menu-item"
+                      onClick={() => {
+                        setAttachOpen(false);
+                        o.ref.current?.click();
+                      }}
+                    >
+                      <span className={`chat-attach-menu-icon chat-attach-menu-icon-${o.tone}`} aria-hidden>
+                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                          <path d={o.d} />
+                        </svg>
+                      </span>
+                      <span className="min-w-0 text-left">
+                        <span className="block font-medium">{o.label}</span>
+                        <span className="block text-[11px] text-ink-muted">{o.hint}</span>
+                      </span>
+                    </button>
+                  ))}
+                  <p className="chat-attach-menu-note">Up to 5 files, 25 MB each.</p>
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={uploading || files.length >= 5}
+                onClick={() => (attachMenu ? setAttachOpen((x) => !x) : picker.current?.click())}
+                className="chat-attach"
+                aria-haspopup={attachMenu ? "menu" : undefined}
+                aria-expanded={attachMenu ? attachOpen : undefined}
+              >
+                <svg aria-hidden viewBox="0 0 24 24" className="chat-button-icon hidden h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="m20 11.5-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></svg>
                 {uploading ? "Uploading…" : "Attach file"}
               </Button>
-            </>
+            </div>
           )}
           {allowInternal && (
             <label className="flex items-center gap-2 text-sm">

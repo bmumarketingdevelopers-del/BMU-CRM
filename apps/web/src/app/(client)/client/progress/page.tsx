@@ -3,6 +3,8 @@
 // v40: the client's Progress page. The finish dates the Client Manager shared, and each big part the team finished
 // (a demo link or files) to approve or ask changes for.
 import { useState } from "react";
+import { CalendarCheck, ChartLineUp, CheckCircle, Hourglass, PencilSimpleLine } from "@phosphor-icons/react";
+import { IconTile } from "@/components/tasks/task-design";
 import { milestoneStatusLabels, type ClientProgressView } from "@bmu/shared";
 import { MilestoneFiles } from "@/components/deliver/project-flow";
 import { Badge, Button, Card, LoadState, PageTitle } from "@/components/ui";
@@ -74,20 +76,28 @@ export default function ClientProgressPage() {
       {!v ? (
         <LoadState loading={loaded.loading} error={loaded.error} />
       ) : v.projects.length === 0 ? (
-        <p className="py-8 text-center text-sm text-ink-muted">Nothing here yet. Your Client Manager shares the expected dates, and the team shares each part when it is done.</p>
+        <p className="client-empty client-empty-progress py-8 text-center text-sm text-ink-muted">Nothing here yet. Your Client Manager shares the expected dates, and the team shares each part when it is done.</p>
       ) : (
         <div className="grid gap-6">
           {v.projects.map((p) => (
-            <Card key={p.engagementId}>
-              <h2 className="text-base font-semibold">{p.service}</h2>
+            <Card key={p.engagementId} className="client-progress-card">
+              <h2 className="client-card-head text-base font-semibold">
+                <IconTile icon={ChartLineUp} tone="green" />
+                {p.service}
+              </h2>
               {p.estimates.length > 0 && (
                 <div className="mt-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Expected finish</h3>
-                  <ul className="mt-1 space-y-1 text-sm" data-testid="client-estimates">
+                  <h3 className="client-subhead text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Expected finish</h3>
+                  <ul className="client-estimates mt-1 space-y-1 text-sm" data-testid="client-estimates">
                     {p.estimates.map((e) => (
-                      <li key={e.department}>
-                        {e.department}: <strong>{fmt(e.finishBy)}</strong>
-                        {e.note && <span className="block text-xs text-ink-muted">{e.note}</span>}
+                      <li key={e.department} className="client-estimate">
+                        <IconTile icon={CalendarCheck} tone="blue" size="sm" />
+                        <span className="min-w-0">
+                          <span className="client-estimate-team">{e.department}</span>
+                          <span className="classic-only">: </span>
+                          <strong className="client-estimate-date">{fmt(e.finishBy)}</strong>
+                          {e.note && <span className="block text-xs text-ink-muted">{e.note}</span>}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -95,19 +105,22 @@ export default function ClientProgressPage() {
               )}
               {p.milestones.length > 0 && (
                 <div className="mt-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Finished parts</h3>
-                  <ul className="mt-1 divide-y divide-border" data-testid="client-milestones">
+                  <h3 className="client-subhead text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">Finished parts</h3>
+                  <ul className="client-parts mt-1 divide-y divide-border" data-testid="client-milestones">
                     {p.milestones.map((m) => (
-                      <li key={m.id} className="py-3 text-sm">
+                      <li key={m.id} className={`client-part client-part-${m.status} py-3 text-sm`}>
                         <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-start gap-3">
+                          <IconTile icon={m.status === "approved" ? CheckCircle : m.status === "shared" ? Hourglass : PencilSimpleLine} tone={m.status === "approved" ? "green" : m.status === "shared" ? "amber" : "rose"} size="sm" />
                           <div className="min-w-0">
-                            <span className="font-medium">{m.title}</span>
+                            <span className="client-part-title font-medium">{m.title}</span>
                             <span className="text-xs text-ink-muted">
                               {m.department ? ` · ${m.department.name}` : ""} · {fmt(m.sharedAt)}
                             </span>
                             {m.note && <p className="text-xs text-ink-muted">{m.note}</p>}
                             <MilestoneFiles files={m.files} />
-                            {m.clientComment && <p className="mt-1 border-l-2 border-border pl-2 text-xs">You said: {m.clientComment}</p>}
+                            {m.clientComment && <p className="client-part-comment mt-1 border-l-2 border-border pl-2 text-xs">You said: {m.clientComment}</p>}
+                          </div>
                           </div>
                           <Badge tone={tone[m.status]}>{clientLabel[m.status]}</Badge>
                         </div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ClipboardText } from "@phosphor-icons/react";
+import { IconTile } from "@/components/tasks/task-design";
 import type { ClientPlanView } from "@bmu/shared";
 import { PlanComments, PlanContentView } from "@/components/plan-view";
 import { Badge, Button, Card, LoadState, PageTitle } from "@/components/ui";
@@ -58,11 +60,17 @@ function PlanCard({ p, onApprove, onChanges }: { p: ClientPlanView; onApprove: (
   const status = p.plan.status;
 
   return (
-    <Card>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">
-          {p.serviceName} plan{p.period && p.period !== "project" ? ` · ${deliverPeriodLabel(p.period)}` : ""}
-        </h2>
+    <Card className="client-plan-card">
+      <div className="client-plan-head mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={ClipboardText} tone={status === "approved" ? "green" : status === "sent_to_client" && !p.youApproved ? "amber" : "navy"} />
+          <div className="min-w-0">
+            <h2 className="client-plan-title font-semibold">
+              {p.serviceName} plan{p.period && p.period !== "project" ? ` · ${deliverPeriodLabel(p.period)}` : ""}
+            </h2>
+            <p className="client-plan-sub design-only-block text-xs text-ink-muted">{status === "approved" ? "Locked. Production is under way." : status === "sent_to_client" && !p.youApproved ? "Read it through, then approve or ask for changes." : "We will let you know when it changes."}</p>
+          </div>
+        </div>
         {status === "approved" ? (
           <Badge tone="green">Approved {p.plan.approvedAt && day.format(new Date(p.plan.approvedAt))}</Badge>
         ) : status === "changes_requested" ? (
@@ -81,7 +89,7 @@ function PlanCard({ p, onApprove, onChanges }: { p: ClientPlanView; onApprove: (
         </div>
       )}
       {status === "sent_to_client" && !asking && !p.youApproved && (
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+        <div className="client-plan-actions mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
           <Button disabled={busy} onClick={() => run(onApprove)}>
             Approve plan
           </Button>

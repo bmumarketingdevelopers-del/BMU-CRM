@@ -5,6 +5,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BillingService } from './billing.service.js';
 import { ServiceBillingService } from '../service/service-billing.service.js';
+import { EmailService, emailSharedDocument, storedFileForEmail } from '../service/email.service.js';
 
 const DONE_DELIVERABLE = ['approved', 'scheduled', 'published'];
 
@@ -20,7 +21,23 @@ export class DeliveryService implements OnModuleInit {
     private readonly billing: BillingService,
     private readonly notifications: NotificationsService,
     private readonly serviceBilling: ServiceBillingService,
+    private readonly email: EmailService,
   ) {}
+
+  /**
+   * Hari, 9 Dec: Share > "Email from BMU Hub" for a client's file. Only a file the client can download (released after
+   * sign-off and the final payment) can be sent: a view-only file stays locked, so sharing never gets round payment.
+   */
+  async shareEmailFile(me: Me, id: string, body: unknown, ip?: string) {
+    const row = (await this.clientFiles(me)).find((f) => f.id === id);
+    if (!row) throw new NotFoundException('File not found');
+    if (!row.downloadUrl) throw new BadRequestException('This file unlocks after sign-off and the final payment');
+    const f = await this.prisma.file.findFirst({ where: { id, orgId: me.orgId }, select: { id: true, path: true, kind: true, name: true, mimeType: true, sizeBytes: true } });
+    if (!f) throw new NotFoundException('File not found');
+    const r = await emailSharedDocument(this.email, me, { body, what: row.deliverable, fileName: f.name ?? row.name, contentType: f.mimeType ?? 'application/octet-stream', bytes: await storedFileForEmail(f), entity: 'File', entityId: f.id });
+    await this.audit.log(me, 'file.shared_by_email', 'File', f.id, undefined, { to: r.to }, ip);
+    return r;
+  }
 
   onModuleInit() {
     this.billing.onPaid(async (inv) => {

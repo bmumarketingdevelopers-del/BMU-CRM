@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Briefcase, Buildings, FolderSimple, UserCircle } from "@phosphor-icons/react";
+import { IconTile } from "@/components/tasks/task-design";
 import { billingLabels, planLabels, type Plan, type SubServiceBilling } from "@bmu/shared";
 import { ClientChecklist } from "@/components/client-checklist";
 import { Empty, Panel } from "@/components/dash";
@@ -29,7 +31,7 @@ export default function OnboardingPage() {
     <>
       <PageTitle title="Onboarding" subtitle="When you joined BMU, who looks after you, and what you chose." />
       <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0" data-testid="client-onboarding">
-        <Panel title="Your account" action={<Badge tone={d.status === "active" ? "green" : "neutral"}>{accountStatus[d.status] ?? d.status}</Badge>}>
+        <Panel title="Your account" icon={<IconTile icon={Buildings} tone="navy" />} action={<Badge tone={d.status === "active" ? "green" : "neutral"}>{accountStatus[d.status] ?? d.status}</Badge>}>
           <Details
             rows={[
               ["Company", c.name],
@@ -44,7 +46,7 @@ export default function OnboardingPage() {
           />
         </Panel>
 
-        <Panel title="Your Client Manager" subtitle="Your main contact at BMU">
+        <Panel title="Your Client Manager" subtitle="Your main contact at BMU" icon={<IconTile icon={UserCircle} tone="green" />}>
           {m ? (
             <>
               <Details
@@ -54,7 +56,7 @@ export default function OnboardingPage() {
                   ["Email", m.email && <a href={`mailto:${m.email}`} className="break-all underline">{m.email}</a>],
                 ]}
               />
-              <Link href="/client/messages" className="mt-5 inline-block bg-charcoal px-4 py-2 text-sm font-medium text-ivory hover:opacity-90">
+              <Link href="/client/messages" className="client-button-primary mt-5 inline-block border border-transparent bg-charcoal px-4 py-2 text-sm font-medium text-ivory hover:opacity-90">
                 Send a message
               </Link>
             </>
@@ -65,11 +67,12 @@ export default function OnboardingPage() {
       </div>
 
       {d.services.length > 0 && (
-        <Panel title="Services you chose" className="mt-6" flush>
+        <Panel title="Services you chose" className="mt-6" flush icon={<IconTile icon={Briefcase} tone="blue" />}>
           <ul className="divide-y divide-border">
             {d.services.map((s) => (
               <Item
                 key={s.id}
+                tone="blue"
                 title={s.name}
                 detail={s.description}
                 meta={[s.group, s.plan && plan(s.plan), billing(s.billing), s.startDate && `From ${day(s.startDate)}`]}
@@ -80,12 +83,13 @@ export default function OnboardingPage() {
         </Panel>
       )}
 
-      <Panel title="Your projects" className="mt-6" flush>
+      <Panel title="Your projects" className="mt-6" flush icon={<IconTile icon={FolderSimple} tone="violet" />}>
         {d.projects.length ? (
           <ul className="divide-y divide-border">
             {d.projects.map((p) => (
               <Item
                 key={p.id}
+                tone="violet"
                 title={p.name}
                 detail={p.includes.join(", ")}
                 meta={[
@@ -113,26 +117,35 @@ export default function OnboardingPage() {
 /** Label and value lines; lines with nothing to show are left out. */
 function Details({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_1fr]">
+    <dl className="client-details grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_1fr]">
       {rows
         .filter(([, v]) => v)
         .map(([label, v]) => (
-          <div key={label} className="contents">
-            <dt className="text-ink-muted">{label}</dt>
-            <dd className="min-w-0 max-sm:-mt-2">{v}</dd>
+          <div key={label} className="client-detail contents">
+            <dt className="client-detail-label text-ink-muted">{label}</dt>
+            <dd className="client-detail-value min-w-0 max-sm:-mt-2">{v}</dd>
           </div>
         ))}
     </dl>
   );
 }
 
-function Item({ title, detail, meta, badge }: { title: string; detail?: string; meta: (string | null | false | undefined | "")[]; badge: ReactNode }) {
+function Item({ title, detail, meta, badge, tone }: { title: string; detail?: string; meta: (string | null | false | undefined | "")[]; badge: ReactNode; tone: "blue" | "violet" }) {
+  const shown = meta.filter(Boolean) as string[];
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 text-sm">
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">{title}</p>
-        {detail && <p className="mt-0.5 text-ink-muted">{detail}</p>}
-        <p className="mt-1 text-xs text-ink-muted">{meta.filter(Boolean).join(" · ")}</p>
+    <li className="client-item-row flex flex-wrap items-start justify-between gap-3 px-5 py-4 text-sm">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <IconTile icon={tone === "blue" ? Briefcase : FolderSimple} tone={tone} size="sm" />
+        <div className="min-w-0 flex-1">
+          <p className="client-item-title font-medium">{title}</p>
+          {detail && <p className="mt-0.5 text-ink-muted">{detail}</p>}
+          <p className="classic-only mt-1 text-xs text-ink-muted">{shown.join(" · ")}</p>
+          <p className="client-item-chips design-only-flex mt-2 flex-wrap gap-1.5">
+            {shown.map((m) => (
+              <span key={m} className="client-chip">{m}</span>
+            ))}
+          </p>
+        </div>
       </div>
       {badge}
     </li>

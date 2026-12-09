@@ -2,6 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Lightning, PencilSimpleLine, Question, Receipt, Sparkle } from "@phosphor-icons/react";
+import { IconTile, type IconTone } from "@/components/tasks/task-design";
+
+/** New look: an icon tile per kind of request. */
+const TYPE_TILE: Record<RequestType, { icon: typeof Sparkle; tone: IconTone }> = {
+  change: { icon: PencilSimpleLine, tone: "blue" },
+  new_scope: { icon: Sparkle, tone: "violet" },
+  urgent: { icon: Lightning, tone: "rose" },
+  question: { icon: Question, tone: "teal" },
+  billing: { icon: Receipt, tone: "amber" },
+};
 import { REQUEST_TYPES, requestTypeLabels, type RequestType } from "@bmu/shared";
 import { RequestStatusBadge, RequestTypeLabel, when } from "@/components/request-bits";
 import { Button, Card, LoadState, PageTitle, Select } from "@/components/ui";
@@ -43,13 +54,14 @@ export default function ClientRequestsPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div>
           <LoadState loading={list.loading && !list.data} error={list.error} />
-          <Card className="p-0">
+          <Card className="client-request-list p-0">
             <ul className="divide-y divide-border text-sm">
               {list.data?.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/client/requests/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-canvas/40">
+                  <Link href={`/client/requests/${r.id}`} className="client-request-row flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-canvas/40">
+                    <IconTile icon={TYPE_TILE[r.type]?.icon ?? Question} tone={TYPE_TILE[r.type]?.tone ?? "teal"} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{r.description}</span>
+                      <span className="client-request-title block truncate font-medium">{r.description}</span>
                       <span className="text-xs text-ink-muted">
                         <RequestTypeLabel type={r.type} side="client" /> · {r.engagement.serviceName} · {when.format(new Date(r.createdAt))}
                       </span>
@@ -58,21 +70,25 @@ export default function ClientRequestsPage() {
                   </Link>
                 </li>
               ))}
-              {list.data?.length === 0 && <li className="px-4 py-6 text-center text-ink-muted">No requests yet.</li>}
+              {list.data?.length === 0 && <li className="client-empty client-empty-requests px-4 py-6 text-center text-ink-muted">No requests yet.</li>}
             </ul>
           </Card>
         </div>
 
-        <Card>
-          <h2 className="mb-3 font-semibold">New request</h2>
+        <Card className="client-request-new">
+          <h2 className="client-card-head mb-3 font-semibold">
+            <IconTile icon={Sparkle} tone="green" />
+            New request
+          </h2>
           {services.length === 0 ? (
             <p className="text-sm text-ink-muted">You can raise requests once a service is active.</p>
           ) : (
             <form onSubmit={submit} className="grid gap-3 text-sm">
               <div className="grid gap-1">
                 {REQUEST_TYPES.map((t) => (
-                  <label key={t} className={`flex cursor-pointer gap-2 border px-3 py-2 ${type === t ? "border-charcoal bg-canvas/50" : "border-border"}`}>
+                  <label key={t} className={`client-request-type ${type === t ? "client-request-type-on border-charcoal bg-canvas/50" : "border-border"} flex cursor-pointer items-center gap-2 border px-3 py-2`}>
                     <input type="radio" name="type" checked={type === t} onChange={() => setType(t)} />
+                    <IconTile icon={TYPE_TILE[t].icon} tone={TYPE_TILE[t].tone} size="sm" />
                     <span>
                       <span className="font-medium">{requestTypeLabels[t].client}</span>
                       <span className="block text-xs text-ink-muted">{requestTypeLabels[t].hint}</span>

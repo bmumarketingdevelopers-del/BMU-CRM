@@ -94,7 +94,7 @@ export function CraftDashboard({ userId, layout, wrap }: { userId?: string } & D
   };
 
   return (
-    <div className="grid gap-6 [&>*]:min-w-0" data-craft={d.specialty ?? "none"}>
+    <div className="my-workspace grid gap-6 [&>*]:min-w-0" data-craft={d.specialty ?? "none"}>
       {d.readOnly && (
         <p className="border border-border bg-canvas/60 px-4 py-2.5 text-sm">
           You are viewing <strong>{d.person.name}</strong>&apos;s {d.person.specialtyLabel.toLowerCase() || "team"} dashboard (read-only). Actions are hidden.{" "}

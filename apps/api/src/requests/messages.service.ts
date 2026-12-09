@@ -222,7 +222,11 @@ export class MessagesService {
     for (const t of staffRows) {
       const who = starters.find((u) => u.id === t.createdById);
       const s = await summary(t);
-      staff.push({ id: t.id, name: who?.name ?? 'BMU team', title: who?.department?.name ?? null, ...s, unread: staffUnread.get(t.id) ?? 0 });
+      // Hari, 9 Dec: a named group shows its name to the client (as in Discussions); the line under it says who started it.
+      const group = t.title?.trim();
+      const name = group || who?.name || 'BMU team';
+      const title = group ? [who?.name, who?.department?.name].filter(Boolean).join(' · ') || null : (who?.department?.name ?? null);
+      staff.push({ id: t.id, name, title, ...s, unread: staffUnread.get(t.id) ?? 0 });
     }
     staff.sort((a, b) => (b.lastMessage?.at ?? '').localeCompare(a.lastMessage?.at ?? ''));
     return {

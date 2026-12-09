@@ -215,6 +215,13 @@ export class OpsFilesController {
     return this.files.createShare(me, id, body, ip);
   }
 
+  /** Hari, 9 Dec: Share > "Email from BMU Hub" (the file attached; same rule as Share link). */
+  @Post('files/:id/share-email')
+  @HttpCode(200)
+  shareEmail(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.files.shareEmail(me, id, body, ip);
+  }
+
   @Delete('shares/:id')
   revoke(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
     return this.files.revokeShare(me, id, ip);

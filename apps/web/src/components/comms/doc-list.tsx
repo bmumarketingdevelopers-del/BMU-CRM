@@ -31,7 +31,7 @@ function Rows({ rows, base, team, empty = "No documents yet." }: { rows: DocRow[
           </div>
         </Link>
       ))}
-      {rows.length === 0 && <p className="py-8 text-center text-sm text-ink-muted">{empty}</p>}
+      {rows.length === 0 && <p className={`${team ? "" : "client-empty client-empty-docs "}py-8 text-center text-sm text-ink-muted`}>{empty}</p>}
     </div>
   );
 }

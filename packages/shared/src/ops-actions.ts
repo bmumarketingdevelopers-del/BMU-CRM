@@ -357,6 +357,9 @@ export const opsThreadUpdateSchema = z.object({
   title: z.string().trim().min(3, "Give the discussion a title").max(160).optional(),
   addIds: z.array(z.string()).max(30).default([]),
   removeIds: z.array(z.string()).max(30).default([]),
+  /** v77: make people group admins / remove them as admins (they stay in the discussion). */
+  makeAdminIds: z.array(z.string()).max(30).default([]),
+  dropAdminIds: z.array(z.string()).max(30).default([]),
 });
 export type OpsThreadUpdate = z.input<typeof opsThreadUpdateSchema>;
 export type OpsThreadSummary = { id: string; /** Messages from other people since you last opened it. */ unread?: number; kind: string; title: string; /** v59: null for an internal discussion not linked to a client. */ client: { id: string; name: string } | null; engagement: string | null; participants: string[]; lastMessage: { body: string; author: string; at: string } | null; createdAt: string };
@@ -406,6 +409,8 @@ export type OpsThreadView = OpsThreadSummary & {
   startedBy?: { id: string; name: string } | null;
   people?: { id: string; name: string }[];
   canManage?: boolean;
+  /** v77: group admins (the person who started it is always one, and is not listed here). */
+  adminIds?: string[];
 };
 export const opsThreadPostSchema = z
   .object({ body: z.string().trim().max(4000).default(""), attachmentIds: z.array(z.string()).max(5).default([]) })

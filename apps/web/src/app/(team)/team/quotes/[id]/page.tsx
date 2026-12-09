@@ -10,6 +10,7 @@ import { formatINR, quoteDefaultValidUntil, quoteStatusLabels, type QuoteContent
 import { QuotationDocument } from "@/components/quotes/quotation-document";
 import { cleanContent, QuoteEditor, quoteProblem, SaveBar, useDocAutosave } from "@/components/quotes/quote-editor";
 import { QuoteMetaForm, type QuoteMeta } from "@/components/quotes/quote-meta";
+import { QuoteShareButton } from "@/components/share/share-button";
 import { Badge, Button, LoadState, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -63,7 +64,10 @@ export default function QuotePage({ params }: { params: Promise<{ id: string }> 
     },
   });
   // /team/quotes/<id>?edit=1 (where the first autosave of a new quotation lands) opens the editor straight away.
-  const wantsEdit = useSearchParams()?.get("edit") === "1";
+  const search = useSearchParams();
+  const wantsEdit = search?.get("edit") === "1";
+  // Hari, 9 Dec: the list's Share opens this page with ?share=1, which opens the Share pop-up.
+  const wantsShare = search?.get("share") === "1";
   const opened = useRef(false);
   useEffect(() => {
     if (wantsEdit && q?.can.edit && !opened.current) {
@@ -201,6 +205,7 @@ export default function QuotePage({ params }: { params: Promise<{ id: string }> 
           q={q}
           actions={
             <>
+              <QuoteShareButton q={q} autoOpen={wantsShare} />
               {q.can.edit && (
                 <Button variant="secondary" onClick={startEdit} data-testid="quote-edit">
                   Edit

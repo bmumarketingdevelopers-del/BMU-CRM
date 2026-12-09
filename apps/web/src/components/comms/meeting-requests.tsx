@@ -6,6 +6,9 @@
 // v23 Google Meet: when the Client Manager has connected Google Calendar, fixing the meeting creates the Meet link and
 // Google sends the invitations; pasting a link by hand stays as the fallback.
 import { useState } from "react";
+import { VideoCamera } from "@phosphor-icons/react";
+import { DesignSelect } from "@/components/tasks/design-select";
+import { designField, IconTile } from "@/components/tasks/task-design";
 import {
   MEETING_PARTICIPANT_ROLE_LABELS,
   meetingResponseLabels,
@@ -102,7 +105,7 @@ export function JoinButton({ url, as }: { url: string; as?: string | null }) {
   const href = as ? `https://accounts.google.com/AccountChooser?${new URLSearchParams({ Email: as, continue: `${url}${url.includes("?") ? "&" : "?"}authuser=${encodeURIComponent(as)}` })}` : url;
   return (
     <span className="inline-flex flex-col items-start">
-      <a href={href} target="_blank" rel="noopener noreferrer" className="inline-block bg-green px-3 py-1.5 text-sm font-semibold text-charcoal hover:opacity-90" data-testid="join-link">
+      <a href={href} target="_blank" rel="noopener noreferrer" className="meeting-join-button inline-block bg-green px-3 py-1.5 text-sm font-semibold text-charcoal hover:opacity-90" data-testid="join-link">
         {/^https:\/\/meet\.google\.com\//i.test(url) ? "Join Google Meet" : "Join meeting"}
       </a>
       {as && <span className="mt-0.5 text-[11px] text-ink-muted" data-testid="join-as">as {as} (host)</span>}
@@ -137,45 +140,51 @@ export function ClientRequestForm({ onDone }: { onDone: () => void }) {
     iso = null;
   }
   return (
-    <Card className="mb-6">
-      <h2 className="mb-1 font-semibold">Request a meeting</h2>
-      <p className="mb-3 text-xs text-ink-muted">Pick a time in your own time zone. Your Client Manager arranges it with the right people at BMU and confirms.</p>
-      <div className="space-y-3 text-sm">
-        <div className="flex flex-wrap gap-2">
-          <label className="block">
+    <Card className="meeting-request-form mb-6">
+      <div className="meeting-request-head mb-4 flex items-start gap-3">
+        <IconTile icon={VideoCamera} tone="green" />
+        <div>
+          <h2 className="mb-1 font-semibold">Request a meeting</h2>
+          <p className="text-xs text-ink-muted">Pick a time in your own time zone. Your Client Manager arranges it with the right people at BMU and confirms.</p>
+        </div>
+      </div>
+      <div className="space-y-4 text-sm">
+        {/* One even row: date, time, length (same height, same gap); on a phone they stack. */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="meeting-request-field grid gap-1.5">
             <span className="text-xs font-medium">Date</span>
-            <Input type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} aria-label="Meeting date" />
+            <input type="date" className={designField} value={date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} aria-label="Meeting date" />
           </label>
-          <label className="block">
+          <label className="meeting-request-field grid gap-1.5">
             <span className="text-xs font-medium">Time</span>
-            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Meeting time" />
+            <input type="time" className={designField} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Meeting time" />
           </label>
-          <label className="block">
+          <div className="meeting-request-field grid gap-1.5">
             <span className="text-xs font-medium">Length</span>
-            <Select value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Meeting length">
+            <DesignSelect value={String(duration)} onChange={(v) => setDuration(Number(v))} aria-label="Meeting length" className={designField}>
               {DURATIONS.map((d) => (
-                <option key={d} value={d}>
+                <option key={d} value={String(d)}>
                   {d < 60 ? `${d} min` : `${d / 60} hour${d > 60 ? "s" : ""}`}
                 </option>
               ))}
-            </Select>
-          </label>
+            </DesignSelect>
+          </div>
         </div>
-        <label className="block">
+        <div className="meeting-request-field grid gap-1.5">
           <span className="text-xs font-medium">Your time zone</span>
-          <Select className="w-full" value={zone} onChange={(e) => setZone(e.target.value)} aria-label="Time zone">
+          <DesignSelect value={zone} onChange={setZone} aria-label="Time zone" className={designField}>
             {zones.map((z) => (
               <option key={z} value={z}>
                 {z.replace(/_/g, " ")}
               </option>
             ))}
-          </Select>
-        </label>
+          </DesignSelect>
+        </div>
         {iso && zone !== IST_ZONE && <p className="text-xs text-ink-muted">That is {zonedLabel(iso, IST_ZONE)} in India (IST).</p>}
-        <label className="block">
+        <label className="meeting-request-field grid gap-1.5">
           <span className="text-xs font-medium">What do you need from this meeting?</span>
           <textarea
-            className="mt-1 h-28 w-full border border-border bg-surface-raised p-2"
+            className="meeting-request-notes h-28 w-full rounded-3xl border border-[var(--ui-glass-border)] bg-[var(--ui-field)] px-4 py-3 outline-none focus:border-ui-accent"
             value={requirements}
             onChange={(e) => setRequirements(e.target.value)}
             placeholder="e.g. We want to discuss changes to the website checkout and a new landing page for Diwali."
@@ -183,8 +192,9 @@ export function ClientRequestForm({ onDone }: { onDone: () => void }) {
           />
         </label>
         {note}
-        <div className="flex gap-2">
+        <div className="meeting-request-actions flex flex-wrap items-center gap-2">
           <Button
+            className="client-button-primary border border-transparent"
             disabled={busy || !iso || requirements.trim().length < 10}
             data-testid="send-meeting-request"
             onClick={() =>
@@ -207,13 +217,27 @@ export function ClientRequestForm({ onDone }: { onDone: () => void }) {
 }
 
 /** One of the client's meetings, in their own time zone. */
+/** New look: the calendar block on a meeting card (weekday, big day number, month), in the meeting's own time zone. */
+export function MeetingDateBlock({ iso, zone, tone }: { iso: string; zone: string; tone: "requested" | "scheduled" | "past" }) {
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { ...o, timeZone: zone }).format(new Date(iso));
+  return (
+    <span aria-hidden className={`meeting-date-block meeting-date-block-${tone}`}>
+      <span className="meeting-date-block-weekday">{part({ weekday: "short" })}</span>
+      <span className="meeting-date-block-day">{part({ day: "numeric" })}</span>
+      <span className="meeting-date-block-month">{part({ month: "short" })}</span>
+    </span>
+  );
+}
+
 export function ClientMeetingRow({ m, onCancel }: { m: MeetingView; onCancel?: () => void }) {
   const open = m.status === "requested" || m.status === "awaiting";
   return (
-    <div className="border-b border-border py-3 text-sm" data-testid="client-meeting-row">
+    <div className={`client-meeting-card client-meeting-card-${open ? "requested" : "scheduled"} border-b border-border py-3 text-sm`} data-testid="client-meeting-row">
       <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-4">
+        <MeetingDateBlock iso={m.startAt} zone={m.timeZone} tone={open ? "requested" : "scheduled"} />
         <div className="min-w-0">
-          <p className="font-medium">
+          <p className="client-meeting-when font-medium">
             {zonedLabel(m.startAt, m.timeZone)} <span className="text-xs font-normal text-ink-muted">({m.timeZone.replace(/_/g, " ")}) · {m.durationMin} min · with {m.host.name}</span>
           </p>
           {m.agenda && <p className="mt-1 text-ink-muted">{m.agenda}</p>}
@@ -227,6 +251,7 @@ export function ClientMeetingRow({ m, onCancel }: { m: MeetingView; onCancel?: (
             <JoinLine m={m} />
           </div>
           <ParticipantList m={m} team={false} />
+        </div>
         </div>
         <div className="flex items-center gap-2">
           {open ? <Badge tone="amber">Requested</Badge> : m.status === "booked" ? <Badge tone="green">Scheduled</Badge> : null}

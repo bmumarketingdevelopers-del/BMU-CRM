@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ComponentType, type ReactNode } from "react";
+import { Buildings, ChartLineUp, ClockCountdown, Funnel, Heartbeat, Prohibit, Receipt, UserCheck, type IconProps } from "@phosphor-icons/react";
 import { dashboardDefaultLayout, type DashboardWidget } from "@bmu/shared";
 import { ColumnChart, Empty, Panel, StatRow, StatTile } from "@/components/dash";
 import { CustomiseLink } from "@/components/dashboards/customise-link";
 import { DashGrid, type DashLayoutProps } from "@/components/dashboards/grid";
 import { Badge, PageTitle } from "@/components/ui";
+import { IconTile, type IconTone } from "@/components/tasks/task-design";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { AiWeeklyDigest } from "@/components/ai/digest-panel";
@@ -52,10 +54,12 @@ export function WeeklyReviewBody({ layout, wrap }: DashLayoutProps) {
         const sections: Record<string, ReactNode> = {
           ai_digest: <AiWeeklyDigest />,
           // v20: revenue forecast, churn risk, likely wins, slipping work and capacity, with reasons (on its own page).
-          forecast_risks: !full ? null : <PlaceCard href="/admin/intelligence" title="Forecast & risks" hint="Revenue forecast, churn risk, likely wins, slipping work and capacity, each with its reasons." />,
+          forecast_risks: !full ? null : <PlaceCard href="/admin/intelligence" icon={ChartLineUp} iconTone="violet" title="Forecast & risks" hint="Revenue forecast, churn risk, likely wins, slipping work and capacity, each with its reasons." />,
           pipeline: !full ? null : (
             <PlaceCard
               href="/admin/pipeline"
+              icon={Funnel}
+              iconTone="blue"
               title="Pipeline"
               value={d.openLeads}
               unit={d.openLeads === 1 ? "open lead" : "open leads"}
@@ -70,6 +74,8 @@ export function WeeklyReviewBody({ layout, wrap }: DashLayoutProps) {
           overdue_invoices: overdue ? (
             <PlaceCard
               href="/admin/collections"
+              icon={Receipt}
+              iconTone="amber"
               title="Overdue invoices"
               value={capped(overdue.length)}
               tone={overdue.length ? "warn" : "default"}
@@ -79,6 +85,8 @@ export function WeeklyReviewBody({ layout, wrap }: DashLayoutProps) {
           at_risk_clients: !full ? null : (
             <PlaceCard
               href="/admin/client-health"
+              icon={Heartbeat}
+              iconTone="rose"
               title="Clients at risk"
               value={capped(atRisk.length)}
               tone={atRisk.some((c) => c.score < 50) ? "bad" : atRisk.length ? "warn" : "default"}
@@ -126,16 +134,16 @@ export function WeeklyReviewBody({ layout, wrap }: DashLayoutProps) {
             </Panel>
           ) : null,
           blocked_tasks: (
-            <Attention title="Blocked tasks" href="/team/tasks" empty="Nothing is blocked.">
+            <Attention title="Blocked tasks" icon={Prohibit} iconTone="rose" href="/team/tasks" empty="Nothing is blocked.">
               {d.attention.blockedTasks.map((t) => (
-                <Row key={t.id} href={t.deliverableId ? `/team/deliverables/${t.deliverableId}` : "/team/tasks"} title={t.title} meta={[t.owner, t.reason].filter(Boolean).join(" · ") || "No reason given"} />
+                <Row key={t.id} icon={Prohibit} iconTone="rose" href={t.deliverableId ? `/team/deliverables/${t.deliverableId}` : "/team/tasks"} title={t.title} meta={[t.owner, t.reason].filter(Boolean).join(" · ") || "No reason given"} />
               ))}
             </Attention>
           ),
           late_requests: (
-            <Attention title="Requests past reply time" href="/team/requests" empty="Every request was answered in time.">
+            <Attention title="Requests past reply time" icon={ClockCountdown} iconTone="amber" href="/team/requests" empty="Every request was answered in time.">
               {d.attention.slaRequests.map((r) => (
-                <Row key={r.id} href={`/team/requests/${r.id}`} title={r.description} meta={`${r.client} · reply was due ${fmtDateTime(r.slaDue)}`} right={<Badge tone="red">{r.type}</Badge>} />
+                <Row key={r.id} icon={ClockCountdown} iconTone="amber" href={`/team/requests/${r.id}`} title={r.description} meta={`${r.client} · reply was due ${fmtDateTime(r.slaDue)}`} right={<Badge tone="red">{r.type}</Badge>} />
               ))}
             </Attention>
           ),
@@ -165,13 +173,19 @@ export function WeeklyReviewBody({ layout, wrap }: DashLayoutProps) {
 const isCard = (w: DashboardWidget): w is Extract<DashboardWidget, { type: "section" }> => w.type === "section" && w.dashboard === "command_centre" && CARD_SECTIONS.includes(w.section);
 
 /** A card that opens a Command Centre page: a title, an optional headline number and one line of context. */
-function PlaceCard({ href, title, value, unit, hint, tone = "default" }: { href: string; title: string; value?: ReactNode; unit?: string; hint: ReactNode; tone?: "default" | "warn" | "bad" }) {
+type TileIcon = ComponentType<IconProps>;
+
+/** New look (Hari, 8 Dec, like the client pages): a round coloured icon before the title, and an "Open" pill. */
+function PlaceCard({ href, title, value, unit, hint, tone = "default", icon, iconTone = "green" }: { href: string; title: string; value?: ReactNode; unit?: string; hint: ReactNode; tone?: "default" | "warn" | "bad"; icon?: TileIcon; iconTone?: IconTone }) {
   const toneCls = { default: "", warn: "text-[#9a6b00]", bad: "text-[#b4432c]" }[tone];
   return (
     <Link href={href} className="place-card group flex h-full min-w-0 flex-col border border-border bg-surface-raised p-5 transition-colors hover:bg-canvas/50">
       <span className="flex items-center justify-between gap-3">
-        <span className="text-[15px] font-semibold tracking-tight">{title}</span>
-        <span aria-hidden className="link-arrow text-ink-muted transition-colors group-hover:text-ink">
+        <span className="flex min-w-0 items-center gap-3">
+          {icon && <IconTile icon={icon} tone={iconTone} />}
+          <span className="text-[15px] font-semibold tracking-tight">{title}</span>
+        </span>
+        <span aria-hidden className="link-arrow place-card-open text-ink-muted transition-colors group-hover:text-ink">
           <span className="classic-only">→</span>
         </span>
       </span>
@@ -196,6 +210,8 @@ function AttendanceCard() {
   return (
     <PlaceCard
       href="/admin/attendance"
+      icon={UserCheck}
+      iconTone="teal"
       title={`Attendance today${d.scope.all ? "" : ` · ${d.scope.departments.join(", ")}`}`}
       value={off ? undefined : `${t.in}/${t.total}`}
       unit={off ? undefined : "in"}
@@ -210,14 +226,15 @@ function NewClientsCard() {
   const s = useLoad(() => api.insights.newClients(), { live: ["ClientOrg"] });
   const d = s.data;
   if (!d) return null;
-  return <PlaceCard href="/admin/clients" title="New clients" value={d.total} unit={`in ${d.days} days`} hint={d.byCm ? `${d.byCm} added by Client Managers.` : d.total ? "Open to see who added them." : "No clients added lately."} />;
+  return <PlaceCard href="/admin/clients" icon={Buildings} iconTone="green" title="New clients" value={d.total} unit={`in ${d.days} days`} hint={d.byCm ? `${d.byCm} added by Client Managers.` : d.total ? "Open to see who added them." : "No clients added lately."} />;
 }
 
-function Attention({ title, href, empty, children }: { title: string; href: string; empty: string; children: ReactNode[] }) {
+function Attention({ title, href, empty, children, icon, iconTone = "green" }: { title: string; href: string; empty: string; children: ReactNode[]; icon?: TileIcon; iconTone?: IconTone }) {
   return (
     <Panel
       className="min-w-0 h-full"
       title={title}
+      icon={icon ? <IconTile icon={icon} tone={iconTone} size="sm" /> : undefined}
       flush
       action={
         <Link href={href} className="text-xs text-ink-muted hover:text-ink link-arrow">
@@ -230,13 +247,16 @@ function Attention({ title, href, empty, children }: { title: string; href: stri
   );
 }
 
-function Row({ href, title, meta, right }: { href: string; title: string; meta?: string; right?: ReactNode }) {
+function Row({ href, title, meta, right, icon, iconTone = "green" }: { href: string; title: string; meta?: string; right?: ReactNode; icon?: TileIcon; iconTone?: IconTone }) {
   return (
     <li>
-      <Link href={href} className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-canvas/40">
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-medium">{title}</span>
-          {meta && <span className="block truncate text-xs text-ink-muted">{meta}</span>}
+      <Link href={href} className="weekly-row flex items-center justify-between gap-4 px-5 py-3 hover:bg-canvas/40">
+        <span className="flex min-w-0 items-center gap-3">
+          {icon && <IconTile icon={icon} tone={iconTone} size="sm" />}
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium">{title}</span>
+            {meta && <span className="block truncate text-xs text-ink-muted">{meta}</span>}
+          </span>
         </span>
         {right && <span className="shrink-0 text-sm">{right}</span>}
       </Link>

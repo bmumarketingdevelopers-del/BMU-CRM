@@ -1081,6 +1081,8 @@ model Thread {
   /// v76: a discussion deleted from Discussion info (by the person who started it, the Founder or Admin). Kept, hidden.
   deletedAt      DateTime?
   deletedById    String?
+  /// v77: group admins (like WhatsApp). The person who started it is always an admin and is not listed here.
+  adminIds       String[] @default([])
 
   clientOrg  ClientOrg?  @relation(fields: [clientOrgId], references: [id])
   engagement Engagement? @relation(fields: [engagementId], references: [id])

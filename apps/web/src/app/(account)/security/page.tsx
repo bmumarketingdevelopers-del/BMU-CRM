@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { ApiError, homePathFor } from "@bmu/shared";
 import { Logo } from "@/components/logo";
 import { SecurityPanels } from "@/components/security/security-panel";
-import { serverApi } from "@/lib/session";
+import { inRedesignPreview, serverApi } from "@/lib/session";
+import { outfit } from "@/lib/design-font";
 
 export const metadata = { title: "Sign-in security | BMU Hub" };
 
@@ -14,8 +15,10 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
     throw e;
   });
   const required = !!me.mustEnroll2fa || (await searchParams).required === "1";
-  return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+  // Hari, 7 Dec 2026: the new look here too, for everyone (staff, creators, clients). REDESIGN=off brings the old look back.
+  const designLook = inRedesignPreview(me);
+  const page = (
+    <main className={`mx-auto w-full max-w-3xl flex-1 px-4 py-10 ${designLook ? "security-page" : ""}`}>
       <div className="mb-8 flex items-center justify-between">
         <Logo className="text-ink" href={homePathFor(me)} />
         {!me.mustEnroll2fa && (
@@ -24,7 +27,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
           </Link>
         )}
       </div>
-      <h1 className="font-display text-2xl">Sign-in security</h1>
+      <h1 className="security-page-title font-display text-2xl">Sign-in security</h1>
       <p className="mt-1 mb-6 text-ink-muted">
         {me.name} · {me.email ?? me.phone}
       </p>
@@ -35,5 +38,12 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         </p>
       )}
     </main>
+  );
+  return designLook ? (
+    <div className={`design-scope security-page-scope flex min-h-screen flex-col ${outfit.variable} ${outfit.className}`} style={{ "--font-albert-sans": "var(--font-outfit)" } as React.CSSProperties}>
+      {page}
+    </div>
+  ) : (
+    page
   );
 }

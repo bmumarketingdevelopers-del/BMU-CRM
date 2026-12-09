@@ -130,6 +130,13 @@ export class ClientDeskController {
     return this.delivery.clientFiles(me);
   }
 
+  /** Hari, 9 Dec: Share > "Email from BMU Hub" (a file the client can download, attached). */
+  @Post('files/:id/share-email')
+  @HttpCode(200)
+  shareEmailFile(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.delivery.shareEmailFile(me, id, body, ip);
+  }
+
   @Get('thread')
   thread(@CurrentUser() me: Me) {
     return this.messages.forClient(me);

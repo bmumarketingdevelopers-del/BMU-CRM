@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/app-shell";
 import type { NavSection } from "@/components/side-nav";
-import { requireMe } from "@/lib/session";
+import { inRedesignPreview, requireMe } from "@/lib/session";
 
 const nav: NavSection[] = [
   {
@@ -17,7 +17,8 @@ const nav: NavSection[] = [
 export default async function CreatorLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe(["creator"]);
   return (
-    <AppShell me={me} surface="Creator portal" nav={nav}>
+    // Hari, 7 Dec 2026: the creator portal gets the new look too (same switch: REDESIGN=off brings the old one back).
+    <AppShell me={me} surface="Creator portal" nav={nav} themeSwitch={inRedesignPreview(me)}>
       {children}
     </AppShell>
   );

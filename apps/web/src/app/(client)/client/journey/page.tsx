@@ -9,7 +9,7 @@ export default async function ClientJourneyPage() {
   return (
     <>
       <PageTitle title="Project journey" subtitle="Every step of your project, from signing to final files, with the dates we planned and the dates it happened." />
-      <div className="border border-border bg-surface-raised p-5 sm:p-6">
+      <div className="client-journey-panel border border-border bg-surface-raised p-5 sm:p-6">
         <JourneyPanel friendly />
       </div>
     </>

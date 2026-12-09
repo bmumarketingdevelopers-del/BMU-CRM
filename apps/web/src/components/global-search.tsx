@@ -31,9 +31,9 @@ const EXTRA_PAGES: { label: string; href: string; section: string; words?: strin
 const MAX_PAGES = 6;
 
 /** v61: the menu's pages that match, best first (typos and partial words are fine, like the rest of search). */
-function matchPages(term: string, sections: NavSection[]): TeamSearchItem[] {
+function matchPages(term: string, sections: NavSection[], extra = EXTRA_PAGES): TeamSearchItem[] {
   const seen = new Set<string>();
-  const all = [...sections.flatMap((s) => s.items.filter((i) => i.href).map((i) => ({ label: i.label, href: i.href!, section: s.section, words: "" }))), ...EXTRA_PAGES.map((p) => ({ words: "", ...p }))].filter((p) => !seen.has(p.href) && seen.add(p.href));
+  const all = [...sections.flatMap((s) => s.items.filter((i) => i.href).map((i) => ({ label: i.label, href: i.href!, section: s.section, words: "" }))), ...extra.map((p) => ({ words: "", ...p }))].filter((p) => !seen.has(p.href) && seen.add(p.href));
   return all
     .map((p) => ({ p, score: Math.max(searchScore(term, p.label), searchScore(term, `${p.section} ${p.label}`) * 0.9, p.words ? searchScore(term, p.words) * 0.85 : 0) }))
     .filter((x) => x.score >= SEARCH_MIN_SCORE)
@@ -67,7 +67,7 @@ type PaletteAction = CorePaletteResult["actions"][number];
  * v13: smart search finds typos and partial names, adds projects, requests and creators, filter chips and recent items.
  */
 /** look "top" (v54 redesign preview): a glass pill in the top bar that opens the search inside its own box; the search itself is unchanged. */
-export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surface: "team" | "admin"; look?: "sidebar" | "top"; /** v61: this person's menu. */ pages?: NavSection[] }) {
+export function GlobalSearch({ surface, look = "sidebar", pages = [], pagesOnly = false }: { surface: "team" | "admin"; look?: "sidebar" | "top"; /** v61: this person's menu. */ pages?: NavSection[]; /** Clients and creators: only their own menu pages (the record search is for staff). */ pagesOnly?: boolean }) {
   const router = useRouter();
   const actions = useActionsMaybe();
   const [palette, setPalette] = useState<PaletteAction[]>([]);
@@ -77,7 +77,7 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [active, setActive] = useState(0);
-  const [kind, setKind] = useState<FilterKind | null>(null);
+  const [kind, setKind] = useState<FilterKind | null>(pagesOnly ? "page" : null);
   const [recent, setRecent] = useState<TeamSearchItem[]>([]);
   const input = useRef<HTMLInputElement>(null);
   // v54 top look: the shining cursor is drawn by us (a real cursor can't glow), placed where the real one would be.
@@ -104,7 +104,7 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
   const hasIntent = !!intent;
   const acts = useMemo(() => (hasIntent ? palette : []), [hasIntent, palette]);
   // v61: pages from the menu, shown above the records (only on "All" and "Pages").
-  const pageHits = useMemo(() => (term.length >= 2 && (kind === null || kind === "page") ? matchPages(term, pages) : []), [term, kind, pages]);
+  const pageHits = useMemo(() => (term.length >= 2 && (kind === null || kind === "page") ? matchPages(term, pages, pagesOnly ? EXTRA_PAGES.filter((p) => p.href === "/security") : EXTRA_PAGES) : []), [term, kind, pages, pagesOnly]);
   const serverKind = kind === "page" ? null : kind;
   const found = useMemo<TeamSearchItem[]>(() => (kind === "page" ? [] : (shown?.groups.flatMap((g) => g.items) ?? [])), [shown, kind]);
   const showRecent = useMemo(() => (term.length < 2 ? recent : []), [term, recent]);
@@ -130,7 +130,7 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
   }, [open]);
 
   useEffect(() => {
-    if (term.length < 2 || !coreParsePaletteIntent(term)) return;
+    if (pagesOnly || term.length < 2 || !coreParsePaletteIntent(term)) return;
     let live = true;
     const t = setTimeout(() => {
       api.actions
@@ -142,7 +142,7 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
       live = false;
       clearTimeout(t);
     };
-  }, [term]);
+  }, [term, pagesOnly]);
 
   useEffect(() => {
     // v61: the Pages filter is answered in the browser.
@@ -294,7 +294,7 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="Search, or type an action: new task for Aroma, reassign Reel 03 to Arjun…"
+              placeholder={pagesOnly ? "Search pages: billing, files, meetings…" : "Search, or type an action: new task for Aroma, reassign Reel 03 to Arjun…"}
               onFocus={placeCaret}
               onBlur={() => setCaretX(null)}
               className="top-search-input w-full bg-transparent py-2 pl-2.5 text-[15px] text-ink outline-none placeholder:text-ink-muted"
@@ -312,7 +312,7 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search, or type an action: new task for Aroma, reassign Reel 03 to Arjun…"
+          placeholder={pagesOnly ? "Search pages: billing, files, meetings…" : "Search, or type an action: new task for Aroma, reassign Reel 03 to Arjun…"}
           className="w-full border-b border-border bg-surface px-4 py-3 text-sm outline-none"
           aria-label="Search everything"
           role="combobox"
@@ -342,7 +342,7 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
   ));
   const searchBody = (
     <>
-      {top ? (
+      {pagesOnly ? null : top ? (
         // One line of filter chips: swipe it (finger, trackpad, wheel, drag) or click the ‹ › arrows.
         <div className="top-search-chip-bar flex items-center gap-1 border-b border-[var(--ui-glass-edge)] px-1.5 py-2">
           <ChipArrow dir={-1} hidden={!chipEdge.left} onMove={moveChips} />
@@ -363,7 +363,8 @@ export function GlobalSearch({ surface, look = "sidebar", pages = [] }: { surfac
         </div>
       )}
       <div id="global-search-results" role="listbox" className={top ? "max-h-[60vh] overflow-y-auto p-2" : "max-h-[60vh] overflow-y-auto"}>
-        {q.trim().length < 2 && <p className="px-4 py-4 text-sm text-ink-muted">Find pages, clients, projects, tasks, files, people and more. Type at least 2 letters; typos are fine. Use ↑ ↓ to move and Enter to open. Esc closes.</p>}
+        {q.trim().length < 2 && pagesOnly && <p className="px-4 py-4 text-sm text-ink-muted">Find any page in your account. Type at least 2 letters; typos are fine. Use ↑ ↓ to move and Enter to open. Esc closes.</p>}
+        {q.trim().length < 2 && !pagesOnly && <p className="px-4 py-4 text-sm text-ink-muted">Find pages, clients, projects, tasks, files, people and more. Type at least 2 letters; typos are fine. Use ↑ ↓ to move and Enter to open. Esc closes.</p>}
         {showRecent.length > 0 && (
           <div className={top ? "" : "border-b border-border"} data-testid="search-recent">
             <p className="px-4 pt-3 pb-1 text-[11px] uppercase tracking-[0.12em] text-ink-muted">Recent</p>

@@ -6741,3 +6741,2744 @@ html::-webkit-scrollbar-thumb:active {
   background: rgba(255, 255, 255, 0.06);
   color: #e8edf2;
 }
+/* v77 group admins: a small green "Group admin" badge in the people list (like WhatsApp). */
+.design-scope .discussion-info-admin-badge {
+  color: #4f8a1c;
+  border-color: rgba(106, 165, 43, 0.5);
+  background: rgba(140, 198, 63, 0.14);
+}
+:root[data-theme="dark"] .design-scope .discussion-info-admin-badge {
+  color: #a6d957;
+}
+/* Sign-in security page in the new look (Hari, 7 Dec 2026): the page background fills the whole window (the page has no
+   app frame), the content column itself stays see-through, and small buttons like "Sign out" stay on one line. */
+.design-scope.security-page-scope {
+  background: var(--ui-page-bg);
+  background-attachment: fixed;
+}
+.design-scope.security-page-scope main.security-page {
+  background: transparent;
+}
+.design-scope.security-page-scope main.security-page button {
+  white-space: nowrap;
+}
+/* Unread messages bubble in the sidebar (Hari, 7 Dec 2026: "make it cute"): a round glossy green bubble with white
+   numbers, a soft glow and a gentle heartbeat ring, like a chat app's unread count. New look only. */
+.design-scope [data-testid="unread-badge"] {
+  position: relative;
+  margin-left: auto;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: linear-gradient(160deg, #a9dc5c 0%, #7cb935 55%, #5f9a26 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 14px -6px rgba(95, 154, 38, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 1px rgba(40, 70, 10, 0.35);
+}
+.design-scope [data-testid="unread-badge"]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 2px solid rgba(140, 198, 63, 0.55);
+  animation: unread-badge-ring 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes unread-badge-ring {
+  0% { opacity: 0.9; transform: scale(0.92); }
+  70%, 100% { opacity: 0; transform: scale(1.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope [data-testid="unread-badge"]::after { animation: none; opacity: 0; }
+}
+:root[data-theme="dark"] .design-scope [data-testid="unread-badge"] {
+  color: #10210a;
+  border-color: rgba(255, 255, 255, 0.25);
+  text-shadow: none;
+}
+/* ===== Client portal, page by page (Hari, 7 Dec 2026: re-align and re-colour the content, like My workspace) ===== */
+/* Shared client buttons: navy primary pill, glass pill. */
+.design-scope :is(main, [role="dialog"]) :is(a, button).client-button-primary.border {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border-color: transparent;
+  padding: 0.6rem 1.15rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--design-bar, linear-gradient(180deg, #2b4560, #121f2f));
+  box-shadow: 0 12px 24px -14px rgba(18, 31, 47, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+:root[data-theme="dark"] .design-scope :is(main, [role="dialog"]) :is(a, button).client-button-primary.border {
+  color: #10210a;
+  background: linear-gradient(180deg, #a9dc5c, #6aa52b);
+}
+.design-scope :is(main, [role="dialog"]) :is(a, button).client-button-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--ui-glass-edge);
+  padding: 0.55rem 1.1rem;
+  font-weight: 600;
+  color: var(--color-ink, #17222d);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.55));
+  box-shadow: 0 10px 22px -16px rgba(18, 31, 47, 0.5), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope :is(main, [role="dialog"]) :is(a, button).client-button-glass {
+  color: #e8edf2;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.design-scope .client-button-icon {
+  display: block;
+}
+.design-scope .client-page-action {
+  font-size: 0.8rem;
+  padding: 0.45rem 0.95rem;
+}
+/* Home: What needs you. Coloured icon tiles, amount pill, the action as a small glass button; no left green bar. */
+.design-scope .client-action-row.border-l-2 {
+  border-left-color: transparent;
+}
+.design-scope .client-action-icon {
+  display: flex;
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(18, 31, 47, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.design-scope .client-action-icon-invoice { background: linear-gradient(145deg, #ffc768, #e39a1c); }
+.design-scope .client-action-icon-inputs { background: linear-gradient(145deg, #a9dc5c, #5f9a26); }
+.design-scope .client-action-icon-access { background: linear-gradient(145deg, #7cc4ff, #2f86cc); }
+.design-scope .client-action-icon-review { background: linear-gradient(145deg, #b79cff, #7a5ce0); }
+.design-scope .client-action-icon-quote { background: linear-gradient(145deg, #6fd6c8, #1f9e8c); }
+.design-scope .client-action-icon-final { background: linear-gradient(145deg, #a9dc5c, #5f9a26); }
+.design-scope .client-action-icon-plan { background: linear-gradient(145deg, #34506d, #142538); }
+.design-scope .client-action-row:hover {
+  background: rgba(140, 198, 63, 0.07);
+}
+.design-scope .client-action-amount {
+  font-size: 0.95rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  color: #9a5d00;
+  background: rgba(255, 186, 73, 0.16);
+  border: 1px solid rgba(227, 154, 28, 0.3);
+}
+:root[data-theme="dark"] .design-scope .client-action-amount {
+  color: #ffc768;
+}
+.design-scope .client-action-cta {
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-ink, #17222d);
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.5));
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+.design-scope .client-action-row:hover .client-action-cta {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+}
+:root[data-theme="dark"] .design-scope .client-action-cta {
+  color: #e8edf2;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+}
+/* Milestone bars (Home, Reports and the team client page): rounded glowing pills; green done, amber now (soft pulse),
+   glass for later; the label under the current one is bold. */
+.design-scope .gate-track-bars {
+  gap: 0.4rem;
+}
+.design-scope .gate-track-seg {
+  height: 0.6rem;
+  border-radius: 999px;
+}
+.design-scope .gate-track-seg-passed {
+  background: linear-gradient(90deg, #a9dc5c, #6aa52b);
+  box-shadow: 0 4px 10px -4px rgba(95, 154, 38, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.design-scope .gate-track-seg-open {
+  background: linear-gradient(90deg, #ffd27a, #f0a72e);
+  box-shadow: 0 0 0 3px rgba(240, 167, 46, 0.18), 0 4px 12px -4px rgba(240, 167, 46, 0.8);
+  animation: gate-track-pulse 2.4s ease-in-out infinite;
+}
+@keyframes gate-track-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(240, 167, 46, 0.14), 0 4px 12px -4px rgba(240, 167, 46, 0.7); }
+  50% { box-shadow: 0 0 0 5px rgba(240, 167, 46, 0.22), 0 4px 14px -4px rgba(240, 167, 46, 0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope .gate-track-seg-open { animation: none; }
+}
+.design-scope .gate-track-seg-locked {
+  background: rgba(18, 31, 47, 0.08);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.08);
+}
+:root[data-theme="dark"] .design-scope .gate-track-seg-locked {
+  background: rgba(255, 255, 255, 0.1);
+}
+.design-scope .gate-track-labels {
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+.design-scope .gate-track-label-open {
+  color: #b77300;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .design-scope .gate-track-label-open {
+  color: #ffc768;
+}
+.design-scope .gate-track-label-passed {
+  color: #4f8a1c;
+}
+:root[data-theme="dark"] .design-scope .gate-track-label-passed {
+  color: #a6d957;
+}
+/* Your services: the service name a touch bigger. */
+.design-scope .client-service-name {
+  font-size: 1.02rem;
+  font-weight: 650;
+}
+/* Your Client Manager: a round glowing avatar. */
+.design-scope .client-manager-avatar {
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(145deg, #a6d957, #5f9a26);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 0 4px rgba(140, 198, 63, 0.4), 0 12px 24px -12px rgba(95, 154, 38, 0.75);
+}
+:root[data-theme="dark"] .design-scope .client-manager-avatar {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08), 0 0 0 4px rgba(140, 198, 63, 0.4);
+}
+/* ----- Client portal kit (7 Dec): icon tiles, design-only helpers, chips, section counts ----- */
+.design-only-block,
+.design-only-inline,
+.design-only-flex {
+  display: none;
+}
+.design-scope .design-only-block { display: block; }
+.design-scope .design-only-inline { display: inline-flex; }
+.design-scope .design-only-flex { display: flex; }
+.design-icon-tile {
+  display: none;
+}
+.design-scope .design-icon-tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.95rem;
+  font-size: 1.3rem;
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(18, 31, 47, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.design-scope .design-icon-tile-sm {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.75rem;
+  font-size: 1.05rem;
+}
+.design-scope .design-icon-tile-green { background: linear-gradient(145deg, #a9dc5c, #5f9a26); }
+.design-scope .design-icon-tile-amber { background: linear-gradient(145deg, #ffc768, #e39a1c); }
+.design-scope .design-icon-tile-blue { background: linear-gradient(145deg, #7cc4ff, #2f86cc); }
+.design-scope .design-icon-tile-violet { background: linear-gradient(145deg, #b79cff, #7a5ce0); }
+.design-scope .design-icon-tile-teal { background: linear-gradient(145deg, #6fd6c8, #1f9e8c); }
+.design-scope .design-icon-tile-navy { background: linear-gradient(145deg, #34506d, #142538); }
+.design-scope .design-icon-tile-rose { background: linear-gradient(145deg, #ff9aa8, #e0566c); }
+.design-scope .client-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--color-ink-muted, #5c6670);
+  border: 1px solid var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .design-scope .client-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.design-scope .client-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+}
+.design-scope .client-section-count {
+  min-width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+}
+/* ----- Project journey ----- */
+.design-scope .journey-picker-field {
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+.design-scope .journey-gates.border {
+  gap: 0.6rem;
+  border: 0;
+  background: transparent;
+}
+.design-scope .journey-gate {
+  position: relative;
+  border-radius: 1.25rem;
+  padding: 0.85rem 0.9rem 0.8rem;
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62));
+  box-shadow: 0 14px 28px -22px rgba(18, 31, 47, 0.5), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope .journey-gate {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.design-scope .journey-gate-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  margin-bottom: 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-ink-muted, #5c6670);
+  background: rgba(18, 31, 47, 0.07);
+}
+:root[data-theme="dark"] .design-scope .journey-gate-number {
+  background: rgba(255, 255, 255, 0.1);
+}
+.design-scope .journey-gate-done .journey-gate-number {
+  color: #fff;
+  background: linear-gradient(145deg, #a9dc5c, #5f9a26);
+  box-shadow: 0 6px 14px -6px rgba(95, 154, 38, 0.8);
+}
+.design-scope .journey-gate-current {
+  border-color: rgba(140, 198, 63, 0.55);
+  background: linear-gradient(180deg, rgba(236, 248, 220, 0.95), rgba(255, 255, 255, 0.7));
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.14), 0 18px 30px -20px rgba(95, 154, 38, 0.6);
+}
+.design-scope .journey-gate-current .journey-gate-number {
+  color: #fff;
+  background: linear-gradient(145deg, #9bd14c, #6aa52b);
+  animation: gate-track-pulse 2.4s ease-in-out infinite;
+}
+.design-scope .journey-gate-current.journey-gate-late {
+  border-color: rgba(240, 167, 46, 0.6);
+  background: linear-gradient(180deg, rgba(255, 243, 222, 0.95), rgba(255, 255, 255, 0.7));
+  box-shadow: 0 0 0 3px rgba(240, 167, 46, 0.14), 0 18px 30px -20px rgba(240, 167, 46, 0.6);
+}
+.design-scope .journey-gate-current.journey-gate-late .journey-gate-number {
+  background: linear-gradient(145deg, #ffd27a, #f0a72e);
+}
+:root[data-theme="dark"] .design-scope .journey-gate-current {
+  background: linear-gradient(180deg, rgba(140, 198, 63, 0.16), rgba(140, 198, 63, 0.05));
+}
+:root[data-theme="dark"] .design-scope .journey-gate-current.journey-gate-late {
+  background: linear-gradient(180deg, rgba(240, 167, 46, 0.16), rgba(240, 167, 46, 0.05));
+}
+.design-scope .journey-gate-upcoming .journey-gate-name {
+  color: var(--color-ink-muted, #5c6670);
+}
+.design-scope .journey-gate-name {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.design-scope .journey-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  font-weight: 500;
+  border: 1px solid rgba(140, 198, 63, 0.35);
+  background: rgba(140, 198, 63, 0.1);
+}
+.design-scope .journey-summary::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #8cc63f;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.25);
+}
+.design-scope .journey-toggle.border {
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass);
+  box-shadow: var(--ui-glass-shadow);
+}
+.design-scope .journey-toggle-button {
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.design-scope .journey-toggle-on {
+  border: 1px solid var(--ui-primary-border);
+  background: var(--ui-primary-fill);
+  color: var(--color-ui-pill-active-ink, #fff);
+  box-shadow: var(--ui-primary-shadow);
+}
+.design-scope .journey-steps {
+  margin-top: 1.5rem;
+}
+.design-scope .journey-step {
+  padding-bottom: 0.7rem;
+}
+.design-scope .journey-step-gate .journey-step-body {
+  border-radius: 1.1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.65));
+  box-shadow: 0 12px 24px -20px rgba(18, 31, 47, 0.45);
+}
+:root[data-theme="dark"] .design-scope .journey-step-gate .journey-step-body {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .journey-step-gate.journey-step-current .journey-step-body {
+  border-color: rgba(140, 198, 63, 0.55);
+  background: linear-gradient(180deg, rgba(236, 248, 220, 0.95), rgba(255, 255, 255, 0.7));
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.12), 0 16px 28px -20px rgba(95, 154, 38, 0.55);
+}
+.design-scope .journey-step-gate.journey-step-current.journey-step-late .journey-step-body {
+  border-color: rgba(240, 167, 46, 0.6);
+  background: linear-gradient(180deg, rgba(255, 243, 222, 0.95), rgba(255, 255, 255, 0.7));
+  box-shadow: 0 0 0 3px rgba(240, 167, 46, 0.12), 0 16px 28px -20px rgba(240, 167, 46, 0.55);
+}
+:root[data-theme="dark"] .design-scope .journey-step-gate.journey-step-current .journey-step-body {
+  background: rgba(140, 198, 63, 0.1);
+}
+:root[data-theme="dark"] .design-scope .journey-step-gate.journey-step-current.journey-step-late .journey-step-body {
+  background: rgba(240, 167, 46, 0.1);
+}
+.design-scope .journey-step-gate .journey-marker-column {
+  padding-top: 0.7rem;
+}
+.design-scope .journey-step-minor .journey-step-body {
+  padding: 0.1rem 0.25rem;
+}
+.design-scope .journey-marker {
+  border-radius: 999px;
+}
+.design-scope .journey-marker-gate {
+  width: 2rem;
+  height: 2rem;
+  margin-top: -0.1rem;
+  box-shadow: 0 0 0 4px var(--color-surface, #f6f7f5), 0 8px 16px -8px rgba(18, 31, 47, 0.6);
+}
+.design-scope .journey-marker-gate.journey-marker-done.bg-charcoal {
+  color: #fff;
+  background: linear-gradient(145deg, #34506d, #142538);
+}
+.design-scope .journey-marker-gate.journey-marker-current.bg-green {
+  color: #fff;
+  background: linear-gradient(145deg, #9bd14c, #6aa52b);
+  animation: gate-track-pulse 2.4s ease-in-out infinite;
+}
+.design-scope .journey-marker-gate.bg-amber {
+  color: #3a2600;
+  background: linear-gradient(145deg, #ffd27a, #f0a72e);
+}
+.design-scope .journey-marker-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-top: 0.4rem;
+  box-shadow: 0 0 0 3px var(--color-surface, #f6f7f5);
+}
+.design-scope .journey-marker-dot.journey-marker-done {
+  background: linear-gradient(145deg, #a9dc5c, #5f9a26);
+}
+.design-scope .journey-marker-dot.journey-marker-current {
+  background: #f0a72e;
+}
+.design-scope .journey-marker-dot.journey-marker-upcoming {
+  background: rgba(18, 31, 47, 0.18);
+}
+:root[data-theme="dark"] .design-scope .journey-marker-dot.journey-marker-upcoming {
+  background: rgba(255, 255, 255, 0.25);
+}
+.design-scope .journey-line {
+  left: 13.5px;
+  width: 2px;
+  border-radius: 2px;
+}
+.design-scope .journey-line-done {
+  background: linear-gradient(180deg, #8cc63f, rgba(140, 198, 63, 0.45));
+}
+.design-scope .journey-line-todo.border-l {
+  border-left-width: 2px;
+  border-color: rgba(18, 31, 47, 0.14);
+}
+:root[data-theme="dark"] .design-scope .journey-line-todo.border-l {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.design-scope .journey-step-date {
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  background: rgba(18, 31, 47, 0.05);
+}
+:root[data-theme="dark"] .design-scope .journey-step-date {
+  background: rgba(255, 255, 255, 0.06);
+}
+.design-scope .journey-step-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  background: rgba(140, 198, 63, 0.16);
+}
+.design-scope .journey-step-late .journey-step-now {
+  background: rgba(240, 167, 46, 0.18);
+}
+/* ----- Approvals: the plan as tiles (Objectives / Audience / Pillars / Creative direction), deliverables full width ----- */
+.design-scope .client-plan-title {
+  font-size: 1.08rem;
+}
+.design-scope .plan-content.space-y-4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.design-scope .plan-content.space-y-4 > * {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  .design-scope .plan-content.space-y-4 { grid-template-columns: minmax(0, 1fr); }
+}
+.design-scope .plan-field {
+  border-radius: 1.1rem;
+  padding: 0.85rem 1rem 0.95rem;
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.6));
+  box-shadow: 0 12px 24px -22px rgba(18, 31, 47, 0.5), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope .plan-field {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.design-scope .plan-field-wide {
+  grid-column: 1 / -1;
+}
+.design-scope .plan-field-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.design-scope .plan-field-value {
+  margin-top: 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.design-scope .plan-field-label + div {
+  margin-top: 0.6rem;
+}
+.design-scope .plan-pillar {
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  font-weight: 600;
+  color: #3f6f14;
+  background: rgba(140, 198, 63, 0.16);
+  border: 1px solid rgba(140, 198, 63, 0.35);
+}
+:root[data-theme="dark"] .design-scope .plan-pillar {
+  color: #b9e27a;
+}
+.design-scope .plan-deliverables.border {
+  margin-top: 0.6rem;
+  border: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.design-scope .plan-deliverables.divide-y > * {
+  border-top-width: 0;
+}
+.design-scope .plan-deliverable {
+  border-radius: 0.85rem;
+  padding: 0.55rem 0.8rem;
+  background: rgba(18, 31, 47, 0.035);
+}
+:root[data-theme="dark"] .design-scope .plan-deliverable {
+  background: rgba(255, 255, 255, 0.04);
+}
+.design-scope .plan-deliverable-type {
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #1f7f72;
+  background: rgba(31, 158, 140, 0.13);
+}
+:root[data-theme="dark"] .design-scope .plan-deliverable-type {
+  color: #7fe0d2;
+}
+.design-scope .plan-deliverable-title {
+  font-weight: 500;
+}
+.design-scope .plan-deliverable-due {
+  font-size: 0.75rem;
+}
+.design-scope .plan-feedback.border-l-4 {
+  border-left-width: 0;
+  border-radius: 1rem;
+  border: 1px solid rgba(240, 167, 46, 0.4);
+  background: rgba(255, 186, 73, 0.1);
+}
+/* ----- Review Studio ----- */
+.design-scope .client-review-waiting.border {
+  display: block;
+  border-radius: 1.4rem;
+  border-color: rgba(240, 167, 46, 0.45);
+  background: linear-gradient(180deg, rgba(255, 247, 232, 0.95), rgba(255, 255, 255, 0.75));
+  box-shadow: 0 0 0 3px rgba(240, 167, 46, 0.1), 0 18px 30px -22px rgba(240, 167, 46, 0.7);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.design-scope .client-review-waiting.border:hover {
+  transform: translateY(-2px);
+  border-color: rgba(240, 167, 46, 0.7);
+}
+:root[data-theme="dark"] .design-scope .client-review-waiting.border {
+  background: linear-gradient(180deg, rgba(240, 167, 46, 0.14), rgba(240, 167, 46, 0.04));
+}
+.design-scope .client-review-title {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.design-scope .client-review-open {
+  margin-top: 0.85rem;
+  margin-left: 3.25rem;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+  box-shadow: 0 8px 16px -10px rgba(95, 154, 38, 0.8);
+}
+.design-scope .client-review-row {
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+  transition: background-color 0.15s;
+}
+.design-scope .client-review-row:hover {
+  background: rgba(140, 198, 63, 0.06);
+}
+.design-scope .client-review-link.underline {
+  text-decoration: none;
+  font-weight: 550;
+}
+.design-scope .client-review-link.underline:hover {
+  color: #5f9a26;
+}
+/* ----- Onboarding: label/value rows as small tiles, rows with icons and chips ----- */
+.design-scope .client-details.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+@media (max-width: 640px) {
+  .design-scope .client-details.grid { grid-template-columns: minmax(0, 1fr); }
+}
+.design-scope .client-detail.contents {
+  display: block;
+  border-radius: 0.95rem;
+  padding: 0.6rem 0.85rem;
+  background: rgba(18, 31, 47, 0.035);
+}
+:root[data-theme="dark"] .design-scope .client-detail.contents {
+  background: rgba(255, 255, 255, 0.045);
+}
+.design-scope .client-detail-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.design-scope .client-detail-value {
+  margin-top: 0.2rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.design-scope .client-item-row {
+  transition: background-color 0.15s;
+}
+.design-scope .client-item-row:hover {
+  background: rgba(140, 198, 63, 0.06);
+}
+.design-scope .client-item-title {
+  font-size: 0.98rem;
+  font-weight: 650;
+}
+/* ----- Checklists (Onboarding: Account access; Brand kit: Items we need) ----- */
+.design-scope .client-checklist-service {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+}
+.design-scope .client-checklist-service::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #8cc63f;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.22);
+}
+.design-scope .client-checklist-items.divide-y {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+.design-scope .client-checklist-items.divide-y > * {
+  border-top-width: 0;
+}
+.design-scope .client-checklist-item {
+  border-radius: 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.55));
+}
+:root[data-theme="dark"] .design-scope .client-checklist-item {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+}
+.design-scope .client-checklist-item-pending,
+.design-scope .client-checklist-item-blocked {
+  border-color: rgba(240, 167, 46, 0.45);
+  background: linear-gradient(180deg, rgba(255, 247, 232, 0.95), rgba(255, 255, 255, 0.7));
+}
+:root[data-theme="dark"] .design-scope .client-checklist-item-pending,
+:root[data-theme="dark"] .design-scope .client-checklist-item-blocked {
+  background: rgba(240, 167, 46, 0.08);
+}
+.design-scope .client-checklist-label {
+  font-weight: 550;
+}
+.design-scope .client-checklist-form {
+  margin-top: 0.7rem;
+  padding-left: 2.75rem;
+}
+@media (max-width: 640px) {
+  .design-scope .client-checklist-form { padding-left: 0; }
+}
+/* Journey: an upcoming milestone marker gets a soft glass circle too. */
+.design-scope .journey-marker-gate.journey-marker-upcoming {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: var(--ui-glass-edge);
+}
+:root[data-theme="dark"] .design-scope .journey-marker-gate.journey-marker-upcoming {
+  background: rgba(255, 255, 255, 0.08);
+}
+/* ----- Progress ----- */
+.design-scope .client-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.08rem;
+}
+.design-scope .client-subhead {
+  margin-top: 1.1rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+}
+.design-scope .client-estimates.space-y-1 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.design-scope .client-estimates.space-y-1 > * {
+  margin-top: 0;
+}
+.design-scope .client-estimate {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border-radius: 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.6));
+}
+:root[data-theme="dark"] .design-scope .client-estimate {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+}
+.design-scope .client-estimate-team {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-ink-muted, #5c6670);
+}
+.design-scope .client-estimate-date {
+  display: block;
+  font-size: 0.98rem;
+}
+.design-scope .client-parts.divide-y {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.design-scope .client-parts.divide-y > * {
+  border-top-width: 0;
+}
+.design-scope .client-part {
+  border-radius: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.6));
+}
+:root[data-theme="dark"] .design-scope .client-part {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+}
+.design-scope .client-part-shared {
+  border-color: rgba(240, 167, 46, 0.45);
+  background: linear-gradient(180deg, rgba(255, 247, 232, 0.95), rgba(255, 255, 255, 0.7));
+}
+:root[data-theme="dark"] .design-scope .client-part-shared {
+  background: rgba(240, 167, 46, 0.08);
+}
+.design-scope .client-part-title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.design-scope .client-part [data-testid="milestone-decide"] {
+  padding-left: 2.75rem;
+}
+@media (max-width: 640px) {
+  .design-scope .client-part [data-testid="milestone-decide"] { padding-left: 0; }
+}
+/* ----- Client Messages (7 Dec, Hari: same premium gloss as Discussions but clearly different): a private "direct line"
+   look in sky blue and violet. Discussions = green WhatsApp glass with waves; Messages = blue aurora, contact cards,
+   blue bubbles with a tail, a pill composer with a round blue send. ----- */
+.client-messages-aurora {
+  display: none;
+}
+.design-scope .client-messages.border {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border-color: rgba(120, 160, 255, 0.35);
+  background: linear-gradient(160deg, rgba(240, 246, 255, 0.92), rgba(255, 255, 255, 0.7) 45%, rgba(244, 240, 255, 0.85));
+  box-shadow: 0 30px 60px -40px rgba(47, 111, 224, 0.55), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope .client-messages.border {
+  border-color: rgba(120, 160, 255, 0.2);
+  background: linear-gradient(160deg, rgba(25, 34, 58, 0.9), rgba(16, 18, 26, 0.92) 50%, rgba(30, 24, 52, 0.9));
+  box-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.design-scope .client-messages-aurora {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 45% at 88% 8%, rgba(96, 156, 255, 0.28), transparent 70%),
+    radial-gradient(35% 40% at 70% 95%, rgba(160, 120, 255, 0.22), transparent 70%),
+    radial-gradient(30% 35% at 5% 100%, rgba(96, 200, 255, 0.18), transparent 70%);
+}
+:root[data-theme="dark"] .design-scope .client-messages-aurora {
+  opacity: 0.7;
+}
+.design-scope .client-messages > :not(.client-messages-aurora) {
+  position: relative;
+}
+/* Contact list: rounded cards, not lines. */
+.design-scope .client-chat-list {
+  padding: 0.75rem;
+  border-color: rgba(120, 160, 255, 0.2);
+  background: rgba(255, 255, 255, 0.35);
+}
+:root[data-theme="dark"] .design-scope .client-chat-list {
+  background: rgba(255, 255, 255, 0.025);
+}
+.design-scope .client-chat-list-head {
+  padding: 0.35rem 0.5rem 0.65rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #4a73c9;
+}
+:root[data-theme="dark"] .design-scope .client-chat-list-head {
+  color: #8fb3ff;
+}
+.design-scope .client-chat-row.border-b {
+  margin-bottom: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 1.1rem;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.design-scope .client-chat-row:hover {
+  background: rgba(96, 156, 255, 0.08);
+}
+.design-scope .client-chat-row.client-chat-row-on {
+  border-color: rgba(96, 156, 255, 0.45);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(235, 243, 255, 0.85));
+  box-shadow: 0 0 0 3px rgba(96, 156, 255, 0.12), 0 14px 26px -18px rgba(47, 111, 224, 0.6);
+}
+:root[data-theme="dark"] .design-scope .client-chat-row.client-chat-row-on {
+  background: linear-gradient(180deg, rgba(96, 156, 255, 0.16), rgba(96, 156, 255, 0.06));
+}
+.design-scope .client-chat-avatar {
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 3.5px rgba(96, 156, 255, 0.45), 0 10px 18px -10px rgba(47, 111, 224, 0.7);
+}
+:root[data-theme="dark"] .design-scope .client-chat-avatar {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08), 0 0 0 3.5px rgba(96, 156, 255, 0.45);
+}
+.design-scope .client-chat-avatar-owner { background: linear-gradient(145deg, #3d5878, #142538); }
+.design-scope .client-chat-avatar-am { background: linear-gradient(145deg, #6fb2ff, #2f6fe0); }
+.design-scope .client-chat-avatar-staff { background: linear-gradient(145deg, #b79cff, #7a5ce0); }
+.design-scope .client-chat-name {
+  font-weight: 650;
+}
+:root[data-theme="dark"] .design-scope .client-chat-name,
+:root[data-theme="dark"] .design-scope .client-chat-head-name {
+  color: #eef2f8;
+}
+.design-scope .client-chat-time.text-green {
+  color: #2f6fe0;
+}
+.design-scope .client-chat-unread {
+  background: linear-gradient(180deg, #6fb2ff, #2f6fe0);
+  box-shadow: 0 4px 10px -4px rgba(47, 111, 224, 0.8);
+}
+/* Header: a contact card with the working hours. */
+.design-scope .client-chat-head {
+  padding: 0.9rem 1.2rem;
+  border-color: rgba(120, 160, 255, 0.2);
+  background: rgba(255, 255, 255, 0.45);
+}
+:root[data-theme="dark"] .design-scope .client-chat-head {
+  background: rgba(255, 255, 255, 0.03);
+}
+.design-scope .client-chat-head-avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.design-scope .client-chat-head-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+.design-scope .client-chat-hours {
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #2f5fb8;
+  border: 1px solid rgba(96, 156, 255, 0.35);
+  background: rgba(96, 156, 255, 0.1);
+}
+:root[data-theme="dark"] .design-scope .client-chat-hours {
+  color: #a9c6ff;
+}
+.design-scope .client-chat-hours-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #4f9dff;
+  box-shadow: 0 0 0 3px rgba(79, 157, 255, 0.22);
+}
+@media (max-width: 640px) {
+  .design-scope .client-chat-hours { display: none; }
+}
+/* The chat: transparent box over the aurora, blue bubbles with a tail (mine), white glass bubbles (theirs). */
+.design-scope .client-chat-box .chat-box {
+  background: transparent;
+}
+.design-scope .client-chat-box .chat-scroll {
+  max-height: 62vh;
+  padding: 1.25rem 1.4rem;
+}
+.design-scope .client-chat-box .chat-scroll.space-y-3 > * + * {
+  margin-top: 0.85rem;
+}
+.design-scope .client-chat-box .chat-bubble {
+  padding: 0.7rem 0.95rem;
+  line-height: 1.5;
+}
+.design-scope .client-chat-box .chat-bubble-mine {
+  border-radius: 1.25rem 1.25rem 0.35rem 1.25rem;
+  color: #fff;
+  background: linear-gradient(160deg, #6fb2ff, #2f6fe0);
+  box-shadow: 0 14px 26px -16px rgba(47, 111, 224, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.design-scope .client-chat-box .chat-bubble-mine .chat-meta {
+  color: rgba(255, 255, 255, 0.78);
+}
+.design-scope .client-chat-box .chat-bubble-theirs {
+  border-radius: 1.25rem 1.25rem 1.25rem 0.35rem;
+  color: var(--color-ink, #17222d);
+  border: 1px solid rgba(120, 160, 255, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.82));
+  box-shadow: 0 14px 26px -20px rgba(18, 31, 47, 0.45);
+}
+:root[data-theme="dark"] .design-scope .client-chat-box .chat-bubble-theirs {
+  color: #e8edf2;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
+}
+.design-scope .client-chat-box .chat-meta {
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+}
+/* Composer: one glass pill line, round attach and blue send. */
+.design-scope .client-chat-box .chat-composer {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem 1rem;
+  border-color: rgba(120, 160, 255, 0.2);
+}
+.design-scope .client-chat-box .chat-input {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 2.9rem;
+  max-height: 9rem;
+  resize: none;
+  border-radius: 1.45rem;
+  padding: 0.75rem 1.1rem;
+  border-color: rgba(120, 160, 255, 0.3);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 2px rgba(18, 31, 47, 0.06), 0 10px 22px -18px rgba(47, 111, 224, 0.5);
+  outline: none;
+}
+.design-scope .client-chat-box .chat-input:focus {
+  border-color: rgba(79, 157, 255, 0.75);
+  box-shadow: 0 0 0 3px rgba(79, 157, 255, 0.15);
+}
+:root[data-theme="dark"] .design-scope .client-chat-box .chat-input {
+  color: #eef2f8;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+}
+.design-scope .client-chat-box .chat-files {
+  grid-column: 1 / -1;
+}
+.design-scope .client-chat-box .chat-file {
+  border-radius: 999px;
+  border-color: rgba(96, 156, 255, 0.35);
+  background: rgba(96, 156, 255, 0.08);
+  padding: 0.25rem 0.7rem;
+}
+.design-scope .client-chat-box .chat-actions {
+  grid-column: 2;
+  grid-row: 1;
+  flex-wrap: nowrap;
+  flex-direction: row-reverse;
+  gap: 0.45rem;
+}
+.design-scope .client-chat-box .chat-actions > .text-red {
+  position: absolute;
+  bottom: 0.2rem;
+  left: 1.2rem;
+  font-size: 0.75rem;
+}
+.design-scope .client-chat-box .chat-button-icon {
+  display: block;
+}
+.design-scope .client-chat-box :is(.chat-send, .chat-attach).ui-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.design-scope .client-chat-box .chat-send.ui-button {
+  padding: 0 1.15rem;
+  color: #fff;
+  border: 0;
+  background: linear-gradient(160deg, #6fb2ff, #2f6fe0);
+  box-shadow: 0 14px 24px -14px rgba(47, 111, 224, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.design-scope .client-chat-box .chat-attach.ui-button {
+  width: 2.9rem;
+  justify-content: center;
+  padding: 0;
+  font-size: 0;
+  color: #2f6fe0;
+  border-color: rgba(96, 156, 255, 0.35);
+  background: rgba(255, 255, 255, 0.8);
+}
+.design-scope .client-chat-box .chat-attach .chat-button-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+:root[data-theme="dark"] .design-scope .client-chat-box .chat-attach.ui-button {
+  color: #8fb3ff;
+  background: rgba(255, 255, 255, 0.06);
+}
+@media (max-width: 640px) {
+  .design-scope .client-chat-box .chat-send.ui-button { width: 2.9rem; padding: 0; justify-content: center; font-size: 0; }
+  .design-scope .client-chat-box .chat-send .chat-button-icon { width: 1.15rem; height: 1.15rem; }
+}
+/* Journey fixes: done/current tick colours in dark; milestone names wrap on phone. */
+:root[data-theme="dark"] .design-scope .journey-gate-done .journey-gate-number {
+  background: linear-gradient(145deg, #a9dc5c, #5f9a26);
+}
+:root[data-theme="dark"] .design-scope .journey-gate-current .journey-gate-number {
+  background: linear-gradient(145deg, #9bd14c, #6aa52b);
+}
+:root[data-theme="dark"] .design-scope .journey-gate-current.journey-gate-late .journey-gate-number {
+  background: linear-gradient(145deg, #ffd27a, #f0a72e);
+}
+@media (max-width: 640px) {
+  .design-scope .journey-gate-name.truncate { white-space: normal; overflow: visible; }
+}
+/* ----- Client Meetings (7 Dec, Hari: like Google Meet / Teams, in our look): a dark "ready to join" lobby with the
+   host's video tile, then calendar-style meeting cards with a date block. ----- */
+.meeting-date-block {
+  display: none;
+}
+.design-scope .meeting-lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+  padding: 1rem;
+  border-radius: 2rem;
+  border: 1px solid var(--ui-glass-edge);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.6));
+  box-shadow: 0 30px 60px -42px rgba(18, 31, 47, 0.6), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope .meeting-lobby {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+@media (max-width: 860px) {
+  .design-scope .meeting-lobby { grid-template-columns: minmax(0, 1fr); }
+}
+.design-scope .meeting-lobby-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 15rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: radial-gradient(70% 90% at 50% 40%, #2a3d52, #111a24 70%), #111a24;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px -26px rgba(10, 18, 28, 0.9);
+}
+.design-scope .meeting-lobby-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(35% 45% at 15% 100%, rgba(140, 198, 63, 0.35), transparent 70%),
+    radial-gradient(30% 40% at 95% 0%, rgba(96, 156, 255, 0.3), transparent 70%);
+}
+.design-scope .meeting-lobby-avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: 999px;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(145deg, #a6d957, #5f9a26);
+  box-shadow: 0 0 0 6px rgba(140, 198, 63, 0.18), 0 0 0 14px rgba(140, 198, 63, 0.07), 0 20px 40px -14px rgba(95, 154, 38, 0.8);
+  animation: meeting-lobby-speak 2.8s ease-in-out infinite;
+}
+@keyframes meeting-lobby-speak {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(140, 198, 63, 0.18), 0 0 0 14px rgba(140, 198, 63, 0.07), 0 20px 40px -14px rgba(95, 154, 38, 0.8); }
+  50% { box-shadow: 0 0 0 9px rgba(140, 198, 63, 0.24), 0 0 0 20px rgba(140, 198, 63, 0.08), 0 20px 40px -14px rgba(95, 154, 38, 0.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope .meeting-lobby-avatar { animation: none; }
+}
+.design-scope .meeting-lobby-name {
+  position: absolute;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(10, 16, 24, 0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.design-scope .meeting-lobby-name-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #8cc63f;
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.3);
+}
+.design-scope .meeting-lobby-name-role {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.65);
+}
+.design-scope .meeting-lobby-badge {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+}
+.design-scope .meeting-lobby-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.5rem 0.75rem 0.5rem 0.25rem;
+}
+.design-scope .meeting-lobby-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5f9a26;
+}
+:root[data-theme="dark"] .design-scope .meeting-lobby-kicker {
+  color: #a6d957;
+}
+.design-scope .meeting-lobby-time {
+  margin-top: 0.4rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.design-scope .meeting-lobby-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+.design-scope .meeting-lobby-agenda {
+  flex-basis: 100%;
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--color-ink-muted, #5c6670);
+}
+.design-scope .meeting-lobby-join {
+  margin-top: 1.1rem;
+}
+.design-scope .meeting-lobby-note {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--color-ink-muted, #5c6670);
+}
+.design-scope .meeting-join-button.bg-green {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.65rem 1.4rem;
+  color: #fff;
+  background: linear-gradient(180deg, #9bd14c, #6aa52b);
+  box-shadow: 0 14px 26px -14px rgba(95, 154, 38, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+/* Meeting cards with a calendar date block. */
+.design-scope .client-meeting-list.border-t {
+  display: grid;
+  gap: 0.65rem;
+  border-top-width: 0;
+}
+.design-scope .client-meeting-card.border-b {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 1.35rem;
+  padding: 1rem 1.1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.64));
+  box-shadow: 0 16px 30px -24px rgba(18, 31, 47, 0.5), inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .design-scope .client-meeting-card.border-b {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.design-scope .client-meeting-card-requested.border-b {
+  border-color: rgba(240, 167, 46, 0.4);
+}
+.design-scope .client-meeting-card-scheduled.border-b {
+  border-color: rgba(140, 198, 63, 0.45);
+}
+.design-scope .meeting-date-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 4rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--ui-glass-edge);
+  box-shadow: 0 10px 20px -14px rgba(18, 31, 47, 0.55);
+}
+:root[data-theme="dark"] .design-scope .meeting-date-block {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.design-scope .meeting-date-block-weekday {
+  width: 100%;
+  padding: 0.18rem 0;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(180deg, #3d5878, #142538);
+}
+.design-scope .meeting-date-block-requested .meeting-date-block-weekday { background: linear-gradient(180deg, #ffc768, #e39a1c); }
+.design-scope .meeting-date-block-scheduled .meeting-date-block-weekday { background: linear-gradient(180deg, #9bd14c, #6aa52b); }
+.design-scope .meeting-date-block-day {
+  padding-top: 0.2rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.design-scope .meeting-date-block-month {
+  padding-bottom: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-ink-muted, #5c6670);
+}
+.design-scope .client-meeting-when {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.design-scope .client-meeting-empty {
+  border-radius: 1.35rem;
+  border: 1px dashed var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.35);
+}
+:root[data-theme="dark"] .design-scope .client-meeting-empty {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.025);
+}
+.design-scope .client-section-count-amber {
+  background: linear-gradient(180deg, #ffc768, #e39a1c);
+}
+/* ----- Requests, Files, empty states ----- */
+.design-scope .client-request-row {
+  gap: 0.75rem;
+  transition: background-color 0.15s;
+}
+.design-scope .client-request-row:hover {
+  background: rgba(140, 198, 63, 0.06);
+}
+.design-scope .client-request-title {
+  font-weight: 600;
+}
+.design-scope .client-request-type.border {
+  border-radius: 1rem;
+  border-color: var(--ui-glass-edge);
+  background: rgba(255, 255, 255, 0.55);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.design-scope .client-request-type.client-request-type-on {
+  border-color: rgba(140, 198, 63, 0.6);
+  background: linear-gradient(180deg, rgba(236, 248, 220, 0.95), rgba(255, 255, 255, 0.75));
+  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.14);
+}
+:root[data-theme="dark"] .design-scope .client-request-type.border {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+:root[data-theme="dark"] .design-scope .client-request-type.client-request-type-on {
+  border-color: rgba(140, 198, 63, 0.5);
+  background: rgba(140, 198, 63, 0.1);
+}
+.design-scope .client-request-type input[type="radio"] {
+  accent-color: #6aa52b;
+}
+.design-scope .client-file-list.border-t {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  border-top-width: 0;
+}
+.design-scope .client-file-row.border-b {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 1.1rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62));
+  box-shadow: 0 12px 24px -22px rgba(18, 31, 47, 0.5);
+}
+:root[data-theme="dark"] .design-scope .client-file-row.border-b {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+}
+.design-scope .client-file-lock {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-weight: 600;
+  color: #9a5d00;
+  background: rgba(255, 186, 73, 0.14);
+  border: 1px solid rgba(227, 154, 28, 0.28);
+}
+:root[data-theme="dark"] .design-scope .client-file-lock {
+  color: #ffc768;
+}
+.design-scope .client-final-card-done {
+  border-color: rgba(140, 198, 63, 0.5);
+}
+.design-scope .client-final-steps li {
+  border-radius: 0.9rem;
+  padding: 0.55rem 0.8rem;
+  background: rgba(18, 31, 47, 0.035);
+}
+:root[data-theme="dark"] .design-scope .client-final-steps li {
+  background: rgba(255, 255, 255, 0.045);
+}
+/* Empty states: a glass card with a soft icon bubble, instead of a lone grey line. */
+.design-scope .client-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  padding: 2.5rem 1.5rem;
+  border-radius: 1.6rem;
+  border: 1px dashed rgba(140, 198, 63, 0.45);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.4));
+  font-size: 0.92rem;
+}
+:root[data-theme="dark"] .design-scope .client-empty {
+  border-color: rgba(140, 198, 63, 0.3);
+  background: rgba(255, 255, 255, 0.03);
+}
+.design-scope .client-empty::before {
+  content: "";
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1.1rem;
+  background:
+    var(--client-empty-icon) center / 1.6rem no-repeat,
+    linear-gradient(145deg, #a9dc5c, #5f9a26);
+  box-shadow: 0 0 0 6px rgba(140, 198, 63, 0.12), 0 14px 26px -14px rgba(95, 154, 38, 0.8);
+}
+.design-scope .client-empty {
+  --client-empty-icon: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z'/%3E%3C/svg%3E");
+}
+.design-scope .client-empty-quotes,
+.design-scope .client-empty-docs {
+  --client-empty-icon: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4'/%3E%3C/svg%3E");
+}
+.design-scope .client-empty-assets,
+.design-scope .client-empty-files {
+  --client-empty-icon: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='m21 16-5-5-9 9'/%3E%3C/svg%3E");
+}
+.design-scope .client-empty-progress {
+  --client-empty-icon: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20h18M5 16l4-5 4 3 6-8'/%3E%3C/svg%3E");
+}
+/* ----- Client Messages round 2 (Hari, 7 Dec): no page title, the chat fills the screen, glossy glass orbs behind,
+   and the paperclip opens a small menu first (Document / Photos & videos / Camera). ----- */
+.design-scope .client-messages.border {
+  height: calc(100dvh - 8.25rem);
+  min-height: 30rem;
+  grid-template-rows: minmax(0, 1fr);
+}
+@media (max-width: 1023px) {
+  .design-scope .client-messages.border {
+    height: auto;
+    min-height: 0;
+  }
+  .design-scope .client-messages .client-chat-panel.block {
+    height: calc(100dvh - 9rem);
+    min-height: 28rem;
+  }
+}
+.design-scope .client-messages .client-chat-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+.design-scope .client-messages .client-chat-panel {
+  min-height: 0;
+}
+.design-scope .client-messages .client-chat-panel.lg\:block,
+.design-scope .client-messages .client-chat-panel.block {
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 1023px) {
+  .design-scope .client-messages .client-chat-panel.hidden { display: none; }
+}
+.design-scope .client-messages .client-chat-box {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+.design-scope .client-messages .client-chat-box .chat-box {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.design-scope .client-messages .client-chat-box .chat-scroll {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+}
+/* Glossy background: soft glass orbs (blue and violet) with a light sheen across. Discussions keeps its green waves. */
+.design-scope .client-messages-aurora::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.45) 45%, transparent 60%);
+  opacity: 0.6;
+}
+:root[data-theme="dark"] .design-scope .client-messages-aurora::after {
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.06) 45%, transparent 60%);
+}
+.design-scope .client-messages-orb {
+  position: absolute;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 32%),
+    radial-gradient(circle at 70% 80%, rgba(79, 157, 255, 0.35), rgba(79, 157, 255, 0) 60%),
+    linear-gradient(145deg, rgba(160, 200, 255, 0.45), rgba(170, 140, 255, 0.28));
+  box-shadow: inset 0 -10px 30px rgba(79, 120, 255, 0.18), 0 30px 60px -30px rgba(47, 111, 224, 0.45);
+  animation: client-messages-float 14s ease-in-out infinite;
+}
+:root[data-theme="dark"] .design-scope .client-messages-orb {
+  border-color: rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 32%),
+    linear-gradient(145deg, rgba(79, 157, 255, 0.28), rgba(140, 100, 255, 0.18));
+  box-shadow: inset 0 -10px 30px rgba(79, 120, 255, 0.2);
+}
+.design-scope .client-messages-orb-1 { width: 15rem; height: 15rem; right: -3rem; top: 4rem; }
+.design-scope .client-messages-orb-2 { width: 8rem; height: 8rem; right: 22%; bottom: 6rem; animation-delay: -5s; animation-duration: 17s; }
+.design-scope .client-messages-orb-3 { width: 10rem; height: 10rem; left: -2.5rem; bottom: -2rem; animation-delay: -9s; animation-duration: 19s; }
+@keyframes client-messages-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-12px, -18px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-scope .client-messages-orb { animation: none; }
+}
+/* The list and the chat panes become frosted so the orbs shine through. */
+.design-scope .client-messages .client-chat-list {
+  background: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(14px);
+}
+:root[data-theme="dark"] .design-scope .client-messages .client-chat-list {
+  background: rgba(255, 255, 255, 0.02);
+}
+.design-scope .client-messages .client-chat-head {
+  backdrop-filter: blur(14px);
+}
+/* Paperclip menu (glossy card above the button). */
+.chat-attach-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.6rem);
+  z-index: 30;
+  width: 15.5rem;
+  padding: 0.4rem;
+  border: 1px solid var(--color-border, #dfe3e6);
+  background: var(--color-surface-raised, #fff);
+  box-shadow: 0 20px 40px -18px rgba(18, 31, 47, 0.45);
+}
+.design-scope .chat-attach-menu {
+  border-radius: 1.25rem;
+  border-color: rgba(120, 160, 255, 0.3);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 255, 0.9));
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 48px -20px rgba(47, 111, 224, 0.5), inset 0 1px 0 #fff;
+  animation: chat-attach-menu-in 0.14s ease-out;
+}
+:root[data-theme="dark"] .design-scope .chat-attach-menu {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(28, 32, 44, 0.96);
+}
+@keyframes chat-attach-menu-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.chat-attach-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.9rem;
+  font-size: 0.85rem;
+  color: var(--color-ink, #17222d);
+}
+.chat-attach-menu-item:hover,
+.chat-attach-menu-item:focus-visible {
+  background: rgba(96, 156, 255, 0.1);
+  outline: none;
+}
+:root[data-theme="dark"] .chat-attach-menu-item {
+  color: #e8edf2;
+}
+.chat-attach-menu-icon {
+  display: flex;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  color: #fff;
+  box-shadow: 0 8px 16px -10px rgba(18, 31, 47, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.chat-attach-menu-icon-violet { background: linear-gradient(145deg, #b79cff, #7a5ce0); }
+.chat-attach-menu-icon-blue { background: linear-gradient(145deg, #7cc4ff, #2f86cc); }
+.chat-attach-menu-icon-rose { background: linear-gradient(145deg, #ff9aa8, #e0566c); }
+.chat-attach-menu-note {
+  padding: 0.35rem 0.6rem 0.2rem;
+  font-size: 0.7rem;
+  color: var(--color-ink-muted, #5c6670);
+}
+/* The client page has no title in the new look: the top bar sits right above the chat. */
+.design-scope main:has(.client-messages) .top-bar {
+  margin-bottom: 1rem;
+}
+/* Meeting request form: one even row of fields. */
+.design-scope .meeting-request-form .design-field {
+  height: 2.75rem;
+}
+.design-scope .meeting-request-head h2 {
+  font-size: 1.05rem;
+}
+/* Phone: keep Send clear of the assistant robot (bottom right); the ← back arrow visible in dark. */
+@media (max-width: 1023px) {
+  .design-scope .client-messages .client-chat-box .chat-composer {
+    padding-right: 4.75rem;
+  }
+}
+.design-scope .client-chat-back {
+  display: inline-flex;
+  width: 2.1rem;
+  height: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #2f6fe0;
+  background: rgba(96, 156, 255, 0.12);
+}
+:root[data-theme="dark"] .design-scope .client-chat-back {
+  color: #a9c6ff;
+}
+@media (min-width: 1024px) {
+  .design-scope .client-chat-back { display: none; }
+}
+/* Phone: the open chat fits under the app header, so the message box is on screen without scrolling. */
+@media (max-width: 1023px) {
+  .design-scope .client-messages .client-chat-panel.block {
+    height: calc(100dvh - 19rem);
+    min-height: 24rem;
+  }
+}
+/* Phone: the paperclip menu opens from the message box's left edge, so it is never cut off. */
+.design-scope .client-chat-box .chat-composer {
+  position: relative;
+}
+@media (max-width: 640px) {
+  .design-scope .client-chat-box .chat-attach-wrap.relative {
+    position: static;
+  }
+  .design-scope .client-chat-box .chat-attach-menu {
+    left: 0.75rem;
+    right: auto;
+    bottom: calc(100% - 0.25rem);
+  }
+}
+/* Tablet (side menu on the left): the chat fills the screen height like desktop. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .design-scope .client-messages .client-chat-panel.block {
+    height: calc(100dvh - 8.25rem);
+  }
+}
+
+/* ===== Website colours for My workspace and the sidebar (Hari, 8 Dec 2026: "use this combination, remove the green
+   gradient", same as bmumarketing.in and the sign-in page). Light theme only; dark already follows the website.
+   Pale green top-left, sky blue on the right, off-white middle, white glass lines; navy for the main things; green
+   only as a small accent. ===== */
+/* Sidebar (every page): white glass with white light lines instead of green petals; the current page is a white
+   glossy pill (like the website's menu pill), not a green glow. */
+:root:not([data-theme="dark"]) .design-sidebar-leaves {
+  --side-petals-top: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20240%20200%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27a%27%20x1%3D%271%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.9%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270%27%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%27b%27%20x1%3D%271%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23cfe5fa%27%20stop-opacity%3D%270.7%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23cfe5fa%27%20stop-opacity%3D%270%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M240%200%20C186%2010%20140%2052%20118%20118%20C156%2094%20200%2080%20240%2082Z%27%20fill%3D%27url(%23a)%27%2F%3E%3Cpath%20d%3D%27M240%2064%20C198%2080%20168%20116%20160%20172%20C190%20146%20216%20134%20240%20136Z%27%20fill%3D%27url(%23b)%27%2F%3E%3Cpath%20d%3D%27M236%202%20C182%2020%20142%2058%20124%20112%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M238%2066%20C200%2084%20174%20118%20166%20164%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.85%27%20stroke-width%3D%271%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M240%2030%20C210%2040%20186%2060%20172%2086%27%20fill%3D%27none%27%20stroke%3D%27%239fc9ef%27%20stroke-opacity%3D%270.45%27%20stroke-width%3D%270.8%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+  --side-petals-bottom: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20300%20300%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27c%27%20x1%3D%271%27%20y1%3D%271%27%20x2%3D%270%27%20y2%3D%270%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23d9ecf9%27%20stop-opacity%3D%270.85%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270%27%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%27d%27%20x1%3D%270%27%20y1%3D%271%27%20x2%3D%271%27%20y2%3D%270%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23e6f1d8%27%20stop-opacity%3D%270.7%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M300%20300%20L300%20120%20C246%20132%20196%20176%20176%20250%20C164%20276%20150%20292%20132%20300Z%27%20fill%3D%27url(%23c)%27%2F%3E%3Cpath%20d%3D%27M0%20300%20L0%20196%20C46%20204%2086%20236%20104%20300Z%27%20fill%3D%27url(%23d)%27%2F%3E%3Cpath%20d%3D%27M300%20168%20C252%20186%20214%20222%20196%20280%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M2%20214%20C40%20224%2070%20250%2086%20296%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.85%27%20stroke-width%3D%271%27%20stroke-linecap%3D%27round%27%2F%3E%3Cpath%20d%3D%27M300%20220%20C268%20232%20246%20256%20236%20292%27%20fill%3D%27none%27%20stroke%3D%27%239fc9ef%27%20stroke-opacity%3D%270.4%27%20stroke-width%3D%270.8%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+}
+:root:not([data-theme="dark"]) .design-sidebar-panel.design-glass-panel {
+  background:
+    radial-gradient(70% 30% at 0% 0%, rgba(138, 184, 51, 0.1), transparent 70%),
+    radial-gradient(80% 35% at 100% 100%, rgba(206, 222, 238, 0.35), transparent 70%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.82), rgba(246, 249, 252, 0.62));
+}
+:root:not([data-theme="dark"]) .design-nav-current {
+  border-color: rgba(255, 255, 255, 0.95);
+  background: linear-gradient(180deg, #ffffff, rgba(244, 248, 252, 0.92));
+  box-shadow: 0 12px 26px -14px rgba(18, 31, 47, 0.45), inset 0 1px 0 #ffffff;
+  color: #121f2f;
+  font-weight: 600;
+}
+:root:not([data-theme="dark"]) .design-nav-current .design-nav-tile {
+  color: #121f2f;
+}
+:root:not([data-theme="dark"]) .design-sidebar-profile {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.85), rgba(240, 246, 252, 0.6));
+  box-shadow: 0 12px 26px -18px rgba(18, 31, 47, 0.35), inset 0 1px 0 #ffffff;
+}
+/* Every redesigned page (Hari, 8 Dec: from My workspace to the whole CRM): the page colour of the website (no green wash), with white glass lines sweeping across. */
+:root:not([data-theme="dark"]) .design-shell {
+  --ui-page-bg:
+    url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201600%201000%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27w%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%270%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.2%27%2F%3E%3Cstop%20offset%3D%270.4%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%271%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.5%27%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%270%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23b9c8d6%27%20stop-opacity%3D%270%27%2F%3E%3Cstop%20offset%3D%270.4%27%20stop-color%3D%27%23b9c8d6%27%20stop-opacity%3D%270.55%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23b9c8d6%27%20stop-opacity%3D%270.2%27%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.7%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M0%20690%20C380%20600%20700%20760%201040%20640%20C1260%20560%201440%20520%201600%20560%20L1600%20660%20C1440%20630%201270%20670%201060%20740%20C720%20850%20380%20710%200%20790Z%27%20fill%3D%27url(%23s)%27%2F%3E%3Cpath%20d%3D%27M0%20702%20C380%20612%20700%20772%201040%20652%20C1260%20572%201440%20532%201600%20572%27%20fill%3D%27none%27%20stroke%3D%27url(%23g)%27%20stroke-width%3D%271.5%27%2F%3E%3Cpath%20d%3D%27M0%20700%20C380%20610%20700%20770%201040%20650%20C1260%20570%201440%20530%201600%20570%27%20fill%3D%27none%27%20stroke%3D%27url(%23w)%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M0%20762%20C400%20682%20720%20832%201060%20714%20C1280%20642%201450%20612%201600%20642%27%20fill%3D%27none%27%20stroke%3D%27url(%23g)%27%20stroke-width%3D%271.2%27%2F%3E%3Cpath%20d%3D%27M0%20760%20C400%20680%20720%20830%201060%20712%20C1280%20640%201450%20610%201600%20640%27%20fill%3D%27none%27%20stroke%3D%27url(%23w)%27%20stroke-width%3D%271.6%27%2F%3E%3Cpath%20d%3D%27M0%20262%20C300%20212%20560%20302%20860%20252%20C1120%20208%201360%20122%201600%20152%27%20fill%3D%27none%27%20stroke%3D%27url(%23g)%27%20stroke-width%3D%271%27%2F%3E%3Cpath%20d%3D%27M0%20260%20C300%20210%20560%20300%20860%20250%20C1120%20206%201360%20120%201600%20150%27%20fill%3D%27none%27%20stroke%3D%27url(%23w)%27%20stroke-width%3D%271.4%27%2F%3E%3Cpath%20d%3D%27M200%200%20C520%20120%20760%20160%201100%2090%20C1300%2050%201460%2020%201600%2030%27%20fill%3D%27none%27%20stroke%3D%27url(%23w)%27%20stroke-width%3D%271.2%27%2F%3E%3C%2Fsvg%3E") center / 100% 100% no-repeat,
+    radial-gradient(42% 40% at 0% 0%, rgba(138, 184, 51, 0.26), transparent 70%),
+    radial-gradient(45% 45% at 100% 0%, rgba(124, 196, 255, 0.38), transparent 70%),
+    radial-gradient(40% 45% at 28% 80%, rgba(124, 196, 255, 0.26), transparent 70%),
+    radial-gradient(40% 45% at 82% 72%, rgba(138, 184, 51, 0.22), transparent 70%),
+    #f2f4f3;
+}
+/* The highlighted first number tile: navy like the website's "Book a call" button (was green). */
+:root:not([data-theme="dark"]) .design-scope .stat-row > .stat-tile:first-child {
+  border-color: rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(60% 80% at 100% 0%, rgba(138, 184, 51, 0.18), transparent 70%),
+    linear-gradient(160deg, #1f3042 0%, #102030 100%);
+  box-shadow: 0 20px 38px -18px rgba(16, 28, 42, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Fewer colours (Hari, 8 Dec: "reduce the colours, use our BMU logo M colour"): only the logo's navy (#102030) and the
+   green of its M (#8ab833). Sidebar icons: navy on a soft logo-green bubble for every group (was green / blue / peach). */
+:root:not([data-theme="dark"]) {
+  --ui-tint-work-bg: rgba(138, 184, 51, 0.14);
+  --ui-tint-work-ink: #102030;
+  --ui-tint-plan-bg: rgba(138, 184, 51, 0.14);
+  --ui-tint-plan-ink: #102030;
+  --ui-tint-you-bg: rgba(138, 184, 51, 0.14);
+  --ui-tint-you-ink: #102030;
+  --ui-tint-admin-bg: rgba(138, 184, 51, 0.14);
+  --ui-tint-admin-ink: #102030;
+}
+:root:not([data-theme="dark"]) .design-nav-current .design-nav-tile {
+  color: #ffffff;
+  background: linear-gradient(160deg, #9cc944, #7aa62a);
+}
+/* Every redesigned page (Hari, 8 Dec: from My workspace to the whole CRM): accents in the logo green, progress blue turns into a soft navy. */
+:root:not([data-theme="dark"]) .design-scope {
+  --ui-accent: #8ab833;
+  --ui-accent-soft: rgba(138, 184, 51, 0.16);
+  --ui-status-progress: rgba(16, 32, 48, 0.1);
+  --ui-status-done: rgba(138, 184, 51, 0.26);
+}
+
+/* Every redesigned page (Hari, 8 Dec: from My workspace to the whole CRM): "Write it now" in the flat logo green (no gradient). */
+:root:not([data-theme="dark"]) .design-scope .strip-eod:not(.strip-eod-close) {
+  background: #8ab833;
+  border-color: #7aa62a;
+  box-shadow: 0 8px 16px -10px rgba(16, 32, 48, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Hari, 8 Dec (round 2): the highlighted number card is the logo's M green (flat, no gradient) with navy text, like the
+   logo itself; the sidebar alone gets a light blue gradient so it stands out from the page. */
+:root:not([data-theme="dark"]) .design-scope .stat-row > .stat-tile:first-child {
+  border-color: rgba(122, 166, 42, 0.6);
+  background: #88b830;
+  box-shadow: 0 18px 34px -18px rgba(16, 32, 48, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+:root:not([data-theme="dark"]) .design-scope .stat-row > .stat-tile:first-child * {
+  color: #102030;
+}
+:root:not([data-theme="dark"]) .design-scope .stat-row > .stat-tile:first-child .stat-tile-label {
+  color: rgba(16, 32, 48, 0.8);
+}
+:root:not([data-theme="dark"]) .design-scope .stat-row > .stat-tile:first-child .stat-tile-delta-bad {
+  color: #c62f36;
+}
+:root:not([data-theme="dark"]) .design-sidebar-panel.design-glass-panel {
+  background: linear-gradient(180deg, rgba(240, 247, 254, 0.92) 0%, rgba(222, 236, 251, 0.85) 55%, rgba(206, 226, 248, 0.82) 100%);
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+/* Hari, 8 Dec (round 3): no gradient on the sidebar; the sign-in page's glass waves instead (white glass panel with two
+   glossy ribbons and thin white arcs, light theme). Dark keeps its own look. */
+:root:not([data-theme="dark"]) .design-sidebar-panel.design-glass-panel {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.82), rgba(247, 249, 251, 0.66));
+  border-color: rgba(255, 255, 255, 0.95);
+}
+:root:not([data-theme="dark"]) .design-sidebar-leaves::before {
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20300%20900%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g1%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.8%27%2F%3E%3Cstop%20offset%3D%270.5%27%20stop-color%3D%27%239fd4ff%27%20stop-opacity%3D%270.42%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23cdeeb0%27%20stop-opacity%3D%270.45%27%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%27g2%27%20x1%3D%271%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.8%27%2F%3E%3Cstop%20offset%3D%270.55%27%20stop-color%3D%27%23cdeeb0%27%20stop-opacity%3D%270.42%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%239fd4ff%27%20stop-opacity%3D%270.4%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27-60%27%20r%3D%27260%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.8%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27350%27%20cy%3D%27-40%27%20r%3D%27320%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.45%27%20stroke-width%3D%271.2%27%20fill%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27-40%27%20cy%3D%27980%27%20r%3D%27300%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.7%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%2F%3E%3Cpath%20d%3D%27M-40%20700%20C50%20640%20140%20730%20220%20670%20C266%20636%20300%20640%20340%20616%20L340%20670%20C300%20700%20266%20696%20226%20726%20C140%20790%2050%20710%20-40%20760Z%27%20fill%3D%27url(%23g2)%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.9%27%20stroke-width%3D%271%27%2F%3E%3Cpath%20d%3D%27M-40%20700%20C50%20640%20140%20730%20220%20670%20C266%20636%20300%20640%20340%20616%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E") center / cover no-repeat;
+  filter: drop-shadow(0 18px 30px rgba(16, 32, 48, 0.06));
+}
+
+/* Hari, 8 Dec (round 4, and again later: "I lost the glossy look"): glass more see-through over more colour. Light theme: the glass gets a bright top shine, a soft light
+   streak and a lit top edge (like wet glass); soft sky blue and logo green light behind it so the glass picks it up. */
+:root:not([data-theme="dark"]) .design-shell {
+  --ui-glass-sheen:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0.45) 44%, rgba(255, 255, 255, 0) 56%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.32) 26%, rgba(255, 255, 255, 0.12) 58%, rgba(255, 255, 255, 0.24) 100%);
+  --ui-glass-panel-shadow:
+    inset 0 1.5px 0 #ffffff,
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 22px 30px -22px rgba(255, 255, 255, 1),
+    inset 0 -14px 26px -18px rgba(16, 32, 48, 0.1),
+    0 26px 50px -28px rgba(16, 32, 48, 0.34);
+}
+/* Sidebar (every page, light): the same wet-glass shine on the white panel. */
+:root:not([data-theme="dark"]) .design-sidebar-panel.design-glass-panel {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.55) 42%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.62) 30%, rgba(246, 250, 253, 0.5) 70%, rgba(236, 243, 249, 0.62) 100%);
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    inset 0 30px 40px -30px rgba(255, 255, 255, 1),
+    inset -10px 0 30px -24px rgba(16, 32, 48, 0.12),
+    0 30px 60px -30px rgba(16, 32, 48, 0.36);
+}
+/* The green number card keeps its flat logo green; only a light shine on top so it reads as glass too. */
+:root:not([data-theme="dark"]) .design-scope .stat-row > .stat-tile:first-child {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.22) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0) 60%),
+    #88b830;
+  box-shadow: 0 18px 34px -18px rgba(16, 32, 48, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -10px 20px -14px rgba(16, 32, 48, 0.25);
+}
+
+/* Hari, 8 Dec: the chosen tab ("30 days" and other picked tabs) is dark grey, not navy (every redesigned page). */
+:root:not([data-theme="dark"]) .design-scope button.text-ink-muted ~ button.bg-charcoal.text-ivory,
+:root:not([data-theme="dark"]) .design-scope button.bg-charcoal.text-ivory:has(~ button.text-ink-muted),
+:root:not([data-theme="dark"]) .design-scope .ui-tab-active,
+:root:not([data-theme="dark"]) .design-scope .design-pill-toggle[aria-pressed="true"] {
+  border-color: #3b3f44;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 55%), #3b3f44;
+  color: #ffffff;
+  box-shadow: 0 8px 16px -10px rgba(30, 32, 36, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Hari, 8 Dec: the Pages shipped card in a light green (the logo green at lower strength), still glossy. */
+:root:not([data-theme="dark"]) .design-scope .stat-row > .stat-tile:first-child {
+  border-color: rgba(138, 184, 51, 0.45);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.4) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0) 65%),
+    rgba(138, 184, 51, 0.3);
+  box-shadow: 0 18px 34px -20px rgba(16, 32, 48, 0.35), inset 0 1.5px 0 #ffffff, inset 0 -10px 20px -14px rgba(90, 130, 20, 0.25);
+}
+/* Hari, 8 Dec: "Write it now" in dark grey (same as the chosen tab), not green. */
+:root:not([data-theme="dark"]) .design-scope .strip-eod:not(.strip-eod-close) {
+  border-color: #3b3f44;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 55%), #3b3f44;
+  color: #ffffff;
+  box-shadow: 0 8px 16px -10px rgba(30, 32, 36, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Hari, 8 Dec: the big numbers a little lighter (every redesigned page) (bold 700 → semibold 600). */
+.design-scope .stat-tile-value {
+  font-weight: 600;
+}
+
+/* Hari, 8 Dec: the current page's icon sits on a round bubble (was a square). */
+.design-nav-current .design-nav-tile {
+  border-radius: 999px;
+}
+
+/* Hari, 8 Dec: space between the open group (navy "WORK" pill) and its first page, so a chosen first page (My
+   workspace) doesn't touch the navy pill. */
+.design-nav-group-open + .design-nav-items {
+  margin-top: 1rem;
+}
+
+
+/* Hari, 8 Dec: dark mode sidebar uses the light mode sidebar design (same glass waves, glossy current pill, round green
+   icon, one logo-green bubble for every group), in dark glass so the text stays readable. */
+:root[data-theme="dark"] .design-sidebar-panel.design-glass-panel {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.05) 42%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.035) 35%, rgba(255, 255, 255, 0.02) 70%, rgba(255, 255, 255, 0.05) 100%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+}
+/* Hari, 8 Dec: no wave behind the dark sidebar. */
+:root[data-theme="dark"] .design-sidebar-leaves::before {
+  background: none;
+}
+:root[data-theme="dark"] .design-sidebar-leaves {
+  --ui-tint-work-bg: rgba(138, 184, 51, 0.18);
+  --ui-tint-work-ink: #d6ecaa;
+  --ui-tint-plan-bg: rgba(138, 184, 51, 0.18);
+  --ui-tint-plan-ink: #d6ecaa;
+  --ui-tint-you-bg: rgba(138, 184, 51, 0.18);
+  --ui-tint-you-ink: #d6ecaa;
+  --ui-tint-admin-bg: rgba(138, 184, 51, 0.18);
+  --ui-tint-admin-ink: #d6ecaa;
+}
+:root[data-theme="dark"] .design-nav-current {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-weight: 600;
+}
+:root[data-theme="dark"] .design-nav-current .design-nav-tile {
+  color: #ffffff;
+  background: linear-gradient(160deg, #9cc944, #7aa62a);
+}
+:root[data-theme="dark"] .design-sidebar-profile {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Hari, 8 Dec: dark mode keeps the green gradient on the first number card, but the rest follows the light mode
+   choices: glossy glass cards, chosen tabs/toggles and "Write it now" in dark grey (not navy, not green). */
+:root[data-theme="dark"] .design-shell {
+  --ui-glass-sheen:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.045) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0.012) 70%, rgba(255, 255, 255, 0.03) 100%);
+  --ui-glass-panel-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03),
+    inset 0 22px 30px -24px rgba(255, 255, 255, 0.12),
+    0 40px 90px -30px rgba(0, 0, 0, 0.95);
+}
+:root[data-theme="dark"] .design-scope .stat-row > .stat-tile:first-child {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.12) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(150deg, #5c9a1c 0%, #2c5a0d 100%);
+}
+:root[data-theme="dark"] .design-scope button.text-ink-muted ~ button.bg-charcoal.text-ivory,
+:root[data-theme="dark"] .design-scope button.bg-charcoal.text-ivory:has(~ button.text-ink-muted),
+:root[data-theme="dark"] .design-scope .ui-tab-active,
+:root[data-theme="dark"] .design-scope .design-pill-toggle[aria-pressed="true"],
+:root[data-theme="dark"] .design-scope .strip-eod:not(.strip-eod-close) {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 55%), #3b3f44;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Hari, 8 Dec: the two cards at the bottom of the sidebar, re-aligned as a pair: "Install BMU Hub app" and the profile
+   card are the same glossy glass card, each with a round icon on the left; Sign out is a round icon button at the right
+   end of the profile card (turns soft red on hover). */
+.install-app-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.85), rgba(240, 246, 252, 0.6));
+  box-shadow: 0 12px 26px -18px rgba(18, 31, 47, 0.35), inset 0 1px 0 #ffffff;
+}
+.install-app-card:hover {
+  background: linear-gradient(160deg, #ffffff, rgba(236, 245, 226, 0.85));
+}
+.install-app-card:hover .install-app-arrow {
+  transform: translateX(2px);
+}
+.install-app-arrow {
+  transition: transform 0.2s ease;
+}
+.install-app-icon {
+  color: #ffffff;
+  background: linear-gradient(160deg, #9cc944, #7aa62a);
+  box-shadow: 0 6px 14px -8px rgba(90, 130, 20, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.design-sidebar-signout:hover {
+  border-color: rgba(198, 47, 54, 0.3);
+  background: rgba(198, 47, 54, 0.08);
+  color: #c62f36;
+}
+:root[data-theme="dark"] .install-app-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="dark"] .install-app-card:hover {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(138, 184, 51, 0.08));
+}
+:root[data-theme="dark"] .design-sidebar-signout:hover {
+  border-color: rgba(255, 120, 120, 0.35);
+  background: rgba(255, 90, 90, 0.12);
+  color: #ff9c9c;
+}
+
+/* Hari, 8 Dec: "Are you sure you want to sign out?" pop-up from the sidebar's Sign out: a glossy glass card in the
+   middle of the screen over a soft blurred backdrop; Cancel is a glass pill, Sign out a soft red pill. */
+.sign-out-confirm-overlay {
+  background: rgba(16, 32, 48, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: sign-out-confirm-fade 0.18s ease-out;
+}
+.sign-out-confirm-card {
+  color: #102030;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.55) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.82) 45%, rgba(240, 246, 252, 0.88) 100%);
+  box-shadow: 0 40px 80px -30px rgba(16, 32, 48, 0.55), inset 0 1.5px 0 #ffffff, inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  animation: sign-out-confirm-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sign-out-confirm-icon {
+  color: #c62f36;
+  background: linear-gradient(180deg, #ffffff 0%, #ffe9e7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 22px -12px rgba(160, 30, 36, 0.55), inset 0 1px 0 #ffffff;
+}
+.sign-out-confirm-cancel {
+  color: #102030;
+  border: 1px solid rgba(16, 32, 48, 0.12);
+  background: linear-gradient(180deg, #ffffff, rgba(244, 247, 250, 0.9));
+  box-shadow: 0 8px 18px -12px rgba(16, 32, 48, 0.4), inset 0 1px 0 #ffffff;
+}
+.sign-out-confirm-cancel:hover {
+  background: #ffffff;
+}
+.sign-out-confirm-yes {
+  color: #ffffff;
+  border: 1px solid #b8282f;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 55%), #d23a41;
+  box-shadow: 0 10px 20px -10px rgba(180, 30, 36, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.sign-out-confirm-yes:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 55%), #c02f36;
+}
+:root[data-theme="dark"] .sign-out-confirm-overlay {
+  background: rgba(0, 0, 0, 0.55);
+}
+:root[data-theme="dark"] .sign-out-confirm-card {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(40, 42, 46, 0.96) 0%, rgba(22, 23, 26, 0.96) 100%);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="dark"] .sign-out-confirm-icon {
+  color: #ff9c9c;
+  background: rgba(255, 90, 90, 0.14);
+  border-color: rgba(255, 120, 120, 0.25);
+  box-shadow: none;
+}
+:root[data-theme="dark"] .sign-out-confirm-cancel {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="dark"] .sign-out-confirm-cancel:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+@keyframes sign-out-confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sign-out-confirm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sign-out-confirm-overlay,
+  .sign-out-confirm-card {
+    animation: none;
+  }
+}
+
+/* Hari, 8 Dec: client Messages: no glass bubbles (the blue colours stay), no search box and no Ask BMU robot on this
+   page, and the chat fills the screen top to bottom (laptop and up); the bell and light/dark button sit in the chat
+   header's right corner there. Phone and tablet keep their own layout, without search. */
+.design-scope .client-messages-orb {
+  display: none;
+}
+.design-shell:has(.client-messages) .top-bar .top-search,
+body:has(.client-messages) .copilot-robot.fixed {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .design-shell main:has(.client-messages) {
+    padding: 12px 12px 12px 16px;
+  }
+  .design-shell main:has(.client-messages) > .mx-auto {
+    position: relative;
+    max-width: none;
+  }
+  .design-shell main:has(.client-messages) .top-bar {
+    position: absolute;
+    top: 19px;
+    right: 16px;
+    z-index: 5;
+    margin: 0;
+  }
+  .design-scope .client-messages.border {
+    height: calc(100dvh - 24px);
+  }
+  .design-scope .client-messages .client-chat-head {
+    padding-right: 7.5rem;
+  }
+}
+
+/* Hari, 8 Dec: Discussions the same as client Messages: no top search box and no Ask BMU robot on this page, and the
+   chat fills the screen top to bottom (laptop and up); "+ New", the bell and light/dark sit in the chat header's right
+   corner. The discussion list keeps its own search. Phone and tablet keep their layout, without the top search. */
+.design-shell:has(.discussions-shell) .top-bar .top-search,
+body:has(.discussions-shell) .copilot-robot.fixed {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .design-shell main:has(.discussions-shell) {
+    padding: 12px 12px 12px 16px;
+    overflow: clip; /* the glow waves behind the chat stop at the screen edge (no page scroll) */
+  }
+  .design-shell main:has(.discussions-shell) > .mx-auto {
+    position: relative;
+    max-width: none;
+  }
+  .design-shell main:has(.discussions-shell) .top-bar {
+    position: absolute;
+    top: 12px; /* Hari, 9 Dec: only the moon, centred in the chat header's right corner */
+    right: 28px;
+    z-index: 20;
+    margin: 0;
+  }
+  .design-scope .discussions-shell {
+    height: calc(100dvh - 24px);
+    max-height: none;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .design-scope .discussions-shell :is(.discussion-head, .discussion-start-head) {
+    padding-right: 4.25rem;
+  }
+}
+/* Discussions on phone and tablet: an open chat also fills the screen (the composer sits at the bottom, not in the
+   middle); tablet uses the full height under the top buttons, phone the height under the menu bar. */
+@media (max-width: 1023px) {
+  .design-scope .discussions-shell:has(.discussions-chat.block > .discussion-chat-panel) {
+    margin-bottom: 0;
+  }
+  .design-scope .discussions-chat.block > .discussion-chat-panel {
+    height: calc(100dvh - 21rem);
+    min-height: 26rem;
+  }
+  .design-scope .discussions-chat.block > .discussion-chat-panel .discussion-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .design-shell main:has(.discussions-chat.block > .discussion-chat-panel) {
+    padding-bottom: 12px;
+    overflow: clip;
+  }
+  .design-scope .discussions-chat.block > .discussion-chat-panel {
+    height: calc(100dvh - 6.75rem);
+  }
+}
+/* No robot on Discussions now, so the phone composer gets back the room kept for it (the message box was squeezed). */
+body:has(.discussions-shell) .design-scope .discussion-reply-bar {
+  padding-right: 0.75rem;
+}
+
+/* Hari, 8 Dec: phone menu like his reference: a slim glass top bar (menu button + "Section › Page") and a glossy
+   glass drawer from the left (greeting + name + close, groups with their pages, Sign out in red at the bottom). */
+.design-phone-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(244, 248, 251, 0.7));
+  box-shadow: 0 12px 26px -18px rgba(16, 32, 48, 0.35), inset 0 1px 0 #ffffff;
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.design-phone-bar-menu {
+  color: #102030;
+  background: #ffffff;
+  border: 1px solid rgba(16, 32, 48, 0.08);
+  box-shadow: 0 6px 14px -10px rgba(16, 32, 48, 0.4);
+}
+.design-phone-bar-section {
+  color: #4f7d1a;
+}
+.design-phone-drawer-overlay {
+  background: rgba(16, 32, 48, 0.3);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: sign-out-confirm-fade 0.18s ease-out;
+}
+.design-phone-drawer {
+  border-radius: 0 28px 28px 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.95);
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.5) 42%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(246, 250, 253, 0.94));
+  box-shadow: 30px 0 60px -30px rgba(16, 32, 48, 0.5), inset -1px 0 0 #ffffff;
+  animation: design-phone-drawer-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.design-phone-drawer-head,
+.design-phone-drawer-foot {
+  border-color: rgba(16, 32, 48, 0.08);
+}
+.design-phone-drawer-head {
+  border-bottom-width: 1px;
+}
+.design-phone-drawer-foot {
+  border-top-width: 1px;
+}
+.design-phone-drawer-close {
+  color: #102030;
+  border: 1px solid rgba(16, 32, 48, 0.12);
+  background: #ffffff;
+}
+.design-phone-drawer-signout {
+  color: #c62f36;
+}
+.design-phone-drawer-signout:hover {
+  background: rgba(198, 47, 54, 0.08);
+}
+:root[data-theme="dark"] .design-phone-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="dark"] .design-phone-bar-menu,
+:root[data-theme="dark"] .design-phone-drawer-close {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="dark"] .design-phone-bar-section {
+  color: #b5de6c;
+}
+:root[data-theme="dark"] .design-phone-drawer-overlay {
+  background: rgba(0, 0, 0, 0.55);
+}
+:root[data-theme="dark"] .design-phone-drawer {
+  border-right-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(30, 32, 35, 0.98), rgba(16, 17, 19, 0.98));
+  box-shadow: 30px 0 60px -30px rgba(0, 0, 0, 0.9);
+}
+:root[data-theme="dark"] .design-phone-drawer-head,
+:root[data-theme="dark"] .design-phone-drawer-foot {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-theme="dark"] .design-phone-drawer-signout {
+  color: #ff9c9c;
+}
+@keyframes design-phone-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-phone-drawer,
+  .design-phone-drawer-overlay {
+    animation: none;
+  }
+}
+/* Hari, 8 Dec: on a phone the bar has no breadcrumb; the page's search, + New, bell and light/dark sit inside it on
+   the right. The bar stays pinned at the top while the page scrolls, and the tools stay with it. */
+@media (max-width: 767px) {
+  .design-sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .design-scope .top-bar,
+  .design-scope .top-bar[data-stuck] {
+    position: fixed;
+    top: 22px;
+    right: 22px;
+    z-index: 41;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .design-shell main {
+    padding-top: 20px;
+  }
+}
+
+
+/* Hari, 8 Dec: the phone menu drawer is glossy glass like the laptop sidebar: see-through white glass over a soft
+   logo-green and sky-blue light, a bright top shine and light streak, a lit edge, and the sidebar's glass waves. */
+:root:not([data-theme="dark"]) .design-phone-drawer {
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.55) 40%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.7) 32%, rgba(255, 255, 255, 0.64) 70%, rgba(255, 255, 255, 0.72) 100%),
+    radial-gradient(70% 35% at 0% 0%, rgba(138, 184, 51, 0.22), transparent 70%),
+    radial-gradient(80% 40% at 100% 100%, rgba(124, 196, 255, 0.3), transparent 70%);
+  box-shadow: 30px 0 60px -30px rgba(16, 32, 48, 0.5), inset -1px 0 0 #ffffff, inset 0 1.5px 0 #ffffff, inset -24px 0 40px -34px rgba(16, 32, 48, 0.18);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+}
+:root:not([data-theme="dark"]) .design-phone-drawer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20300%20900%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g1%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.8%27%2F%3E%3Cstop%20offset%3D%270.5%27%20stop-color%3D%27%239fd4ff%27%20stop-opacity%3D%270.42%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23cdeeb0%27%20stop-opacity%3D%270.45%27%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%27g2%27%20x1%3D%271%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%20stop-opacity%3D%270.8%27%2F%3E%3Cstop%20offset%3D%270.55%27%20stop-color%3D%27%23cdeeb0%27%20stop-opacity%3D%270.42%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%239fd4ff%27%20stop-opacity%3D%270.4%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27-60%27%20r%3D%27260%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.8%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27350%27%20cy%3D%27-40%27%20r%3D%27320%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.45%27%20stroke-width%3D%271.2%27%20fill%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27-40%27%20cy%3D%27980%27%20r%3D%27300%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.7%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%2F%3E%3Cpath%20d%3D%27M-40%20700%20C50%20640%20140%20730%20220%20670%20C266%20636%20300%20640%20340%20616%20L340%20670%20C300%20700%20266%20696%20226%20726%20C140%20790%2050%20710%20-40%20760Z%27%20fill%3D%27url(%23g2)%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.9%27%20stroke-width%3D%271%27%2F%3E%3Cpath%20d%3D%27M-40%20700%20C50%20640%20140%20730%20220%20670%20C266%20636%20300%20640%20340%20616%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E") center / cover no-repeat;
+}
+:root:not([data-theme="dark"]) .design-phone-drawer-head,
+:root:not([data-theme="dark"]) .design-phone-drawer-foot {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 0 rgba(16, 32, 48, 0.06);
+}
+:root:not([data-theme="dark"]) .design-phone-drawer-close {
+  background: linear-gradient(180deg, #ffffff, rgba(244, 248, 252, 0.9));
+  box-shadow: 0 8px 18px -12px rgba(16, 32, 48, 0.45), inset 0 1px 0 #ffffff;
+}
+:root[data-theme="dark"] .design-phone-drawer {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, rgba(40, 42, 46, 0.92), rgba(18, 19, 21, 0.94));
+  box-shadow: 30px 0 60px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset -1px 0 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+}
+
+/* Hari, 8 Dec: sign in on phone and tablet also shows the team picture: a compact glossy card above the form (the
+   wordmark a little closer to the top, the picture not wider than on a laptop). */
+@media (max-width: 1023px) {
+  .signin-art-panel {
+    padding: 4rem 1.25rem 1.25rem;
+  }
+  .signin-art-word {
+    top: 1.5rem;
+  }
+  .signin-art-scene {
+    max-width: 24rem;
+    margin: 0 auto;
+  }
+  .signin-form-side {
+    padding-top: 1.75rem;
+  }
+}
+/* Weekly Review (Hari, 8 Dec, "like the client dashboard"): the digest and "What stands out" read as tidy sections.
+   A line before a list becomes a small heading; each list point is its own soft glass row; numbered points get a
+   round green number. Text and order are unchanged. */
+.design-scope .ai-digest-body { border-top-color: var(--ui-glass-edge); }
+.design-scope :is(.ai-digest-body, .ai-standout-card) p:has(+ ul, + ol) {
+  margin-top: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.design-scope :is(.ai-digest-body, .ai-standout-card) :is(ul, ol) {
+  list-style: none;
+  padding-left: 0;
+  display: grid;
+  gap: 0.45rem;
+  counter-reset: ai-digest-point;
+}
+.design-scope :is(.ai-digest-body, .ai-standout-card) li {
+  position: relative;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.design-scope :is(.ai-digest-body, .ai-standout-card) ol > li {
+  counter-increment: ai-digest-point;
+  padding-left: 2.6rem;
+}
+.design-scope :is(.ai-digest-body, .ai-standout-card) ol > li::before {
+  content: counter(ai-digest-point);
+  position: absolute;
+  left: 0.7rem;
+  top: 0.6rem;
+  display: grid;
+  place-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a6d25a, #7fae2c);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+:root[data-theme="dark"] .design-scope :is(.ai-digest-body, .ai-standout-card) li {
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+/* Weekly Review: "What stands out" keeps its own height next to the long digest (no tall empty card). */
+.design-scope .ai-standout-card { align-self: start; }
+/* Client Files (Hari, 8 Dec): the filter bar over the file list. Type pills on the left; Service, Status and Sort dropdowns on
+   the right at their own width. On a phone the dropdowns share the row under the pills. */
+.design-scope .client-file-filter-select { width: auto; min-width: 10.5rem; }
+/* Tablet and small laptop: all three dropdowns on one even row under the pills. Phone: Service full width, Status and Sort
+   side by side under it. */
+@media (max-width: 1279px) {
+  .design-scope .client-file-filter-selects { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .design-scope .client-file-filter-selects > .client-file-filter-select { min-width: 0; width: 100%; }
+}
+@media (max-width: 639px) {
+  .design-scope .client-file-filter-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .design-scope .client-file-filter-selects > .client-file-filter-select:first-child { grid-column: 1 / -1; }
+}
+/* Profile > Attendance corrections, tablet and small laptop (crawl, 9 Dec): Day, Check-in and Check-out on one row; Reason and
+   the Ask button on the row under it, so Reason never gets squeezed to nothing. Look only; Dhanush's form is unchanged. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .design-scope #corrections[data-testid="my-corrections"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .design-scope #corrections[data-testid="my-corrections"] > label:nth-child(4) { grid-column: 1 / 3; }
+}
+/* ===== Team Messages (Hari, 9 Dec: "A", like client Messages). List: glass rows with the client's initials and a round
+   unread count; the preview stops at a readable width. Chat: the client chat look (client-chat-box) in a glass card that
+   fills the screen; Attach and Send beside the message box, the internal-note tick under it. No top search box and no
+   Ask BMU robot on the chat page. Filters, menus and sending are unchanged. */
+.design-scope .team-message-list.border-t {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* rows never grow wider than the screen */
+  gap: 0.5rem;
+  margin-top: 1rem;
+  border-top-width: 0;
+}
+.design-scope .team-message-row.border-b {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: 1.1rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62));
+  box-shadow: 0 12px 24px -22px rgba(18, 31, 47, 0.5);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.design-scope .team-message-row.border-b:hover {
+  border-color: rgba(138, 184, 51, 0.55);
+  transform: translateY(-1px);
+}
+.design-scope .team-message-row-unread.border-b {
+  border-color: rgba(138, 184, 51, 0.45);
+}
+:root[data-theme="dark"] .design-scope .team-message-row.border-b {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.045);
+}
+.design-scope .team-message-unread {
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(180deg, #a6d25a, #7fae2c);
+}
+.design-scope .team-message-preview {
+  max-width: 72ch;
+}
+.design-scope .team-chat-box.border {
+  overflow: hidden;
+  border-radius: 28px;
+  border-color: var(--ui-glass-edge);
+  background: var(--ui-glass-sheen);
+  box-shadow: var(--ui-glass-panel-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+:root[data-theme="dark"] .design-scope .team-chat-box.border {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+.design-scope .team-chat-box .chat-scroll {
+  max-height: none;
+  height: calc(100dvh - 22rem);
+  min-height: 18rem;
+}
+.design-scope .team-chat-box .chat-composer {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.design-scope .team-chat-box .chat-actions {
+  display: contents;
+}
+.design-scope .team-chat-box .chat-attach-wrap {
+  grid-column: 2;
+  grid-row: 1;
+}
+.design-scope .team-chat-box .chat-send {
+  grid-column: 3;
+  grid-row: 1;
+}
+.design-scope .team-chat-box .chat-actions > label {
+  grid-column: 1 / -1;
+  padding-left: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--color-ink-muted);
+}
+.design-scope .team-chat-box .chat-bubble-internal {
+  border-radius: 1.25rem;
+  border: 1px dashed rgba(227, 154, 28, 0.65);
+  background: rgba(255, 186, 73, 0.13);
+}
+:root[data-theme="dark"] .design-scope .team-chat-box .chat-bubble-internal {
+  color: #f1e3c8;
+  background: rgba(255, 186, 73, 0.08);
+}
+.design-shell:has(.team-chat-box) .top-bar .top-search,
+body:has(.team-chat-box) .copilot-robot.fixed {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .design-scope .team-chat-box .chat-scroll { height: calc(100dvh - 24rem); }
+}
+
+/* Sidebar (Hari, 9 Dec): once the menu has scrolled, its top edge fades too, so the open group's navy pill never shows
+   as a cut dark bar under the logo. At the top nothing fades. */
+@property --design-sidebar-top-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes design-sidebar-top-fade-in {
+  from { --design-sidebar-top-fade: 0px; }
+  to { --design-sidebar-top-fade: 28px; }
+}
+@supports (animation-timeline: scroll()) {
+  .design-sidebar-scroll {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--design-sidebar-top-fade), #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(180deg, transparent 0, #000 var(--design-sidebar-top-fade), #000 calc(100% - 2.5rem), transparent);
+    animation: design-sidebar-top-fade-in linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 40px;
+  }
+}
+/* Team Messages: the "…" message menu reads white on the blue bubbles. */
+.design-scope .team-chat-box .chat-bubble-mine .chat-meta :is(button, button *) {
+  color: rgba(255, 255, 255, 0.9);
+}
+/* Hari, 9 Dec: Discussions keeps only the moon (light/dark) in the top bar: no "+ New", no bell, no "Needs you". */
+.design-shell main:has(.discussions-shell) .top-bar > :not(.theme-switch-button) {
+  display: none;
+}
+
+/* Hari, 9 Dec: Share on quotations, invoices and files (components/share/share-button.tsx). The Share pill sits beside
+   "Download PDF" as a glass pill; on file rows it is a small round glass icon. The pop-up is a glossy glass card like the
+   sign-out confirm (a bottom sheet on phones), with app tiles in each app's own colour and an "Email from BMU Hub" box. */
+.design-scope .share-trigger-pill,
+.share-trigger-icon {
+  color: inherit;
+  border: 1px solid var(--ui-glass-edge, rgba(16, 32, 48, 0.12));
+  background: var(--ui-glass, rgba(255, 255, 255, 0.7));
+  box-shadow: var(--ui-glass-shadow, 0 8px 18px -12px rgba(16, 32, 48, 0.4));
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.design-scope .share-trigger-pill {
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.design-scope .share-trigger-pill:hover,
+.share-trigger-icon:hover {
+  background: var(--ui-accent-soft, rgba(139, 183, 44, 0.16));
+}
+.share-trigger-icon:active {
+  transform: scale(0.95);
+}
+.share-dialog-overlay {
+  background: rgba(16, 32, 48, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: sign-out-confirm-fade 0.18s ease-out;
+}
+.share-dialog-card {
+  color: #102030;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.55) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.86) 45%, rgba(240, 246, 252, 0.92) 100%);
+  box-shadow: 0 40px 80px -30px rgba(16, 32, 48, 0.55), inset 0 1.5px 0 #ffffff, inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  animation: sign-out-confirm-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.share-dialog-icon {
+  color: #2f6b1f;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf5dc 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 22px -12px rgba(60, 110, 30, 0.55), inset 0 1px 0 #ffffff;
+}
+.share-dialog-subtitle,
+.share-dialog-hint,
+.share-dialog-status {
+  color: rgba(16, 32, 48, 0.62);
+}
+.share-dialog-close {
+  color: #102030;
+  border: 1px solid rgba(16, 32, 48, 0.1);
+  background: linear-gradient(180deg, #ffffff, rgba(244, 247, 250, 0.9));
+}
+.share-dialog-close:hover {
+  background: #ffffff;
+}
+.share-dialog-spinner {
+  border: 2px solid rgba(16, 32, 48, 0.15);
+  border-top-color: #5c8f1f;
+  animation: share-dialog-spin 0.8s linear infinite;
+}
+@keyframes share-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.share-dialog-status-ok {
+  color: #3f7a17;
+}
+.share-dialog-status-warn {
+  color: #b4621a;
+}
+.share-dialog-primary,
+.share-dialog-send {
+  color: #ffffff;
+  border: 1px solid #0f2236;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 55%), #14283d;
+  box-shadow: 0 12px 22px -12px rgba(16, 32, 48, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.share-dialog-primary:hover,
+.share-dialog-send:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 55%), #0d1d2e;
+}
+.share-dialog-app {
+  color: #102030;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.share-dialog-app:hover:not(:disabled) {
+  border-color: rgba(16, 32, 48, 0.08);
+  background: rgba(255, 255, 255, 0.75);
+}
+.share-dialog-app-icon {
+  color: #ffffff;
+  box-shadow: 0 10px 18px -10px rgba(16, 32, 48, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.share-dialog-app-whatsapp .share-dialog-app-icon {
+  background: linear-gradient(180deg, #3fe07a 0%, #1fb757 100%);
+}
+.share-dialog-app-telegram .share-dialog-app-icon {
+  background: linear-gradient(180deg, #3cb6ec 0%, #1a8fcf 100%);
+}
+.share-dialog-app-email .share-dialog-app-icon {
+  background: linear-gradient(180deg, #ffb655 0%, #f08a1c 100%);
+}
+.share-dialog-app-download .share-dialog-app-icon {
+  background: linear-gradient(180deg, #3a4c60 0%, #1b2a3a 100%);
+}
+.share-dialog-app-copy .share-dialog-app-icon {
+  background: linear-gradient(180deg, #a58cf5 0%, #7a5be0 100%);
+}
+.share-dialog-email {
+  border: 1px solid rgba(16, 32, 48, 0.08);
+  background: rgba(255, 255, 255, 0.6);
+}
+.share-dialog-input {
+  color: #102030;
+  border: 1px solid rgba(16, 32, 48, 0.14);
+  background: #ffffff;
+  outline: none;
+}
+.share-dialog-input:focus {
+  border-color: #6fa22a;
+  box-shadow: 0 0 0 3px rgba(139, 183, 44, 0.22);
+}
+:root[data-theme="dark"] .share-dialog-overlay {
+  background: rgba(0, 0, 0, 0.55);
+}
+:root[data-theme="dark"] .share-dialog-card {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(40, 42, 46, 0.97) 0%, rgba(22, 23, 26, 0.97) 100%);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="dark"] .share-dialog-icon {
+  color: #b9e86a;
+  background: rgba(139, 183, 44, 0.16);
+  border-color: rgba(139, 183, 44, 0.3);
+  box-shadow: none;
+}
+:root[data-theme="dark"] :is(.share-dialog-subtitle, .share-dialog-hint, .share-dialog-status) {
+  color: rgba(255, 255, 255, 0.62);
+}
+:root[data-theme="dark"] .share-dialog-close {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+}
+:root[data-theme="dark"] .share-dialog-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="dark"] .share-dialog-spinner {
+  border-color: rgba(255, 255, 255, 0.18);
+  border-top-color: #b9e86a;
+}
+:root[data-theme="dark"] .share-dialog-status-ok {
+  color: #a6dc5a;
+}
+:root[data-theme="dark"] .share-dialog-status-warn {
+  color: #ffb36b;
+}
+:root[data-theme="dark"] :is(.share-dialog-primary, .share-dialog-send) {
+  color: #0d1a05;
+  border-color: rgba(185, 232, 106, 0.6);
+  background: linear-gradient(180deg, #c4ee7c 0%, #95c93f 100%);
+  box-shadow: 0 12px 26px -12px rgba(139, 183, 44, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+:root[data-theme="dark"] :is(.share-dialog-primary:hover, .share-dialog-send:hover:not(:disabled)) {
+  background: linear-gradient(180deg, #b6e66a 0%, #86bb31 100%);
+}
+:root[data-theme="dark"] .share-dialog-app {
+  color: #ffffff;
+}
+:root[data-theme="dark"] .share-dialog-app:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+}
+:root[data-theme="dark"] .share-dialog-email {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+:root[data-theme="dark"] .share-dialog-input {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+}
+:root[data-theme="dark"] .share-dialog-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+:root[data-theme="dark"] .share-dialog-input:focus {
+  border-color: #9fd04d;
+  box-shadow: 0 0 0 3px rgba(139, 183, 44, 0.25);
+}

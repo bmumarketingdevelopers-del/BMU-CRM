@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/app-shell";
 import type { NavSection } from "@/components/side-nav";
-import { requireMe, serverApi } from "@/lib/session";
+import { inRedesignPreview, requireMe, serverApi } from "@/lib/session";
 
 // Client-facing labels follow the glossary: Milestone, Extra request, Project start date.
 // v17: the menu follows the person's client role (only owners and finance see billing).
@@ -48,7 +48,7 @@ export default async function ClientLayout({ children }: { children: React.React
   const branding = await (await serverApi()).teamFlows.branding().catch(() => null);
   const brand = branding ? { name: branding.clientAppName, primary: branding.primary, accent: branding.accent, logoUrl: branding.logoUrl } : undefined;
   return (
-    <AppShell me={me} surface="Client app" nav={navFor((me.permissions.invoices_payments?.scope ?? "none") !== "none")} brand={brand}>
+    <AppShell me={me} surface="Client app" nav={navFor((me.permissions.invoices_payments?.scope ?? "none") !== "none")} brand={brand} themeSwitch={inRedesignPreview(me)}>
       {children}
     </AppShell>
   );

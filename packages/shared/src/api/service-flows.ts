@@ -1,4 +1,5 @@
 import type { Transport } from "./transport.js";
+import { shareEmailForm } from "../service-flows.js";
 import type {
   ServiceBillingDetails,
   ServiceBillingDetailsInput,
@@ -18,6 +19,8 @@ import type {
   ServiceSatisfaction,
   ServiceTaxInvoice,
   ServiceUnread,
+  ShareEmailInput,
+  ShareEmailResult,
 } from "../service-flows.js";
 import type { CmInvoiceList, InvoiceBrandingInput, InvoiceBrandingKind, InvoiceBrandingView, InvoiceSignResult, SigningProfileView } from "../invoice-branding.js";
 import type { RequestView, ThreadAttachment } from "../requests.js";
@@ -51,6 +54,8 @@ export const serviceFlowsApi = (t: Transport) => ({
     // Client billing
     clientBilling: () => t.get<ServiceClientBilling>("/service/client/billing"),
     clientTaxInvoice: (id: string) => t.get<ServiceTaxInvoice>(`/service/client/invoices/${id}/tax-invoice`),
+    /** Hari, 9 Dec: Share > Email from BMU Hub (the PDF made in the browser). */
+    clientInvoiceShareEmail: (id: string, input: ShareEmailInput, pdf: Blob, fileName: string) => t.request<ShareEmailResult>(`/service/client/invoices/${id}/share-email`, { method: "POST", body: shareEmailForm(input, pdf, fileName) }),
     saveClientBillingDetails: (body: ServiceBillingDetailsInput) => t.put<ServiceBillingDetails>("/service/client/billing-details", body),
     // Request satisfaction
     rateRequest: (id: string, body: ServiceRateRequest) => t.post<RequestView>(`/client/requests/${id}/rate`, body),
@@ -83,6 +88,7 @@ export const serviceFlowsApi = (t: Transport) => ({
     setMySigningPassword: (password: string, confirm: string) => t.put<SigningProfileView>("/finance/my-signing/password", { password, confirm }),
     cmInvoices: () => t.get<CmInvoiceList>("/finance/cm/invoices"),
     cmTaxInvoice: (id: string) => t.get<ServiceTaxInvoice>(`/finance/cm/invoices/${id}/tax-invoice`),
+    cmInvoiceShareEmail: (id: string, input: ShareEmailInput, pdf: Blob, fileName: string) => t.request<ShareEmailResult>(`/finance/cm/invoices/${id}/share-email`, { method: "POST", body: shareEmailForm(input, pdf, fileName) }),
     clientBillingDetails: (clientId: string) => t.get<ServiceBillingDetails>(`/service/finance/clients/${clientId}/billing-details`),
     saveBillingDetails: (clientId: string, body: ServiceBillingDetailsInput) => t.put<ServiceBillingDetails>(`/service/finance/clients/${clientId}/billing-details`, body),
     collectionsActions: () => t.get<ServiceCollectionsActions>("/service/finance/collections"),

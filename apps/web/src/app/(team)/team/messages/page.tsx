@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ANY_DATE, DateFilter, FilterBar, FilterSelect, choices, matchesDate, type DateFilterValue } from "@/components/filters";
 import { Badge, LoadState, PageTitle } from "@/components/ui";
 import { when } from "@/components/request-bits";
+import { InitialsAvatar } from "@/components/tasks/task-design";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 
@@ -77,10 +78,14 @@ export default function TeamMessagesPage() {
           </select>
         </label>
       </FilterBar>
-      <div className="border-t border-border">
+      {/* New look (Hari, 9 Dec, like client Messages): each conversation is a glass row with the client's initials and a round unread count. */}
+      <div className="team-message-list border-t border-border">
         {rows.map((t) => (
-          <Link key={t.id} href={`/team/messages/${t.id}`} className="flex items-center justify-between gap-3 border-b border-border py-4 text-sm hover:bg-canvas/40">
-            <div className="min-w-0">
+          <Link key={t.id} href={`/team/messages/${t.id}`} className={`team-message-row ${t.unread ? "team-message-row-unread" : ""} flex items-center justify-between gap-3 border-b border-border py-4 text-sm hover:bg-canvas/40`}>
+            <span className="design-only-inline">
+              <InitialsAvatar name={t.client.name} size="md" />
+            </span>
+            <div className="min-w-0 flex-1">
               <p className={t.unread ? "font-semibold" : "font-medium"}>
                 {t.client.name}
                 {t.kind === "client_owner" && (
@@ -89,12 +94,12 @@ export default function TeamMessagesPage() {
                   </span>
                 )}
                 {!!t.unread && (
-                  <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center bg-green px-1.5 text-[11px] font-bold text-charcoal" aria-label={`${t.unread} unread`}>
+                  <span className="team-message-unread ml-2 inline-flex h-5 min-w-5 items-center justify-center bg-green px-1.5 text-[11px] font-bold text-charcoal" aria-label={`${t.unread} unread`}>
                     {t.unread}
                   </span>
                 )}
               </p>
-              <p className="truncate text-xs text-ink-muted">{t.lastMessage ? `${t.lastMessage.author}: ${t.lastMessage.body}` : "No messages yet"}</p>
+              <p className="team-message-preview truncate text-xs text-ink-muted">{t.lastMessage ? `${t.lastMessage.author}: ${t.lastMessage.body}` : "No messages yet"}</p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-ink-muted sm:flex-row sm:items-center sm:gap-2">
               {t.awaitingReply && <Badge tone={t.awaitingReply.overdue ? "red" : "amber"}>{t.awaitingReply.overdue ? "Reply overdue" : "Awaiting reply"}</Badge>}

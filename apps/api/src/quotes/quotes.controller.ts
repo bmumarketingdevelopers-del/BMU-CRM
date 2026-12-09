@@ -3,6 +3,7 @@ import type { Me } from '@bmu/shared';
 import type { Response } from 'express';
 import { ClientIp, CurrentUser } from '../common/decorators.js';
 import { opsUpload, type OpsUpload } from '../ops-actions/ops-util.js';
+import { sharePdfUpload, type SharePdf } from '../service/email.service.js';
 import { QuotesService } from './quotes.service.js';
 
 /** v45 quotations (team). Static routes before /quotes/:id. */
@@ -65,6 +66,14 @@ export class QuotesController {
   @HttpCode(200)
   send(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
     return this.quotes.send(me, id, ip);
+  }
+
+  /** Hari, 9 Dec: Share > "Email from BMU Hub" (the PDF made in the browser, attached). */
+  @Post(':id/share-email')
+  @HttpCode(200)
+  @UseInterceptors(sharePdfUpload)
+  shareEmail(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @UploadedFile() file: SharePdf | undefined, @ClientIp() ip?: string) {
+    return this.quotes.shareEmail(me, id, false, body, file, ip);
   }
 
   @Post(':id/cancel')
@@ -142,6 +151,14 @@ export class ClientQuotesController {
   @UseInterceptors(opsUpload)
   file(@CurrentUser() me: Me, @Param('id') id: string, @Param('kind') kind: string, @UploadedFile() file: OpsUpload | undefined, @ClientIp() ip?: string) {
     return this.quotes.acceptanceFile(me, id, kind, file, ip);
+  }
+
+  /** Hari, 9 Dec: Share > "Email from BMU Hub" for the client (a quotation sent to them). */
+  @Post(':id/share-email')
+  @HttpCode(200)
+  @UseInterceptors(sharePdfUpload)
+  shareEmail(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @UploadedFile() file: SharePdf | undefined, @ClientIp() ip?: string) {
+    return this.quotes.shareEmail(me, id, true, body, file, ip);
   }
 
   @Post(':id/paid')

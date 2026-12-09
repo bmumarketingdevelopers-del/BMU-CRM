@@ -1,5 +1,6 @@
 import type { InvoiceDocSaveInput, InvoiceDocView } from "../quotations.js";
 import type { Transport } from "./transport.js";
+import type { ShareEmailInput, ShareEmailResult } from "../service-flows.js";
 import type { LeadRow } from "../crm.js";
 import type { CoreUndo } from "../core-actions.js";
 import type { FinanceInvoiceDetail } from "../insights-types.js";
@@ -119,6 +120,8 @@ export const opsActionsApi = (t: Transport) => ({
       release: (id: string) => t.post<Msg & { id: string }>(`/ops/files/${id}/release`),
       shares: (id: string) => t.get<OpsShareLinkView[]>(`/ops/files/${id}/shares`),
       share: (id: string, body: OpsShareCreate) => t.post<OpsShareLinkView & Msg>(`/ops/files/${id}/shares`, body),
+      /** Hari, 9 Dec: Share > Email from BMU Hub (the stored file attached; same rule as Share link). */
+      shareEmail: (id: string, body: ShareEmailInput) => t.post<ShareEmailResult>(`/ops/files/${id}/share-email`, body),
       revokeShare: (shareId: string) => t.del<Msg & { ok: true }>(`/ops/shares/${shareId}`),
       /** Payment slip / cheque photo for offline payments and manual conversions. */
       proof: (file: Blob) => {

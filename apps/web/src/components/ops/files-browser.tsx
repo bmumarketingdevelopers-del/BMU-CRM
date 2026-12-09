@@ -15,6 +15,7 @@ import { useActions } from "@/components/actions/actions-provider";
 import { BulkBar, BulkButton, useSelection } from "@/components/actions/bulk-bar";
 import { HistoryTab } from "@/components/actions/history-tab";
 import { RowMenu } from "@/components/actions/row-menu";
+import { ShareButton } from "@/components/share/share-button";
 import { SavedViewsMenu } from "@/components/actions/saved-views-menu";
 import { CsvButton } from "@/components/charts";
 import { AddButton, EmptyAdd, errMsg, fmtDay, fmtSize, ReasonDialog } from "./kit";
@@ -269,6 +270,17 @@ export function FilesBrowser({ clientOrgId, engagementId, compact, shared = "", 
                   </td>
                   <td className="px-3 py-2 text-right text-ink-muted">{fmtSize(r.sizeBytes)}</td>
                   <td className="px-3 py-2">
+                    <span className="file-row-actions flex items-center justify-end gap-1">
+                    {/* Hari, 9 Dec: Share (same rule as "Share link": the Client Manager or a Branch Manager, not archived). */}
+                    {r.can.share && !r.archivedAt && r.kind !== "link" && (
+                      <ShareButton
+                        variant="icon"
+                        title={r.name}
+                        message={[r.name, r.client?.name].filter(Boolean).join(" · ")}
+                        source={{ type: "file", url: r.url, fileName: r.name, kind: r.kind, mimeType: r.mimeType, sizeBytes: r.sizeBytes }}
+                        emailFromHub={(input) => api.ops.files.shareEmail(r.id, input)}
+                      />
+                    )}
                     <RowMenu
                       label={`More actions for ${r.name}`}
                       items={[
@@ -280,6 +292,7 @@ export function FilesBrowser({ clientOrgId, engagementId, compact, shared = "", 
                         { key: "archive", label: "Archive", danger: true, hidden: !r.can.archive || !!r.archivedAt, onSelect: () => setArchiving([r.id]) },
                       ]}
                     />
+                    </span>
                   </td>
                 </tr>
               ))}

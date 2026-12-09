@@ -7,6 +7,17 @@ import { opsUpload, type OpsUpload } from '../ops-actions/ops-util.js';
 import { InvoiceBrandingService } from './invoice-branding.service.js';
 import { CmSigningService } from './cm-signing.service.js';
 import { InvoiceSigningService } from './invoice-signing.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { EmailService, emailSharedDocument, sharedPdf, sharePdfUpload, type SharePdf } from './email.service.js';
+import { ServiceBillingService } from './service-billing.service.js';
+import type { ServiceTaxInvoice } from '@bmu/shared';
+
+/** Hari, 9 Dec: only a final invoice is shared (never a draft, a cancelled one, or one still waiting for its signature). */
+const assertShareable = (t: ServiceTaxInvoice) => {
+  if (t.status === 'draft') throw new BadRequestException('Finalize the invoice first: a draft is not shared');
+  if (t.status === 'void') throw new BadRequestException('This invoice was cancelled');
+  if (t.signing.held) throw new BadRequestException('Sign the invoice first: it is shared once the seal and signature are on it');
+};
 
 const kindOf = (k: string): InvoiceBrandingKind => {
   if (!(INVOICE_BRANDING_KINDS as readonly string[]).includes(k)) throw new BadRequestException('Use signature or seal');
@@ -19,7 +30,36 @@ export class InvoiceBrandingController {
     private readonly branding: InvoiceBrandingService,
     private readonly signing: InvoiceSigningService,
     private readonly cm: CmSigningService,
+    private readonly email: EmailService,
+    private readonly audit: AuditService,
+    private readonly billing: ServiceBillingService,
   ) {}
+
+  /**
+   * Hari, 9 Dec: Share > "Email from BMU Hub" for an invoice: the team (the same people who can open it on the
+   * Invoices page) or the client (their own final invoice). The PDF is made in the browser and attached.
+   */
+  @Post('finance/cm/invoices/:id/share-email')
+  @HttpCode(200)
+  @UseInterceptors(sharePdfUpload)
+  async teamShareEmail(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @UploadedFile() file: SharePdf | undefined, @ClientIp() ip?: string) {
+    return this.shareInvoice(me, await this.cm.taxInvoice(me, id), body, file, ip);
+  }
+
+  @Post('service/client/invoices/:id/share-email')
+  @HttpCode(200)
+  @UseInterceptors(sharePdfUpload)
+  async clientShareEmail(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @UploadedFile() file: SharePdf | undefined, @ClientIp() ip?: string) {
+    return this.shareInvoice(me, await this.billing.clientTaxInvoice(me, id), body, file, ip);
+  }
+
+  private async shareInvoice(me: Me, t: ServiceTaxInvoice, body: unknown, file: SharePdf | undefined, ip?: string) {
+    assertShareable(t);
+    const what = `${t.title} ${t.number}`;
+    const r = await emailSharedDocument(this.email, me, { body, what, fileName: `${what}.pdf`, contentType: 'application/pdf', bytes: await sharedPdf(file), entity: 'Invoice', entityId: t.id });
+    await this.audit.log(me, 'invoice.shared_by_email', 'Invoice', t.id, undefined, { to: r.to }, ip);
+    return r;
+  }
 
   // v29: a Client Manager's own signature and signing password, and their clients' invoices.
   @Get('finance/my-signing')

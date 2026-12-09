@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { assetRightsLabels, type AssetQuery } from "@bmu/shared";
-import { Empty } from "@/components/dash";
 import { AssetThumb, bytes } from "@/components/creative/asset-uploader";
 import { Badge, Button, Input, LoadState, PageTitle, Select } from "@/components/ui";
 import { ViewOnlyViewer, canViewOnly } from "@/components/view-only";
@@ -44,7 +43,7 @@ function Grid({ q }: { q: AssetQuery }) {
   const [viewing, setViewing] = useState<{ url: string; name: string; kind: string }>();
   const data = loaded.data;
   if (!data) return <LoadState loading={loaded.loading} error={loaded.error} />;
-  if (!data.items.length) return <Empty>Nothing here yet. Work you approve appears here automatically.</Empty>;
+  if (!data.items.length) return <p className="dash-empty client-empty client-empty-assets py-6 text-center text-sm text-ink-muted">Nothing here yet. Work you approve appears here automatically.</p>;
   return (
     <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
       {data.items.map((a) => (
