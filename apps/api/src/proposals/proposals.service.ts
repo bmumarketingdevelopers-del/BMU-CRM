@@ -349,13 +349,17 @@ export class ProposalsService {
     await this.prisma.proposalChangeRequest.create({ data: { orgId: p.orgId, proposalId: p.id, comment: input.comment, byName: input.name, byEmail: input.email ?? null, ip } });
     await this.audit.logSystem(p.orgId, 'proposal.changes_requested', 'Proposal', p.id, { by: input.name, comment: input.comment.slice(0, 200) }, ip);
     await logLeadActivity(this.prisma, { orgId: p.orgId, leadId: p.leadId, kind: 'system', outcome: 'changes_requested', body: `${input.name} asked for changes on proposal v${p.version}: “${input.comment}”` });
-    await this.notifications.notify(p.orgId, await this.salesPeople(p), {
+    const sales = await this.salesPeople(p);
+    const notice = {
       kind: 'proposal_changes_requested',
       title: `${clientName(p.lead.contact)} asked for changes to the proposal`,
       body: input.comment.slice(0, 140),
       link: `/team/proposals/${p.id}`,
-      critical: true,
-    });
+    };
+    await this.notifications.notify(p.orgId, sales, { ...notice, critical: true });
+    // For information only, so not critical: sales makes the new version.
+    const founders = (await this.notifications.founderIds(p.orgId)).filter((id) => !sales.includes(id));
+    await this.notifications.notify(p.orgId, founders, notice);
     return this.viewPublic(token, true);
   }
 

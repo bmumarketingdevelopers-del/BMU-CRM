@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { emptyGateTrack, normaliseIdentifier, SELL_RENEWAL_MONTHS } from '@bmu/shared';
+import { emptyGateTrack, formatINR, normaliseIdentifier, SELL_RENEWAL_MONTHS } from '@bmu/shared';
 import type { ProposalLine } from '@bmu/shared';
 import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -181,6 +181,11 @@ export class OnboardingService {
         link: `/team/clients/${r.clientOrgId}`,
       });
       await this.notifications.notify(r.orgId, [r.leadOwnerId], { kind: 'deal_won', title: `${r.clientName} paid. Deal won!`, link: `/team/leads/${r.leadId}` });
+      // Founders hear about new clients (not renewals).
+      if (!r.renewal) {
+        const founders = (await this.notifications.founderIds(r.orgId)).filter((id) => id !== r.leadOwnerId);
+        await this.notifications.notify(r.orgId, founders, { kind: 'deal_won', title: `Deal won: ${r.clientName}`, body: `First payment of ${formatINR(amountPaise)} received.`, link: `/team/leads/${r.leadId}` });
+      }
       // The new Owner gets the portal invitation (only if they have not signed in before).
       if (!r.renewal && r.ownerId) await sendClientInvites(this.prisma, this.email, { orgId: r.orgId, name: r.amName ?? 'BMU' }, r.clientOrgId, [r.ownerId]);
       // Welcome email/WhatsApp with the agreement copy goes out here once messaging is connected.
