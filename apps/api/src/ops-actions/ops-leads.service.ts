@@ -248,17 +248,24 @@ export class OpsLeadsService implements OnModuleInit {
     };
   }
 
-  /** First reply SLA: alert the owner and the sales managers once when a new lead has had no reply in time. */
+  /** First reply SLA: alert the owner, the sales managers and the Founders once when a new lead has had no reply in time. */
   async firstReplyAlerts(now = new Date(), orgId?: string) {
     const late = await this.prisma.lead.findMany({
       where: { ...(orgId ? { orgId } : {}), deletedAt: null, archivedAt: null, stage: 'new', firstReplyAt: null, firstReplyAlertedAt: null, firstReplyDueAt: { not: null, lt: now } },
+      include,
       take: 200,
     });
     for (const l of late) {
       const claimed = await this.prisma.lead.updateMany({ where: { id: l.id, firstReplyAlertedAt: null }, data: { firstReplyAlertedAt: now } });
       if (!claimed.count) continue;
       const managers = await this.prisma.user.findMany({ where: { orgId: l.orgId, type: 'staff', status: 'active', deletedAt: null, roles: { some: { role: { baseRole: 'sales_manager' } } } }, select: { id: true } });
-      await this.notifications.notify(l.orgId, [l.ownerId, ...managers.map((m) => m.id)], { kind: 'lead_follow_up', title: `No reply yet: ${nameOf(l.contact)}`, body: `The first reply was due ${dayTime(l.firstReplyDueAt!)}.`, link: `/team/leads/${l.id}`, critical: true });
+      const sales = [l.ownerId, ...managers.map((m) => m.id)];
+      const notice = { kind: 'lead_follow_up', title: `No reply yet: ${nameOf(l.contact)}`, link: `/team/leads/${l.id}` };
+      const due = `The first reply was due ${dayTime(l.firstReplyDueAt!)}.`;
+      await this.notifications.notify(l.orgId, sales, { ...notice, body: due, critical: true });
+      // For information only, so not critical: sales has to act. Founders can mute it.
+      const founders = (await this.notifications.founderIds(l.orgId)).filter((id) => !sales.includes(id));
+      await this.notifications.notify(l.orgId, founders, { ...notice, body: `${due} ${l.owner ? `${l.owner.name} has this lead.` : 'Nobody has this lead yet.'}` });
       await this.audit.logSystem(l.orgId, 'lead.first_reply_missed', 'Lead', l.id, { dueAt: l.firstReplyDueAt });
     }
     return late.length;

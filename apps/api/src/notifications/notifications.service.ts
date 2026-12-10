@@ -259,6 +259,12 @@ export class NotificationsService {
     });
   }
 
+  /** Active Founders, told about key sales moments (late first replies, proposal change requests, wins). */
+  async founderIds(orgId: string) {
+    const rows = await this.prisma.user.findMany({ where: { orgId, type: 'staff', status: 'active', deletedAt: null, roles: { some: { role: { baseRole: 'founder' } } } }, select: { id: true } });
+    return rows.map((r) => r.id);
+  }
+
   /** Client people who decide on work: owners and approvers of a client account. */
   async clientDeciders(clientOrgId: string) {
     const rows = await this.prisma.clientUser.findMany({ where: { clientOrgId, clientRole: { in: ['client_owner', 'client_approver'] } }, select: { userId: true } });

@@ -9,6 +9,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { SellService } from '../src/sell/sell.service.js';
+import { OpsLeadsService } from '../src/ops-actions/ops-leads.service.js';
 
 let app: INestApplication;
 let prisma: PrismaService;
@@ -63,6 +64,23 @@ describe('new website enquiry alert', () => {
     const before = (await notices(ids['sales.manager'], 'lead_new')).length;
     await http().post('/leads/enquiry').send({ name: 'Meera R', email, phone, need: 'Following up on my enquiry', serviceIds: [] }).expect(201);
     expect((await notices(ids['sales.manager'], 'lead_new')).length).toBe(before);
+  });
+});
+
+describe('late first reply', () => {
+  it('the owner and sales managers get an urgent alert; the Founder hears once, for information', async () => {
+    const { orgId } = await prisma.lead.findUniqueOrThrow({ where: { id: leadId } });
+    const late = await prisma.lead.create({ data: { orgId, source: 'website', contact: { name: 'Late Lead', company: `Late Co ${stamp}` }, need: 'Waiting for a reply', ownerId: ids.sales, firstReplyDueAt: new Date(Date.now() - 60_000) } });
+    const svc = app.get(OpsLeadsService);
+    await svc.firstReplyAlerts(new Date(), orgId);
+    await svc.firstReplyAlerts(new Date(), orgId);
+    for (const who of ['sales', 'sales.manager', 'founder']) {
+      const n = (await notices(ids[who], 'lead_follow_up')).filter((x) => x.link === `/team/leads/${late.id}`);
+      expect(n).toHaveLength(1);
+      expect(n[0].critical).toBe(who !== 'founder');
+      if (who === 'founder') expect(n[0].body).toContain('has this lead');
+    }
+    await prisma.lead.update({ where: { id: late.id }, data: { deletedAt: new Date() } });
   });
 });
 
@@ -200,6 +218,9 @@ describe('negotiation: change requests, versions, expiry', () => {
     const res = (await http().post(`/public/proposals/${v1.publicToken}/request-changes`).send({ name: 'Meera', comment: 'Can we do the premium SMM tier and drop the website?' }).expect(200)).body;
     expect(res.proposal.changeRequests).toHaveLength(1);
     expect((await notices(ids.sales, 'proposal_changes_requested')).length).toBeGreaterThan(0);
+    const told = (await notices(ids.founder, 'proposal_changes_requested')).filter((n) => n.link === `/team/proposals/${v1.id}`);
+    expect(told).toHaveLength(1);
+    expect(told[0].critical).toBe(false);
   });
 
   it('a revision is v2; v1 stays live until v2 is sent, then shows superseded with a link to the latest', async () => {
@@ -254,6 +275,7 @@ describe('negotiation: change requests, versions, expiry', () => {
     expect((await notices(owner.id, 'welcome')).length).toBe(1);
     expect((await prisma.notification.count({ where: { userId: client.amUserId!, kind: 'client_assigned', link: `/team/clients/${client.id}` } }))).toBe(1);
     expect(await prisma.auditEvent.count({ where: { entityId: leadId, action: 'lead.won' } })).toBe(1);
+    for (const who of ['founder', 'sales']) expect((await notices(ids[who], 'deal_won')).filter((n) => n.link === `/team/leads/${leadId}`)).toHaveLength(1);
     tokens.client = await signIn(email);
     const me = (await http().get('/auth/me').set(as('client')).expect(200)).body;
     expect(me.type).toBe('client');
