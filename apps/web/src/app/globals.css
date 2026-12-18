@@ -9482,3 +9482,18 @@ body:has(.team-chat-box) .copilot-robot.fixed {
   border-color: #9fd04d;
   box-shadow: 0 0 0 3px rgba(139, 183, 44, 0.25);
 }
+
+/* Hari, 18 Dec: Tasks table: a long status ("Overdue · Waiting for QC reviewer") may take a second line after the "·"
+   instead of running into the QC reviewer column (tasks-daily-list.tsx keeps each part's words together). */
+.tasks-list-status-cell .design-status-pill,
+.tasks-list-status-cell > :first-child {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.35;
+}
+.tasks-list-status-cell .design-status-pill {
+  border-radius: 0.875rem;
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+}

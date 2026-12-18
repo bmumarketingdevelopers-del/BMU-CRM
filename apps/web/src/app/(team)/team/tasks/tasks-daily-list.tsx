@@ -421,7 +421,10 @@ function Select({ redesign, value, onChange, label, children }: { redesign: bool
 // Task takes whatever room is left. Header, list and each row are subgrids of it, so they all line up. No scroll bar.
 // Hari, 3 Dec 2026: the same column widths on every day card, so Type, Client, Priority, Status… line up from one day
 // to the next (auto widths made each day's columns sit in a different place). Task takes the room that is left.
-const TABLE = "xl:grid xl:grid-cols-[3.25rem_minmax(10rem,1fr)_6.5rem_10rem_6rem_9.5rem_7rem_5.5rem] xl:gap-x-4";
+// Hari, 18 Dec: on 1280–1400px laptops the fixed widths were wider than the card, so Action was cut off. Client and
+// QC reviewer may now shrink a little (Client up to 10rem, QC reviewer up to 7rem as before), with smaller gaps until 2xl.
+// Widths still depend only on the card's width, so every day card lines up the same.
+const TABLE = "xl:grid xl:grid-cols-[2.75rem_minmax(8rem,1fr)_6.5rem_minmax(6rem,10rem)_5.5rem_9.5rem_minmax(6rem,7rem)_5.5rem] xl:gap-x-3 2xl:gap-x-4";
 const ROW = "xl:col-span-full xl:grid xl:grid-cols-subgrid";
 
 function TaskLine({ t, n, mine, onOpen, onStart, onPause, busy, redesign }: { t: CoreTaskRow; n: number; mine: boolean; onOpen: () => void; onStart: () => void; onPause: () => void; busy: boolean; redesign: boolean }) {
@@ -437,7 +440,13 @@ function TaskLine({ t, n, mine, onOpen, onStart, onPause, busy, redesign }: { t:
           ? { label: "Pause", run: onPause, primary: false }
           : null;
   const s = flowStatus(t);
-  const pill = redesign ? <StatusPill status={s.pill} label={s.label} /> : <Badge tone={s.tone}>{s.label}</Badge>;
+  // Hari, 18 Dec: on a smaller laptop "Overdue · Waiting for QC reviewer" ran into the QC reviewer column. Now the pill may
+  // take a second line, but only after the "·" (each part keeps its words together), and only when the column is too narrow.
+  const label = s.label
+    .split(" · ")
+    .map((part) => part.replace(/ /g, "\u00a0"))
+    .join("\u00a0· ");
+  const pill = redesign ? <StatusPill status={s.pill} label={label} /> : <Badge tone={s.tone}>{label}</Badge>;
   const client = t.client?.name ?? "Internal";
   const button = action ? (
     action.primary ? (
@@ -503,13 +512,13 @@ function TaskLine({ t, n, mine, onOpen, onStart, onPause, busy, redesign }: { t:
         <span className="text-xs text-ink-muted tabular-nums">{n}.</span>
         <div className="min-w-0">{title}</div>
         {type}
-        <span className="line-clamp-2 max-w-[13rem] text-ink-muted" title={client}>
+        <span className="line-clamp-2 min-w-0 max-w-[13rem] text-ink-muted" title={client}>
           {client}
         </span>
         <span>
           <PriorityPill priority={t.priority} redesign={redesign} />
         </span>
-        <div className="min-w-0 max-w-[12rem]">
+        <div className="tasks-list-status-cell min-w-0 max-w-[12rem]">
           {pill}
           {note}
         </div>
@@ -532,7 +541,7 @@ function TaskLine({ t, n, mine, onOpen, onStart, onPause, busy, redesign }: { t:
       <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] gap-x-2 gap-y-2 px-4 py-3 xl:hidden">
         <span className="pt-0.5 text-xs text-ink-muted">{n}.</span>
         <div className="min-w-0">{title}</div>
-        <span>{pill}</span>
+        <span className="tasks-list-status-cell max-w-[10rem] justify-self-end text-right">{pill}</span>
         <div className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
           <span>{client}</span>
           <PriorityPill priority={t.priority} redesign={redesign} />
