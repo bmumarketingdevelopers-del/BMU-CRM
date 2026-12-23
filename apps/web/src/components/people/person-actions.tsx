@@ -37,6 +37,9 @@ type Target = { departmentId?: string; teamId?: string | null; managerId?: strin
 
 const btn = "bg-charcoal px-4 py-2 text-sm font-medium text-ivory hover:opacity-90 disabled:opacity-40";
 const ghost = "px-3 py-2 text-sm text-ink-muted hover:text-ink";
+/** v82: a move or role change can be backdated up to 60 days (it applies now, recorded as effective from that day). */
+const backdateMin = () => new Date(Date.parse(`${todayIst()}T00:00:00Z`) - 60 * 86_400_000).toISOString().slice(0, 10);
+const effectiveHint = "Today applies straight away; a later date is scheduled. A past date (up to 60 days) applies now and is recorded as the effective date.";
 
 export function usePersonActions(onChanged?: () => void) {
   const [state, setState] = useState<{ kind: PersonActionKind; person: PersonLite; target?: Target; n: number } | null>(null);
@@ -195,8 +198,8 @@ function MoveDialog({ person, target, onClose, onDone }: { person: PersonLite; t
               </select>
             </Field>
           </div>
-          <Field label="Effective from" required htmlFor="mv-date" hint="Today applies straight away; a later date is scheduled.">
-            <input id="mv-date" type="date" className={inputCls} min={todayIst()} value={effectiveDate} onChange={(e) => setDate(e.target.value)} />
+          <Field label="Effective from" required htmlFor="mv-date" hint={effectiveHint}>
+            <input id="mv-date" type="date" className={inputCls} min={backdateMin()} value={effectiveDate} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <Field label="Reason" required htmlFor="mv-reason">
             <input id="mv-reason" className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Joins the video team for the new retainer" />
@@ -335,8 +338,8 @@ function RoleDialog({ person, onClose, onDone }: { person: PersonLite; onClose: 
               ))}
             </div>
           </details>
-          <Field label="Effective from" required htmlFor="rl-date">
-            <input id="rl-date" type="date" className={inputCls} min={todayIst()} value={effectiveDate} onChange={(e) => setDate(e.target.value)} />
+          <Field label="Effective from" required htmlFor="rl-date" hint={effectiveHint}>
+            <input id="rl-date" type="date" className={inputCls} min={backdateMin()} value={effectiveDate} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <Field label="Reason" required htmlFor="rl-reason">
             <input id="rl-reason" className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Promoted after the review" />
