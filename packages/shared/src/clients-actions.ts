@@ -534,13 +534,16 @@ export type ClientsListRow = {
   startMode: string;
   paymentStatus: string;
   activeServices: number;
-  services: { id: string; serviceName: string; status: string; currentGate: string }[];
+  /** v80: billingType: monthly (retainer) | one_time | per_unit. */
+  services: { id: string; serviceName: string; status: string; currentGate: string; billingType?: string }[];
   tags: { id: string; name: string; color: string }[];
   offboarding: ClientsOffboardStatus | null;
   archivedAt: string | null;
   createdAt: string;
   /** Client since: the migrated client's tenure start, else the day the client was added. */
   onboardedAt: string;
+  /** v79: open work: deliverables not yet approved (by status, and how many are overdue) and open tasks. */
+  work?: { deliverables: number; overdue: number; byStatus: Record<string, number>; tasks: number; /** v80: finished work: approved deliverables and completed tasks. */ doneDeliverables?: number; doneTasks?: number };
 };
 /** service: a service name; onboardedFrom / onboardedTo: IST dates (YYYY-MM-DD), both inclusive. */
 export type ClientsListQuery = { q?: string; am?: string; health?: string; industry?: string; branch?: string; status?: string; tag?: string; archived?: string; service?: string; onboardedFrom?: string; onboardedTo?: string; /** v52 */ clientStatus?: string; subService?: string };

@@ -10,8 +10,17 @@ const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date");
 export type Client360 = {
   client: { id: string; name: string; industry: string | null; health: string; since: string; am: { id: string; name: string; email: string | null } | null };
   stats: { activeServices: number; openRequests: number; draftsWaiting: number; outstandingPaise: number | null; lastContactAt: string | null };
-  services: { id: string; serviceName: string; tier: string; billingType: string; status: string; currentGate: string; track: GateTrack; approved: number; total: number }[];
-  deliverables: { id: string; title: string; status: string; dueAt: string | null; serviceName: string; overdue: boolean }[];
+  /** v79: startDate / endDate: the project's span (a retainer may have no end). */
+  services: { id: string; serviceName: string; tier: string; billingType: string; status: string; currentGate: string; track: GateTrack; approved: number; total: number; startDate?: string | null; endDate?: string | null }[];
+  /** Open deliverables (not yet approved). v79: with their project and its kind. */
+  deliverables: { id: string; title: string; status: string; dueAt: string | null; serviceName: string; overdue: boolean; engagementId?: string; billingType?: string; type?: string }[];
+  /**
+   * v80: the client's tasks for the Overview calendar: every task anyone added for this client (on its projects, its
+   * deliverables, or picked by name). date: its due day (IST), else the day it was added.
+   */
+  tasks?: { id: string; title: string; status: string; date: string; owner: string | null; assignedBy: string | null; serviceName: string | null; deliverable: string | null; priority: string; overdue: boolean }[];
+  /** v79: the viewer may add deliverables (Founder, Branch Managers, CM Leads, the client's Client Manager). */
+  canAddDeliverable?: boolean;
   requests: { id: string; type: string; description: string; status: string; createdAt: string }[];
   invoices: { outstandingPaise: number; paidPaise: number; recent: { id: string; number: string; status: string; totalPaise: number; paidPaise: number; dueDate: string }[] } | null;
   messages: { id: string; threadId: string; author: string; fromClient: boolean; body: string; internal: boolean; at: string }[];
@@ -19,6 +28,23 @@ export type Client360 = {
   users: { id: string; name: string; email: string | null; role: string; status: string }[];
   activity: { id: string; action: string; entity: string; actor: string | null; at: string }[];
 };
+
+/** v81: the all-clients work calendar on the Client 360 list: the same task rows, with the client they are for. */
+export type ClientCalendarTask = NonNullable<Client360["tasks"]>[number] & { client: { id: string; name: string } | null };
+export type ClientsCalendar = { from: string; to: string; tasks: ClientCalendarTask[] };
+
+/** v79: kinds of deliverable picked when adding one by hand. */
+export const DELIVERABLE_TYPES = ["design", "post", "reel", "video", "page", "document", "other"] as const;
+export const deliverableTypeLabels: Record<(typeof DELIVERABLE_TYPES)[number], string> = { design: "Design", post: "Post", reel: "Reel", video: "Video", page: "Web page", document: "Document", other: "Other" };
+
+/** v79: add a deliverable to one of the client's projects by hand (no plan approval needed). */
+export const clientDeliverableCreateSchema = z.object({
+  engagementId: z.string().min(1, "Pick the project"),
+  title: z.string().trim().min(2, "Write what the deliverable is").max(200),
+  type: z.enum(DELIVERABLE_TYPES).default("design"),
+  dueAt: isoDay,
+});
+export type ClientDeliverableCreate = z.input<typeof clientDeliverableCreateSchema>;
 
 // ---------------------------------------------------------------------------
 // Calendar (team)

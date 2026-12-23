@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { CLIENT_STATUSES, clientStatusLabels, clientsCanAdd, clientsCanImport, clientsCanReassignAm, clientsOffboardStatusLabels, type ClientsListQuery, type ClientsListRow } from "@bmu/shared";
+import { clientsCanAdd, clientsCanImport, clientsCanReassignAm, clientsOffboardStatusLabels, type ClientsListQuery, type ClientsListRow } from "@bmu/shared";
 import { useActions } from "@/components/actions/actions-provider";
 import { ActionDialog, Field, inputCls } from "@/components/actions/action-drawer";
 import { BulkBar, BulkButton, bulkButtonCls, useSelection } from "@/components/actions/bulk-bar";
@@ -15,29 +15,14 @@ import { Badge, LoadState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { healthLabel, healthTone } from "@/components/clients-table";
-import { FilterPanel } from "@/components/filter-panel";
+import { PillGroup, PillToggle } from "@/components/tasks/task-design";
+import { AllClientsCalendar } from "@/components/clients/client-task-calendar";
 
 type Filters = Required<Pick<ClientsListQuery, "am" | "health" | "industry" | "branch" | "status" | "tag" | "archived" | "service" | "onboardedFrom" | "onboardedTo" | "clientStatus" | "subService">>;
 const EMPTY: Filters = { am: "", health: "", industry: "", branch: "", status: "", tag: "", archived: "", service: "", onboardedFrom: "", onboardedTo: "", clientStatus: "", subService: "" };
-const STATUS: { value: string; label: string }[] = [
-  { value: "active", label: "Active services" },
-  { value: "onboarding", label: "Onboarding" },
-  { value: "payment_pending", label: "Payment pending" },
-  { value: "offboarding", label: "Offboarding" },
-  { value: "no_services", label: "No services" },
-];
-/** Today's date in India (YYYY-MM-DD), shifted by whole months. */
-const istDay = (monthsBack = 0, firstOfMonth = false) => {
-  const d = new Date(Date.now() + 330 * 60_000);
-  if (monthsBack || firstOfMonth) d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() - monthsBack);
-  return d.toISOString().slice(0, 10);
-};
-const ONBOARDED_PICKS: { label: string; from: () => string }[] = [
-  { label: "This month", from: () => istDay(0, true) },
-  { label: "Last 3 months", from: () => istDay(2, true) },
-  { label: "This year", from: () => `${istDay().slice(0, 4)}-01-01` },
-];
+/** v81: a client's open work (deliverables not yet approved + open tasks) and finished work. */
+const pendingOf = (c: ClientsListRow) => (c.work?.deliverables ?? 0) + (c.work?.tasks ?? 0);
+const doneOf = (c: ClientsListRow) => (c.work?.doneDeliverables ?? 0) + (c.work?.doneTasks ?? 0);
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const toggleCls = (on: boolean) => `border px-2.5 py-1.5 text-xs ${on ? "border-charcoal bg-charcoal text-ivory" : "border-border text-ink-muted hover:text-ink"}`;
 /** v64: compact filter fields: shorter than form fields, so up to five fit in a row on a wide screen. */
@@ -61,11 +46,19 @@ export function ClientsList() {
     };
   }, [filters, version]);
   const opts = useLoad(() => (clientsCanAdd(me) || clientsCanReassignAm(me) ? api.clientsActions.formOptions() : Promise.resolve(null)));
-  const all = list.data;
+  // v80: One-time project / Monthly retainer: clients with at least one project of that kind (per-unit counts as one-time).
+  const [kind, setKind] = useState<"all" | "one_time" | "monthly">("all");
+  const all = useMemo(() => (kind === "all" ? list.data : list.data?.filter((c) => c.services.some((s) => (s.billingType === "monthly" ? "monthly" : "one_time") === kind))), [list.data, kind]);
+  const kindCount = (k: "one_time" | "monthly") => (list.data ?? []).filter((c) => c.services.some((s) => (s.billingType === "monthly" ? "monthly" : "one_time") === k)).length;
+  // v81: the Pending works / Completed works cards filter the list to the clients with that work (most first).
+  const [workView, setWorkView] = useState<"" | "pending" | "completed">("");
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (all ?? []).filter((c) => !needle || `${c.name} ${c.industry ?? ""} ${c.am?.name ?? ""} ${c.contact.name ?? ""} ${c.contact.phone ?? ""} ${c.contact.email ?? ""}`.toLowerCase().includes(needle));
-  }, [all, q]);
+    const found = (all ?? []).filter((c) => !needle || `${c.name} ${c.industry ?? ""} ${c.am?.name ?? ""} ${c.contact.name ?? ""} ${c.contact.phone ?? ""} ${c.contact.email ?? ""}`.toLowerCase().includes(needle));
+    if (!workView) return found;
+    const n = workView === "pending" ? pendingOf : doneOf;
+    return found.filter((c) => n(c) > 0).sort((a, b) => n(b) - n(a));
+  }, [all, q, workView]);
   const ids = useMemo(() => rows.map((r) => r.id), [rows]);
   const sel = useSelection(ids);
   // v72: the actions show right under the client ticked last (with "select all": under the first selected one).
@@ -74,9 +67,6 @@ export function ClientsList() {
   const set = (p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p }));
   const active = Object.values(filters).filter(Boolean).length;
   const canAdd = clientsCanAdd(me);
-  const tags = useMemo(() => [...new Map((all ?? []).flatMap((c) => c.tags).map((t) => [t.name, t])).values()], [all]);
-  const ams = useMemo(() => [...new Map([...(opts.data?.ams.map((a) => [a.id, a.name] as [string, string]) ?? []), ...(all ?? []).filter((c) => c.am).map((c) => [c.am!.id, c.am!.name] as [string, string])]).entries()].sort((a, b) => a[1].localeCompare(b[1])), [all, opts.data]);
-  const services = useMemo(() => [...new Set([...(opts.data?.services.map((s) => s.name) ?? []), ...(all ?? []).flatMap((c) => c.services.map((s) => s.serviceName))])].sort(), [all, opts.data]);
 
   return (
     <div className="grid gap-4 [&>*]:min-w-0">
@@ -112,6 +102,9 @@ export function ClientsList() {
             { header: "Health", value: (r) => healthLabel(r.health) },
             { header: "Active services", value: (r) => r.activeServices },
             { header: "Services", value: (r) => r.services.map((s) => `${s.serviceName} (${s.currentGate})`).join("; ") },
+            { header: "Open deliverables", value: (r) => r.work?.deliverables ?? 0 },
+            { header: "Overdue deliverables", value: (r) => r.work?.overdue ?? 0 },
+            { header: "Open tasks", value: (r) => r.work?.tasks ?? 0 },
             { header: "Tags", value: (r) => r.tags.map((t) => t.name).join("; ") },
             { header: "Onboarded", value: (r) => fmtDay(r.onboardedAt) },
             { header: "Added", value: (r) => r.createdAt.slice(0, 10) },
@@ -128,124 +121,77 @@ export function ClientsList() {
         </button>
       </div>
 
-      {/* v64: compact: two filters a row on a phone, up to five on a wide screen. */}
-      <FilterPanel active={active} grid="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" testId="client-filters">
-        <select className={filterCls} value={filters.status} onChange={(e) => set({ status: e.target.value })} aria-label="Status">
-          <option value="">Any status</option>
-          {STATUS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        {/* v52: the client status set on the client, and a sub service (also found inside a bundle the client has). */}
-        <select className={filterCls} value={filters.clientStatus} onChange={(e) => set({ clientStatus: e.target.value })} aria-label="Client status">
-          <option value="">Any client status</option>
-          {CLIENT_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {clientStatusLabels[s]}
-            </option>
-          ))}
-        </select>
-        <select className={filterCls} value={filters.subService} onChange={(e) => set({ subService: e.target.value })} aria-label="Sub service">
-          <option value="">Any sub service</option>
-          {(opts.data?.priceList.groups ?? []).flatMap((g) => g.subServices.map((s) => (
-            <option key={s.id} value={s.id}>
-              {g.name} › {s.name}
-            </option>
-          )))}
-        </select>
-        <select className={filterCls} value={filters.health} onChange={(e) => set({ health: e.target.value })} aria-label="Health">
-          <option value="">Any health</option>
-          <option value="green">Healthy</option>
-          <option value="amber">Watch</option>
-          <option value="red">At risk</option>
-        </select>
-        <select className={filterCls} value={filters.am} onChange={(e) => set({ am: e.target.value })} aria-label="Client Manager">
-          <option value="">Any Client Manager</option>
-          <option value="none">Unassigned</option>
-          {ams.map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <select className={filterCls} value={filters.service} onChange={(e) => set({ service: e.target.value })} aria-label="Service">
-          <option value="">Any service</option>
-          {services.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select className={filterCls} value={filters.industry} onChange={(e) => set({ industry: e.target.value })} aria-label="Industry">
-          <option value="">Any industry</option>
-          {(opts.data?.industries ?? [...new Set((all ?? []).map((c) => c.industry).filter(Boolean) as string[])]).map((i) => (
-            <option key={i} value={i}>
-              {i}
-            </option>
-          ))}
-        </select>
-        {opts.data && opts.data.branches.length > 0 && (
-          <select className={filterCls} value={filters.branch} onChange={(e) => set({ branch: e.target.value })} aria-label="Branch">
-            <option value="">Any branch</option>
-            {opts.data.branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        )}
-        {tags.length > 0 && (
-          <select className={filterCls} value={filters.tag} onChange={(e) => set({ tag: e.target.value })} aria-label="Tag">
-            <option value="">Any tag</option>
-            {tags.map((t) => (
-              <option key={t.id} value={t.name}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        )}
-        {/* v64: one short line: "Onboarded [from] to [to]" with quick picks, instead of two full-width date boxes. */}
-        <div className="col-span-full flex flex-wrap items-center gap-2" data-testid="clients-onboarded">
-          <span className="text-xs text-ink-muted">Onboarded</span>
-          <div className="w-36 shrink-0">
-            <input type="date" className={filterCls} value={filters.onboardedFrom} max={filters.onboardedTo || undefined} onChange={(e) => set({ onboardedFrom: e.target.value })} aria-label="Onboarded from" />
-          </div>
-          <span className="text-xs text-ink-muted">to</span>
-          <div className="w-36 shrink-0">
-            <input type="date" className={filterCls} value={filters.onboardedTo} min={filters.onboardedFrom || undefined} onChange={(e) => set({ onboardedTo: e.target.value })} aria-label="Onboarded to" />
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {ONBOARDED_PICKS.map((p) => (
-              <button key={p.label} type="button" className={toggleCls(filters.onboardedFrom === p.from() && filters.onboardedTo === istDay())} onClick={() => set({ onboardedFrom: p.from(), onboardedTo: istDay() })}>
-                {p.label}
-              </button>
-            ))}
-            {(filters.onboardedFrom || filters.onboardedTo) && (
-              <button type="button" className="text-xs text-ink-muted underline" onClick={() => set({ onboardedFrom: "", onboardedTo: "" })}>
-                Any date
-              </button>
-            )}
-          </div>
-          {active > 0 && (
-            <button type="button" className="ml-auto text-xs text-ink-muted underline" onClick={() => setFilters(EMPTY)}>
-              Clear filters
-            </button>
-          )}
-        </div>
-      </FilterPanel>
+
 
       {!all ? (
         <LoadState loading={list.loading} error={list.error} />
       ) : (
         <>
-          <StatRow cols={4}>
+          <StatRow cols={6}>
             <StatTile label="Clients" value={all.length} />
             <StatTile label="Active services" value={all.reduce((s, c) => s + c.activeServices, 0)} />
             <StatTile label="Payment pending" value={all.filter((c) => c.paymentStatus === "pending").length} tone={all.some((c) => c.paymentStatus === "pending") ? "warn" : "default"} />
             <StatTile label="Watch or at risk" value={all.filter((c) => c.health !== "green").length} tone={all.some((c) => c.health === "red") ? "bad" : all.some((c) => c.health !== "green") ? "warn" : "default"} />
+            {/* v80: work across the clients shown. v81: a click lists only the clients with that work (click again: all). */}
+            <StatTile
+              label="Pending works"
+              value={all.reduce((s, c) => s + pendingOf(c), 0)}
+              tone={all.some((c) => (c.work?.overdue ?? 0) > 0) ? "warn" : "default"}
+              hint={workView === "pending" ? "Showing clients with pending work" : `${all.reduce((s, c) => s + (c.work?.overdue ?? 0), 0)} deliverables overdue`}
+              active={workView === "pending"}
+              onClick={() => setWorkView(workView === "pending" ? "" : "pending")}
+            />
+            <StatTile
+              label="Completed works"
+              value={all.reduce((s, c) => s + doneOf(c), 0)}
+              tone="good"
+              hint={workView === "completed" ? "Showing clients with completed work" : "Approved deliverables and done tasks"}
+              active={workView === "completed"}
+              onClick={() => setWorkView(workView === "completed" ? "" : "completed")}
+            />
           </StatRow>
+          {/* v81: every client's tasks on one calendar (Full view fills the screen), then the Onboarded row. */}
+          <AllClientsCalendar />
+          {/* v81: "Onboarded [from] to [to]" with quick picks, under the cards (the other filters were removed). */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="clients-onboarded">
+        <span className="text-xs text-ink-muted">Onboarded</span>
+        <div className="w-36 shrink-0">
+          <input type="date" className={filterCls} value={filters.onboardedFrom} max={filters.onboardedTo || undefined} onChange={(e) => set({ onboardedFrom: e.target.value })} aria-label="Onboarded from" />
+        </div>
+        <span className="text-xs text-ink-muted">to</span>
+        <div className="w-36 shrink-0">
+          <input type="date" className={filterCls} value={filters.onboardedTo} min={filters.onboardedFrom || undefined} onChange={(e) => set({ onboardedTo: e.target.value })} aria-label="Onboarded to" />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(filters.onboardedFrom || filters.onboardedTo) && (
+            <button type="button" className="text-xs text-ink-muted underline" onClick={() => set({ onboardedFrom: "", onboardedTo: "" })}>
+              Any date
+            </button>
+          )}
+        </div>
+            {active > 0 && (
+              <button type="button" className="text-xs text-ink-muted underline" onClick={() => setFilters(EMPTY)}>
+                Clear filters
+              </button>
+            )}
+            {/* v81: the kind of project, small, at the right end of the Onboarded row. */}
+            <span className="ml-auto">
+              <PillGroup label="Kind of project">
+                {(
+                  [
+                    ["all", "All projects", list.data?.length],
+                    ["one_time", "One-time project", list.data ? kindCount("one_time") : undefined],
+                    ["monthly", "Monthly retainer", list.data ? kindCount("monthly") : undefined],
+                  ] as const
+                ).map(([k, label, n]) => (
+                  <PillToggle key={k} active={kind === k} onClick={() => setKind(k)} className="h-7! px-3! text-xs!" data-testid={`clients-kind-${k}`}>
+                    {label}
+                    {n !== undefined && <span className="ml-1.5 rounded-full bg-ui-accent-soft px-1.5 text-[10px] font-semibold">{n}</span>}
+                  </PillToggle>
+                ))}
+              </PillGroup>
+            </span>
+          </div>
           {/* Find client: sits on top of the list it searches (name, industry, contact, phone, email, Client Manager). */}
           <div>
           <div className="-mb-px flex items-center gap-2 border border-border bg-surface-raised px-3 py-2" data-testid="clients-search">
@@ -289,7 +235,7 @@ export function ClientsList() {
               )}
             </div>
           ) : (
-            <ClientRows
+            <ClientRows workView={workView}
               rows={rows}
               sel={sel}
               onPick={(id) => setLastPicked(sel.has(id) ? undefined : id)}
@@ -330,7 +276,7 @@ export function ClientsList() {
   );
 }
 
-function ClientRows({ rows, sel, onPick, onPickAll, anchorId, bar }: { rows: ClientsListRow[]; sel: ReturnType<typeof useSelection>; onPick: (id: string) => void; onPickAll: () => void; /** v72: the row the actions sit under. */ anchorId?: string; bar: React.ReactNode }) {
+function ClientRows({ rows, sel, onPick, onPickAll, anchorId, bar, workView = "" }: { workView?: "" | "pending" | "completed"; rows: ClientsListRow[]; sel: ReturnType<typeof useSelection>; onPick: (id: string) => void; onPickAll: () => void; /** v72: the row the actions sit under. */ anchorId?: string; bar: React.ReactNode }) {
   const router = useRouter();
   // v64: a click anywhere on a row opens that client (Ctrl/Cmd or middle click: a new tab), except on its checkbox or a link.
   const openRow = (e: React.MouseEvent, id: string) => {
@@ -369,6 +315,13 @@ function ClientRows({ rows, sel, onPick, onPickAll, anchorId, bar }: { rows: Cli
                 {c.contact.name && <span>{c.contact.name}</span>}
                 {c.branch && <span>{c.branch}</span>}
                 <span>Onboarded {fmtDay(c.onboardedAt)}</span>
+                {workView === "pending" && (
+                  <span className="font-medium text-ink">
+                    {pendingOf(c)} pending work{pendingOf(c) === 1 ? "" : "s"}
+                    {c.work?.overdue ? <span className="text-red"> · {c.work.overdue} overdue</span> : null}
+                  </span>
+                )}
+                {workView === "completed" && <span className="font-medium text-ink">{doneOf(c)} completed work{doneOf(c) === 1 ? "" : "s"}</span>}
               </p>
               <p className="mt-0.5 flex flex-wrap gap-1">
                 {c.paymentStatus === "pending" && <Badge tone="amber">Payment pending</Badge>}

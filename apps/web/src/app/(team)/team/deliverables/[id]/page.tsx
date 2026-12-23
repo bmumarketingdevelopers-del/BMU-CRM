@@ -2,6 +2,7 @@
 
 import { use, useState } from "react";
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { deliverableStatusLabels, type DeliverableDetail } from "@bmu/shared";
 import { ReviewViewer } from "@/components/review-viewer";
 import { TaskList } from "@/components/task-list";
@@ -55,9 +56,10 @@ export default function DeliverablePage({ params }: { params: Promise<{ id: stri
         title={d.title}
         subtitle={`${d.client.name} · ${d.serviceName} · ${d.type}`}
         action={
-          <Link href={`/team/projects/${d.engagementId}`} className="link-back link-plain text-sm underline">
-            Back to project
-          </Link>
+          // v80: back to where you came from (e.g. Client 360 → Work), else the project.
+          <BackLink href={`/team/projects/${d.engagementId}`} className="link-back link-plain text-sm underline">
+            Back
+          </BackLink>
         }
       />
       <div className="mb-5 flex flex-wrap items-center gap-3 text-sm">

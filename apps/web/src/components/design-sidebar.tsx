@@ -3,8 +3,8 @@
 /**
  * v54 redesign sidebar menu (preview only; the classic one is side-nav.tsx). Same links, same order, same sections as
  * the classic menu: only the look changes. Hari's pick: the "glow bar" design, glass in light and dark.
- * - WORK / PLAN / YOU (/ ADMIN) open and close like an accordion, one at a time; the group holding the page you are on
- *   no longer opens by itself: a group opens only when clicked. Small capitals with a coloured round icon, no
+ * - WORK / PLAN / YOU (/ ADMIN) open and close like an accordion, one at a time; v81: the group holding the page you
+ *   are on opens by itself on each page (also after landing from search), and clicking still opens or closes any group. Small capitals with a coloured round icon, no
  *   arrow; the open group is a BMU navy pill.
  * - Every page has a two-tone icon in its group colour (Work green, Plan sky blue, You peach).
  * - The current page: a full oval that glows green all round (a fine green edge and a soft green glow, like the dark
@@ -336,6 +336,11 @@ function activeHref(sections: NavSection[], path: string) {
   return best;
 }
 
+/** v81: the group holding a page (the one to open by itself). */
+function sectionOf(sections: NavSection[], href: string | undefined) {
+  return href ? sections.find((s) => s.items.some((i) => i.href === href))?.section : undefined;
+}
+
 /** A page icon in its group colour; a group icon sits in a soft round bubble of that colour. */
 function Tile({ icon: I, bubble = false }: { icon: Icon; bubble?: boolean }) {
   return (
@@ -348,8 +353,11 @@ function Tile({ icon: I, bubble = false }: { icon: Icon; bubble?: boolean }) {
 export function DesignSideNav({ sections, rail = false }: { sections: NavSection[]; rail?: boolean }) {
   const path = usePathname()!;
   const current = activeHref(sections, path);
-  // One group open at a time, and only when the person clicks it (nothing opens by itself on load or on a new page).
-  const [open, setOpen] = useState<string | undefined>();
+  // One group open at a time. v81: on every page the group holding it opens by itself (also after landing from search),
+  // so you can see where you are; clicking still opens or closes any group until you move to another page.
+  const [pick, setPick] = useState<{ path: string; section: string | undefined }>();
+  const open = pick?.path === path ? pick.section : sectionOf(sections, current);
+  const setOpen = (section: string | undefined) => setPick({ path, section });
 
   const link = (i: { label: string; href: string }, tint: string) => {
     const on = i.href === current;
@@ -550,8 +558,10 @@ function PhoneMenu({ sections, name }: { sections: NavSection[]; name: string })
   // Open for the page it was opened on: going to another page closes it by itself.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const [hello, setHello] = useState("Hello,");
-  // One group open at a time, only when tapped (like the laptop menu).
-  const [group, setGroup] = useState<string | undefined>();
+  // One group open at a time; v81: the group of the page you are on starts open (like the laptop menu).
+  const [pickedGroup, setPicked] = useState<{ path: string; section: string | undefined }>();
+  const group = pickedGroup?.path === path ? pickedGroup.section : sectionOf(sections, current);
+  const setGroup = (section: string | undefined) => setPicked({ path, section });
   const open = openOn === path;
   const close = () => setOpenOn(null);
   useEffect(() => {

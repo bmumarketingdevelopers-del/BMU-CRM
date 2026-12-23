@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useState } from "react";
 import {
   CLIENTS_OFFBOARD_CHECKS,
   clientRoleLabels,
   clientsOffboardStatusLabels,
   clientsQuoteStatusLabels,
-  deliverableStatusLabels,
   formatINR,
   requestStatusLabels,
   requestTypeLabels,
@@ -16,7 +16,6 @@ import {
   type PriceList,
   type ClientsDetail,
   type ClientTeamRole,
-  type DeliverableStatus,
   type RequestStatus,
   type RequestType,
 } from "@bmu/shared";
@@ -24,7 +23,6 @@ import { useActions } from "@/components/actions/actions-provider";
 import { ActionDialog, Field, inputCls } from "@/components/actions/action-drawer";
 import { HistoryTab } from "@/components/actions/history-tab";
 import { RowMenu, type RowMenuItem } from "@/components/actions/row-menu";
-import { AddTaskButton } from "@/components/actions/tasks/add-task-button";
 import { healthLabel, healthTone } from "@/components/clients-table";
 import { BrandDialog, ChangeTierDialog, RemoveServiceDialog, SubServicesDialog, EditClientDrawer, HealthDialog, InviteUserDrawer, OffboardDialog, PauseDialog, SetGateDialog } from "@/components/clients/client-dialogs";
 import { DataTable, Empty, Grid, Meter, Panel, StatRow, StatTile } from "@/components/dash";
@@ -39,6 +37,8 @@ import { ClientServicesPanel } from "@/components/clients/client-services-picker
 import { UploadFilesButton } from "@/components/ops/upload-files-button";
 import { CustomFieldsPanel } from "@/components/custom-fields-panel";
 import { AdResults } from "@/components/integrations/ad-results";
+import { ClientWorkTab } from "@/components/clients/client-work-tab";
+import { ClientTaskCalendar } from "@/components/clients/client-task-calendar";
 
 const TABS = [
   { value: "overview", label: "Overview" },
@@ -81,11 +81,13 @@ export default function Client360Page({ params, searchParams }: { params: Promis
   }, [id]);
   useEffect(load, [load, version]);
 
+  // v80: the tab goes into the address through Next's router, so Back from a task or deliverable opened here lands on
+  // the same tab (e.g. Work), not on Overview.
+  const router = useRouter();
+  const pathname = usePathname();
   const setTab = (t: Tab) => {
     setTabState(t);
-    const u = new URL(window.location.href);
-    u.searchParams.set("tab", t);
-    window.history.replaceState(null, "", u.toString());
+    router.replace(`${pathname}?tab=${t}`, { scroll: false });
   };
   const done = (m: string, undo?: Parameters<Notify>[1]) => {
     notify(m, undo);
@@ -188,6 +190,8 @@ export default function Client360Page({ params, searchParams }: { params: Promis
             <StatTile label="Owed to us" value={d ? formatINR(d.money.owedPaise) : stats.outstandingPaise === null ? "—" : formatINR(stats.outstandingPaise)} tone={(d?.money.overduePaise ?? 0) > 0 ? "warn" : "default"} hint={d ? (d.money.overduePaise ? `${formatINR(d.money.overduePaise)} overdue` : "Nothing overdue") : stats.outstandingPaise === null ? "Billing is not part of your access" : undefined} />
             <StatTile label="Last contact" value={stats.lastContactAt ? ago(stats.lastContactAt) : "—"} hint={stats.lastContactAt ? fmtDate.format(new Date(stats.lastContactAt)) : "No messages yet"} />
           </StatRow>
+          {/* v80: every task for this client on its due day (green done, orange in progress, red pending). */}
+          <ClientTaskCalendar tasks={c.tasks ?? []} />
           {d && d.pendingApprovals.length > 0 && (
             <Panel title="Waiting for approval" subtitle="Requests for sign-off on this client" flush>
               <ul className="divide-y divide-border">
@@ -337,30 +341,8 @@ export default function Client360Page({ params, searchParams }: { params: Promis
         </div>
       )}
 
-      {tab === "work" && (
-        <Panel title="Work in progress" subtitle="Deliverables not yet approved" action={<AddTaskButton prefill={{ clientId: id }} onSaved={changed} />} flush>
-          <DataTable
-            rows={c.deliverables}
-            rowKey={(x) => x.id}
-            rowHref={(x) => `/team/deliverables/${x.id}`}
-            empty="Nothing in progress."
-            columns={[
-              {
-                key: "t",
-                header: "Deliverable",
-                cell: (x) => (
-                  <span>
-                    {x.title}
-                    <span className="block text-xs font-normal text-ink-muted">{x.serviceName}</span>
-                  </span>
-                ),
-              },
-              { key: "s", header: "Status", cell: (x) => <Badge tone={x.status === "changes_requested" || x.status === "qc_failed" ? "amber" : x.status === "ready_for_client" ? "green" : "neutral"}>{deliverableStatusLabels[x.status as DeliverableStatus] ?? human(x.status)}</Badge> },
-              { key: "d", header: "Due", align: "right", cell: (x) => (x.dueAt ? <span className={x.overdue ? "font-medium text-red" : ""}>{fmtDay.format(new Date(x.dueAt))}</span> : "—") },
-            ]}
-          />
-        </Panel>
-      )}
+      {/* v79: one-time / retainer toggle, List or Calendar, "+ Add deliverable", "+ Add task" on each deliverable. */}
+      {tab === "work" && <ClientWorkTab c={c} clientId={id} onChanged={changed} />}
 
       {tab === "requests" && (
         <Panel
