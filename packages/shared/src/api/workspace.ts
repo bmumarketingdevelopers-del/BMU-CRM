@@ -1,5 +1,7 @@
 import type { Transport } from "./transport.js";
 import type {
+  ClientDeliverableCreate,
+  ClientsCalendar,
   BriefDetail,
   BriefOptions,
   BriefRow,
@@ -35,6 +37,10 @@ const upload = <T>(t: Transport, path: string, file: Blob, note?: string) => {
 export const workspaceApi = (t: Transport) => ({
   workspace: {
     client360: (id: string) => t.get<Client360>(`/workspace/clients/${id}`),
+    /** v81: every visible client's tasks between two days (IST, YYYY-MM-DD), for the all-clients calendar. */
+    clientsCalendar: (from: string, to: string) => t.get<ClientsCalendar>(`/workspace/clients-calendar?from=${from}&to=${to}`),
+    /** v79: add a deliverable to one of the client's projects by hand. */
+    addDeliverable: (clientId: string, input: ClientDeliverableCreate) => t.post<{ id: string; message: string }>(`/workspace/clients/${clientId}/deliverables`, input),
     calendar: (month: string, view: "mine" | "team") => t.get<CalendarView>(`/workspace/calendar?month=${month}&view=${view}`),
     capacity: () => t.get<TeamCapacityView>("/workspace/capacity"),
     sops: () => t.get<SopRow[]>("/workspace/sops"),

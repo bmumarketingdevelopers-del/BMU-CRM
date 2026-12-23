@@ -46,6 +46,18 @@ export class TeamWorkspaceController {
     return this.team.client360(me, id);
   }
 
+  /** v81: every visible client's tasks between two days, for the all-clients calendar. */
+  @Get('clients-calendar')
+  clientsCalendar(@CurrentUser() me: Me, @Query('from') from?: string, @Query('to') to?: string) {
+    return this.team.clientsCalendar(me, from, to);
+  }
+
+  /** v79: add a deliverable to one of the client's projects by hand. */
+  @Post('clients/:id/deliverables')
+  addDeliverable(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.team.addDeliverable(me, id, body, ip);
+  }
+
   @Get('calendar')
   calendar(@CurrentUser() me: Me, @Query('month') month?: string, @Query('view') view?: string) {
     return this.team.calendar(me, month, view === 'team' ? 'team' : 'mine');

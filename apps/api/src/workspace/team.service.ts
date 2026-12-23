@@ -12,6 +12,8 @@ import { personRoleTitle,
   type TeamCapacityPerson,
   type TeamCapacityView,
   type Client360,
+  type ClientsCalendar,
+  clientDeliverableCreateSchema,
   type GateTrack,
   type LeaveRequestInput,
   type LeaveRequestView,
@@ -23,6 +25,7 @@ import { personRoleTitle,
   type UpdateMe, roleDisplayName } from '@bmu/shared';
 import type { Prisma, TaskStatus } from '../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
+import { parse } from '../common/zod.js';
 import { applyNotificationTemplate, saveNotices } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
@@ -80,6 +83,88 @@ export class TeamWorkspaceService {
   // -------------------------------------------------------------------------
   // Client 360
 
+  /**
+   * v79: add a deliverable to one of the client's projects by hand (no plan approval). One-time projects keep their
+   * deliverables in the "project" cycle; retainers in the cycle of the due month (made if it doesn't exist yet). It
+   * starts Planned; the team then assigns it as a task from the Work tab. Founder, Branch Managers, CM Leads and the
+   * client's Client Manager.
+   */
+  async addDeliverable(me: Me, clientId: string, body: unknown, ip?: string): Promise<{ id: string; message: string }> {
+    assertStaff(me);
+    const input = parse(clientDeliverableCreateSchema, body);
+    const e = await this.prisma.engagement.findFirst({ where: { id: input.engagementId, orgId: me.orgId, clientOrgId: clientId, deletedAt: null }, include: { clientOrg: { select: { amUserId: true, name: true } }, service: { select: { name: true } } } });
+    if (!e) throw new NotFoundException('Project not found for this client');
+    if (!hasRole(me, 'founder', 'admin', 'am_lead') && e.clientOrg.amUserId !== me.id) throw new ForbiddenException("Only the client's Client Manager, the Founder or a Branch Manager can add deliverables");
+    if (e.archivedAt || ['closed', 'delivered'].includes(e.status)) throw new BadRequestException(`${e.service.name} is ${e.archivedAt ? 'archived' : e.status}: add the deliverable to an active project`);
+    const period = e.billingType === 'monthly' ? input.dueAt.slice(0, 7) : 'project';
+    const cycle = await this.prisma.cycle.upsert({
+      where: { engagementId_period: { engagementId: e.id, period } },
+      update: {},
+      create: { orgId: me.orgId, engagementId: e.id, period, status: 'production', startedBy: me.id },
+    });
+    const d = await this.prisma.deliverable.create({ data: { orgId: me.orgId, cycleId: cycle.id, type: input.type, title: input.title, dueAt: new Date(`${input.dueAt}T18:30:00+05:30`) } });
+    await this.audit.log(me, 'deliverable.created', 'Deliverable', d.id, undefined, { title: d.title, type: d.type, dueAt: input.dueAt, engagementId: e.id, cycle: period, manual: true }, ip);
+    return { id: d.id, message: `${d.title} added to ${e.service.name}. Use "Add task" on it to assign the work.` };
+  }
+
+  /**
+   * v81: the all-clients work calendar on the Client 360 list: every task for the clients this person sees (leadership:
+   * all; a Client Manager: their own), due between from and to (IST days; at most 400 days apart).
+   */
+  async clientsCalendar(me: Me, fromQ?: string, toQ?: string): Promise<ClientsCalendar> {
+    assertStaff(me);
+    const seeAll = hasRole(me, 'founder', 'admin', 'am_lead');
+    if (!seeAll && !hasRole(me, 'account_manager')) throw new ForbiddenException("You don't have access to Client 360");
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const today = istDate(new Date());
+    const from = fromQ && day.test(fromQ) ? fromQ : `${today.slice(0, 7)}-01`;
+    const to = toQ && day.test(toQ) && toQ >= from ? toQ : istDate(new Date(Date.parse(`${from}T00:00:00Z`) + 41 * 86_400_000));
+    if (Date.parse(to) - Date.parse(from) > 400 * 86_400_000) throw new BadRequestException('Pick a period of up to 400 days');
+    const clients = await this.prisma.clientOrg.findMany({ where: { orgId: me.orgId, deletedAt: null, archivedAt: null, ...(seeAll ? {} : { amUserId: me.id }) }, select: { id: true, name: true, engagements: { where: { deletedAt: null }, select: { id: true, service: { select: { name: true } } } } } });
+    const engs = new Map(clients.flatMap((c) => c.engagements.map((e) => [e.id, { client: { id: c.id, name: c.name }, service: e.service.name }] as const)));
+    const byId = new Map(clients.map((c) => [c.id, { id: c.id, name: c.name }]));
+    const start = new Date(`${from}T00:00:00+05:30`);
+    const end = new Date(`${to}T23:59:59+05:30`);
+    const tasks = await this.prisma.task.findMany({
+      where: {
+        orgId: me.orgId,
+        archivedAt: null,
+        isDraft: false,
+        kind: { in: ['work', 'planning'] },
+        status: { not: 'cancelled' },
+        AND: [
+          { OR: [{ engagementId: { in: [...engs.keys()] } }, { deliverable: { cycle: { engagementId: { in: [...engs.keys()] } } } }, { clientOrgId: { in: [...byId.keys()] } }] },
+          { OR: [{ deadline: { gte: start, lte: end } }, { deadline: null, createdAt: { gte: start, lte: end } }] },
+        ],
+      },
+      select: { id: true, title: true, status: true, deadline: true, createdAt: true, priority: true, ownerId: true, createdById: true, engagementId: true, clientOrgId: true, owner: { select: { name: true } }, deliverable: { select: { title: true, cycle: { select: { engagementId: true } } } } },
+      orderBy: { deadline: 'asc' },
+      take: 5000,
+    });
+    const people = new Map((await this.prisma.user.findMany({ where: { id: { in: [...new Set(tasks.map((t) => t.createdById).filter((x): x is string => !!x))] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
+    const now = new Date();
+    return {
+      from,
+      to,
+      tasks: tasks.map((t) => {
+        const eng = engs.get(t.engagementId ?? t.deliverable?.cycle.engagementId ?? '');
+        return {
+          id: t.id,
+          title: t.title,
+          status: t.status,
+          date: istDate(t.deadline ?? t.createdAt),
+          owner: t.owner?.name ?? null,
+          assignedBy: t.createdById && t.createdById !== t.ownerId ? (people.get(t.createdById) ?? null) : null,
+          serviceName: eng?.service ?? null,
+          deliverable: t.deliverable?.title ?? null,
+          priority: t.priority,
+          overdue: !!t.deadline && t.deadline < now && t.status !== 'done' && t.status !== 'blocked',
+          client: eng?.client ?? (t.clientOrgId ? (byId.get(t.clientOrgId) ?? null) : null),
+        };
+      }),
+    };
+  }
+
   async client360(me: Me, id: string): Promise<Client360> {
     assertStaff(me);
     const seeAll = hasRole(me, 'founder', 'admin', 'am_lead');
@@ -101,10 +186,18 @@ export class TeamWorkspaceService {
     if (!seeAll && c.amUserId !== me.id && !(await this.prisma.assignment.findFirst({ where: { orgId: me.orgId, targetType: 'client_am', targetId: c.id, fromUserId: me.id, readAccessUntil: { gt: new Date() } }, select: { id: true } }))) throw new ForbiddenException('This client belongs to another Client Manager');
 
     const engagementIds = c.engagements.map((e) => e.id);
-    const cycles = c.engagements.flatMap((e) => e.cycles.map((cy) => ({ ...cy, serviceName: e.service.name })));
-    const deliverables = cycles.flatMap((cy) => cy.deliverables.map((d) => ({ ...d, serviceName: cy.serviceName })));
+    const cycles = c.engagements.flatMap((e) => e.cycles.map((cy) => ({ ...cy, serviceName: e.service.name, billingType: e.billingType as string })));
+    const deliverables = cycles.flatMap((cy) => cy.deliverables.map((d) => ({ ...d, serviceName: cy.serviceName, engagementId: cy.engagementId, billingType: cy.billingType })));
     const billing = canSeeBilling(me);
     const now = new Date();
+    // v80: the client's tasks (on its projects, its deliverables, or picked by name) for the Overview calendar.
+    const clientTasks = await this.prisma.task.findMany({
+      where: { orgId: me.orgId, archivedAt: null, isDraft: false, kind: { in: ['work', 'planning'] }, status: { not: 'cancelled' }, OR: [{ engagementId: { in: engagementIds } }, { deliverable: { cycle: { engagementId: { in: engagementIds } } } }, { clientOrgId: c.id }] },
+      select: { id: true, title: true, status: true, deadline: true, createdAt: true, priority: true, ownerId: true, createdById: true, engagementId: true, owner: { select: { name: true } }, deliverable: { select: { title: true, cycle: { select: { engagementId: true } } } } },
+      orderBy: { deadline: 'asc' },
+      take: 1500,
+    });
+    const taskPeople = new Map((await this.prisma.user.findMany({ where: { id: { in: [...new Set(clientTasks.map((t) => t.createdById).filter((x): x is string => !!x))] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
 
     const [requests, openRequests, invoices, messages, lastClientMessage, files] = await Promise.all([
       this.prisma.request.findMany({ where: { engagementId: { in: engagementIds } }, orderBy: { createdAt: 'desc' }, take: 8 }),
@@ -157,13 +250,34 @@ export class TeamWorkspaceService {
           track: trackFor(e.currentGate, e.status),
           approved: ds.filter((d) => (APPROVED_DELIVERABLE as readonly string[]).includes(d.status)).length,
           total: ds.length,
+          startDate: e.startDate?.toISOString() ?? null,
+          endDate: e.endDate?.toISOString() ?? null,
         };
       }),
+      // v79: every open deliverable (no 12 cap), with its project and kind (one-time / retainer).
       deliverables: deliverables
-        .filter((d) => !(APPROVED_DELIVERABLE as readonly string[]).includes(d.status))
+        .filter((d) => !d.archivedAt && !(APPROVED_DELIVERABLE as readonly string[]).includes(d.status))
         .sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
-        .slice(0, 12)
-        .map((d) => ({ id: d.id, title: d.title, status: d.status, dueAt: d.dueAt?.toISOString() ?? null, serviceName: d.serviceName, overdue: !!d.dueAt && d.dueAt < now })),
+        .slice(0, 300)
+        .map((d) => ({ id: d.id, title: d.title, status: d.status, dueAt: d.dueAt?.toISOString() ?? null, serviceName: d.serviceName, overdue: !!d.dueAt && d.dueAt < now, engagementId: d.engagementId, billingType: d.billingType, type: d.type })),
+      // v80: the Overview calendar: every task anyone added for this client, on its due day.
+      tasks: clientTasks.map((t) => {
+        const eng = c.engagements.find((e) => e.id === (t.engagementId ?? t.deliverable?.cycle.engagementId));
+        const by = t.createdById && t.createdById !== t.ownerId ? taskPeople.get(t.createdById) : null;
+        return {
+          id: t.id,
+          title: t.title,
+          status: t.status,
+          date: istDate(t.deadline ?? t.createdAt),
+          owner: t.owner?.name ?? null,
+          assignedBy: by ?? null,
+          serviceName: eng?.service.name ?? null,
+          deliverable: t.deliverable?.title ?? null,
+          priority: t.priority,
+          overdue: !!t.deadline && t.deadline < now && t.status !== 'done' && t.status !== 'blocked',
+        };
+      }),
+      canAddDeliverable: seeAll || c.amUserId === me.id,
       requests: requests.map((r) => ({ id: r.id, type: r.type, description: r.description, status: r.status, createdAt: r.createdAt.toISOString() })),
       invoices: invoices
         ? {

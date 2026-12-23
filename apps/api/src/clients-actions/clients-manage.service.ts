@@ -101,6 +101,47 @@ export class ClientsManageService implements OnModuleInit {
   // -------------------------------------------------------------------------
   // List
 
+  /** v79: each client's open work: deliverables not yet approved (counted by status, and overdue) and open work tasks. */
+  private async openWork(clients: { id: string; engagementIds: string[] }[]) {
+    const out = new Map<string, NonNullable<ClientsListRow['work']>>();
+    if (!clients.length) return out;
+    const engToClient = new Map(clients.flatMap((c) => c.engagementIds.map((e) => [e, c.id] as const)));
+    const now = new Date();
+    const DONE_DELIVERABLE = ['approved', 'scheduled', 'published'];
+    const [deliverables, tasks] = await Promise.all([
+      // v80: finished deliverables too (approved / scheduled / published), for "Completed works".
+      this.prisma.deliverable.findMany({
+        where: { archivedAt: null, cycle: { engagementId: { in: [...engToClient.keys()] } } },
+        select: { status: true, dueAt: true, cycle: { select: { engagementId: true } } },
+      }),
+      this.prisma.task.findMany({
+        where: { archivedAt: null, isDraft: false, kind: 'work', status: { in: ['todo', 'in_progress', 'blocked', 'waiting', 'in_qc', 'done'] }, OR: [{ engagementId: { in: [...engToClient.keys()] } }, { clientOrgId: { in: clients.map((c) => c.id) } }] },
+        select: { engagementId: true, clientOrgId: true, status: true },
+      }),
+    ]);
+    const get = (id: string) => out.get(id) ?? (out.set(id, { deliverables: 0, overdue: 0, byStatus: {}, tasks: 0, doneDeliverables: 0, doneTasks: 0 }), out.get(id)!);
+    for (const d of deliverables) {
+      const cid = engToClient.get(d.cycle.engagementId);
+      if (!cid) continue;
+      const w = get(cid);
+      if (DONE_DELIVERABLE.includes(d.status)) {
+        w.doneDeliverables = (w.doneDeliverables ?? 0) + 1;
+        continue;
+      }
+      w.deliverables += 1;
+      w.byStatus[d.status] = (w.byStatus[d.status] ?? 0) + 1;
+      if (d.dueAt && d.dueAt < now) w.overdue += 1;
+    }
+    for (const t of tasks) {
+      const cid = (t.engagementId && engToClient.get(t.engagementId)) || t.clientOrgId;
+      if (!cid) continue;
+      const w = get(cid);
+      if (t.status === 'done') w.doneTasks = (w.doneTasks ?? 0) + 1;
+      else w.tasks += 1;
+    }
+    return out;
+  }
+
   async list(me: Me, q: ClientsListQuery): Promise<ClientsListRow[]> {
     assertStaff(me);
     let where: Prisma.ClientOrgWhereInput = { orgId: me.orgId, deletedAt: null };
@@ -139,6 +180,8 @@ export class ClientsManageService implements OnModuleInit {
     const branches = new Map((await this.prisma.branch.findMany({ where: { orgId: me.orgId } })).map((b) => [b.id, b.name]));
     const tags = await this.records.tagsFor(me.orgId, 'client', rows.map((r) => r.id));
     const leads = await this.prisma.lead.findMany({ where: { id: { in: rows.map((r) => r.leadId).filter((x): x is string => !!x) } }, select: { id: true, contact: true } });
+    // v79: open work per client: deliverables not yet approved (by status, overdue) and open tasks.
+    const work = await this.openWork(rows.map((r) => ({ id: r.id, engagementIds: r.engagements.map((e) => e.id) })));
     let out = rows.map((c): ClientsListRow => {
       const contact = c.primaryContact ? contactOf(c) : (() => {
         const l = (leads.find((x) => x.id === c.leadId)?.contact ?? {}) as { name?: string; phone?: string; email?: string };
@@ -158,12 +201,13 @@ export class ClientsManageService implements OnModuleInit {
         startMode: c.startMode,
         paymentStatus: c.paymentStatus,
         activeServices: c.engagements.filter((e) => !INACTIVE.includes(e.status)).length,
-        services: c.engagements.map((e) => ({ id: e.id, serviceName: e.service.name, status: e.status, currentGate: e.currentGate })),
+        services: c.engagements.map((e) => ({ id: e.id, serviceName: e.service.name, status: e.status, currentGate: e.currentGate, billingType: e.billingType })),
         tags: (tags.get(c.id) ?? []).map((t) => ({ id: t.id, name: t.name, color: t.color })),
         offboarding: off?.status ?? null,
         archivedAt: c.archivedAt?.toISOString() ?? null,
         createdAt: c.createdAt.toISOString(),
         onboardedAt: (c.tenureStart ?? c.createdAt).toISOString(),
+        work: work.get(c.id) ?? { deliverables: 0, overdue: 0, byStatus: {}, tasks: 0 },
       };
     });
     const day = /^\d{4}-\d{2}-\d{2}$/;

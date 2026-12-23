@@ -222,7 +222,7 @@ export function ActionDrawer({
 }
 
 /** Small centred dialog for quick actions (reason prompts, confirmations). Full width on phones. */
-export function ActionDialog({ open, title, onClose, children, footer, testId }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testId?: string }) {
+export function ActionDialog({ open, title, onClose, children, footer, testId, wide = false }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testId?: string; /** v81: a wider dialog (e.g. a two-column list). */ wide?: boolean }) {
   const titleId = useId();
   useEffect(() => {
     if (!open) return;
@@ -235,7 +235,7 @@ export function ActionDialog({ open, title, onClose, children, footer, testId }:
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-charcoal/30 sm:items-center sm:px-4" onMouseDown={onClose} data-testid={testId}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(e) => e.stopPropagation()} className="max-h-[92vh] w-full overflow-y-auto border border-border bg-surface shadow-xl sm:max-w-md">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(e) => e.stopPropagation()} className={`max-h-[92vh] w-full overflow-y-auto border border-border bg-surface shadow-xl ${wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}>
         <header className="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 id={titleId} className="font-display text-lg">
             {title}

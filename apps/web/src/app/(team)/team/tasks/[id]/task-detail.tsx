@@ -13,6 +13,7 @@ import { SendFileControls, SentFileList } from "@/components/sent-files";
 import { PauseDialog, useStartWork } from "@/components/actions/tasks/task-pause-dialog";
 import { TaskTimeline } from "@/components/actions/tasks/task-timeline";
 import { SendQcDialog } from "@/components/actions/tasks/task-send-qc-dialog";
+import { BackLink } from "@/components/back-link";
 
 const day = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const dayTime = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -122,9 +123,10 @@ export function TaskDetailView({ id }: { id: string }) {
 
   return (
     <div data-testid="task-detail">
-      <Link href="/team/tasks" className="link-back text-xs text-ink-muted hover:underline">
-        <span className="classic-only">← </span>Tasks
-      </Link>
+      {/* v80: back to where you came from (e.g. Client 360 → Work), else Tasks. */}
+      <BackLink href="/team/tasks" className="link-back text-xs text-ink-muted hover:underline">
+        <span className="classic-only">← </span>Back
+      </BackLink>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl md:text-3xl">{t.title}</h1>
