@@ -94,6 +94,8 @@ export function AppShell({ me, surface, nav, children, brand, themeSwitch = fals
               tools={
                 toolsOnTop ? (
                   <>
+                    {/* v83: where the Ask BMU robot lands when it is moved up here (empty and 0 wide otherwise). */}
+                    <span data-copilot-dock className="copilot-dock-spot hidden md:inline-flex" />
                     <GlobalSearch surface={surface === "Command Centre" ? "admin" : "team"} look="top" pages={nav} />
                     <NewButton look="top" />
                     <NotificationBell look="top" />

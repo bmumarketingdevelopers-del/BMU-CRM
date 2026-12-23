@@ -64,6 +64,8 @@ type MovePayload = { departmentId: string; teamId: string | null; managerId: str
 const dbDay = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
 const dayStr = (d: Date) => d.toISOString().slice(0, 10);
 const today = () => istDate(new Date());
+/** v82: the earliest effective date allowed for a backdated move or role change (60 days back). */
+const backdateLimit = (t: string) => dayStr(new Date(dbDay(t).getTime() - 60 * 86_400_000));
 const fmtDay = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const ref = (u: { id: string; name: string } | null | undefined) => (u ? { id: u.id, name: u.name } : null);
 const item = (key: string, label: string, group: TeamProcessItem['group'], extra: Partial<TeamProcessItem> = {}): TeamProcessItem => ({ key, label, group, done: false, doneAt: null, doneBy: null, ...extra });
@@ -648,7 +650,8 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
       if (await this.wouldLoop(id, managerId)) throw new BadRequestException(`That would create a reporting loop: ${manager.name} already reports to ${u.name}`);
     }
     const t = today();
-    if (input.effectiveDate < t) throw new BadRequestException("The effective date can't be in the past");
+    // v82: a past date (up to 60 days) is allowed: the change applies now, recorded as effective from that day.
+    if (input.effectiveDate < backdateLimit(t)) throw new BadRequestException('The effective date can be at most 60 days in the past');
     const cross = u.departmentId !== dept.id;
     let blocked: string | null = null;
     let needsApproval: PeopleMovePreview['needsApproval'] = null;
@@ -765,6 +768,8 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
       return { ok: true, id, outcome: 'scheduled', message: `${u.name} moves on ${fmtDay(input.effectiveDate)}`, approval: null, undo: null };
     }
     const rows = await this.applyMove(me, id, plan.payload, input.reason, ip, opts.approvalId);
+    // v82: backdated: applied now, recorded as effective from the day picked.
+    if (input.effectiveDate < today()) await this.audit.log(me, 'user.change_backdated', 'User', id, null, { kind: 'move', to: preview.to, effectiveDate: input.effectiveDate, enteredOn: today(), reason: input.reason }, ip);
     const undo = opts.skipUndo || opts.approved ? null : await this.undo.create(me, `${u.name} moved`, rows);
     return { ok: true, id, outcome: 'applied', message: `${u.name} moved to ${preview.to.department}${preview.to.team ? ` · ${preview.to.team}` : ''}`, approval: null, undo, undoRows: rows };
   }
@@ -811,7 +816,8 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
     }
     if (current.some((r) => r.baseRole === 'admin') && !isFounder(me)) needsFounder = true;
     const t = today();
-    if (input.effectiveDate < t) blocked ??= "The effective date can't be in the past";
+    // v82: a past date (up to 60 days) is allowed: the change applies now, recorded as effective from that day.
+    if (input.effectiveDate < backdateLimit(t)) blocked ??= 'The effective date can be at most 60 days in the past';
     const same = ids.length === current.length && ids.every((rid, i) => current[i]?.id === rid || current.some((c) => c.id === rid)) && current.every((c) => ids.includes(c.id));
     if (same) blocked ??= 'These are already their roles';
     const before = peopleMergePermissions(await this.rolePerms(current.map((r) => r.id)));
@@ -865,7 +871,9 @@ export class PeopleActionsService implements OnModuleInit, OnModuleDestroy {
       return { ok: true, id, outcome: 'scheduled', message: `${u.name}'s role changes on ${fmtDay(input.effectiveDate)}`, approval: null, undo: null };
     }
     await this.applyRole(me, id, ordered.map((r) => r.id), input.reason, ip, opts.approvalId);
-    return { ok: true, id, outcome: 'applied', message: `${u.name} is now ${preview.after.join(' + ')}`, approval: null, undo: null };
+    // v82: backdated: applied now, recorded as effective from the day picked.
+    if (input.effectiveDate < today()) await this.audit.log(me, 'user.change_backdated', 'User', id, null, { kind: 'role', roles: preview.after, effectiveDate: input.effectiveDate, enteredOn: today(), reason: input.reason }, ip);
+    return { ok: true, id, outcome: 'applied', message: `${u.name} is now ${preview.after.join(' + ')}${input.effectiveDate < today() ? ` (effective from ${fmtDay(input.effectiveDate)})` : ''}`, approval: null, undo: null };
   }
 
   private async applyRole(actor: Me | null, id: string, roleIds: string[], reason: string, ip?: string, approvalId?: string | null) {

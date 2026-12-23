@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { AiChatMessage, AiConversationSummary } from "@bmu/shared";
+import { FLIGHT_MS, flightKeyframes, readPlace, reducedMotion, savePlace, subscribePlace, type RobotPlace } from "./copilot-flight";
 import { api } from "@/lib/api";
 import { aiStream, useAiStatus } from "@/lib/ai";
 import { AiNotice } from "./ai-panel";
 import { AiText } from "./ai-text";
-import { ChartLineUp, ClockCounterClockwise, CurrencyInr, NotePencil, PaperPlaneRight, Receipt, SealCheck, Tray, UserCircle, Warning, X, type IconProps } from "@phosphor-icons/react";
+import { ChartLineUp, ClockCounterClockwise, CurrencyInr, NotePencil, PaperPlaneRight, Receipt, RocketLaunch, SealCheck, Tray, UserCircle, Warning, X, type IconProps } from "@phosphor-icons/react";
 import type { ComponentType } from "react";
 
 // The server sends starter questions that fit this person's own dashboard (AiStatus.examples); these are only a fallback.
@@ -266,7 +268,8 @@ export function Copilot({ audience, look = "classic" }: { audience: "staff" | "c
 
   return (
     <>
-      {!open && look === "robot" && (
+      {!open && look === "robot" && audience === "staff" && <RobotLauncher onOpen={() => setOpen(true)} mood={mood} cheer={cheer} sulk={sulk} />}
+      {!open && look === "robot" && audience !== "staff" && (
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -433,6 +436,160 @@ export function Copilot({ audience, look = "classic" }: { audience: "staff" | "c
         </div>
       )}
     </>
+  );
+}
+
+/** v83: matches a CSS media query, kept in step with the window (for useSyncExternalStore). */
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(query);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
+const CORNER = { size: 72, gap: 20 };
+const cornerRect = () => new DOMRect(window.innerWidth - CORNER.gap - CORNER.size, window.innerHeight - CORNER.gap - CORNER.size, CORNER.size, CORNER.size);
+const dockSpot = () => document.querySelector<HTMLElement>("[data-copilot-dock]");
+
+/**
+ * v83: the Ask BMU robot launcher (staff). It sits in its corner as before; hover shows "Ask BMU" and "Move". Move
+ * flies it, Superman style (air rings and green smoke at take-off, a green flame jet), to the top bar beside Search, where it waits as a small robot;
+ * there a click on it flies it home (the chat then opens from the corner, or with Ctrl/Cmd + J). The place is
+ * remembered; phones always keep the corner.
+ */
+function RobotLauncher({ onOpen, mood, cheer, sulk }: { onOpen: () => void; mood: string; cheer: () => void; sulk: () => void }) {
+  const stored = useSyncExternalStore(subscribePlace, readPlace, () => "corner" as RobotPlace);
+  const wide = useMedia("(min-width: 768px)");
+  const place: RobotPlace = stored === "bar" && wide ? "bar" : "corner";
+  const [flight, setFlight] = useState<{ from: DOMRect; to: DOMRect; target: RobotPlace } | null>(null);
+  const cornerRef = useRef<HTMLButtonElement>(null);
+  const barRef = useRef<HTMLButtonElement>(null);
+
+  function move(target: RobotPlace) {
+    const spot = dockSpot();
+    if (!spot) return;
+    if (target === "bar") spot.dataset.landing = "1"; // the spot opens up before we measure where to land
+    const from = (target === "bar" ? cornerRef.current : barRef.current)?.getBoundingClientRect();
+    const to = target === "bar" ? spot.getBoundingClientRect() : cornerRect();
+    if (!from || !to.width || reducedMotion()) {
+      savePlace(target);
+      if (target === "corner") delete spot.dataset.landing;
+      return;
+    }
+    setFlight({ from, to, target });
+  }
+
+  const landed = (target: RobotPlace) => {
+    savePlace(target);
+    if (target === "corner") delete dockSpot()?.dataset.landing;
+    setFlight(null);
+  };
+
+  const robotButton = (docked: boolean) => (
+    <button
+      ref={docked ? barRef : cornerRef}
+      type="button"
+      // v83: in the top bar a click flies it back home (the chat opens from the corner, or with Ctrl/Cmd + J).
+      onClick={docked ? () => move("corner") : onOpen}
+      onMouseEnter={cheer}
+      onMouseLeave={sulk}
+      onFocus={cheer}
+      onBlur={sulk}
+      data-mood={mood}
+      className={docked ? "copilot-robot copilot-robot-docked relative flex h-10 w-10 items-center justify-center rounded-full" : "copilot-robot fixed right-5 bottom-5 z-40 flex h-[72px] w-[72px] items-center justify-center rounded-full"}
+      aria-label={docked ? "Send Ask BMU back to its corner (Ctrl or Cmd + J opens it)" : "Open Ask BMU (Ctrl or Cmd + J)"}
+      data-testid="copilot-robot"
+    >
+      <span className={docked ? "copilot-robot-mini" : "contents"}>
+        <RobotBuddy />
+      </span>
+      <span className="copilot-robot-dot" aria-hidden />
+      <span className="copilot-robot-label" aria-hidden>
+        Ask BMU
+      </span>
+    </button>
+  );
+
+  if (flight) return <RobotFlight {...flight} onLanded={() => landed(flight.target)} />;
+
+  if (place === "bar") {
+    const spot = dockSpot();
+    if (!spot) return null;
+    return createPortal(
+      <span className="copilot-dock-wrap relative inline-flex">
+        {robotButton(true)}
+        {/* Hover: what a click does here. */}
+        <span className="copilot-dock-pop">
+          <span className="copilot-dock-pop-label">Click to send me back · Ctrl J to ask</span>
+        </span>
+      </span>,
+      spot,
+    );
+  }
+
+  return (
+    <div className="copilot-dock-wrap">
+      {robotButton(false)}
+      {wide && (
+        // v83: "Launch": a dark mission-control pill with a rocket, a glowing green edge and a light sweep.
+        <button type="button" className="copilot-launch-btn copilot-move-corner fixed z-40" onClick={() => move("bar")} data-testid="copilot-move" aria-label="Launch Ask BMU to the top bar">
+          <span className="copilot-launch-rocket" aria-hidden>
+            <RocketLaunch size={15} weight="fill" />
+          </span>
+          Launch
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** v83: the robot in flight: drawn where it took off, moved along the curved path, with a flame jet, air streaks and sparks. */
+function RobotFlight({ from, to, onLanded }: { from: DOMRect; to: DOMRect; onLanded: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const done = useRef(onLanded);
+  useEffect(() => {
+    done.current = onLanded;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const a = el.animate(flightKeyframes(from, to), { duration: FLIGHT_MS, easing: "linear", fill: "forwards" });
+    a.onfinish = () => done.current();
+    return () => a.cancel();
+  }, [from, to]);
+  const dir = to.left < from.left ? "left" : "right";
+  // v83: take-off: a flash and air rings where it lifts off; in flight: a rocket jet under the robot, pointing down
+  // (it tilts with the robot), with a few sparks falling from it. No smoke, no side trail.
+  return createPortal(
+    <>
+      <div className="copilot-launch pointer-events-none fixed z-[79]" style={{ left: from.left, top: from.top, width: from.width, height: from.height }} aria-hidden>
+        <span className="copilot-air-ring" />
+        <span className="copilot-air-ring copilot-air-ring-2" />
+        <span className="copilot-flash" />
+      </div>
+      <div ref={ref} className="copilot-flyer pointer-events-none fixed z-[80]" style={{ left: from.left, top: from.top, width: from.width, height: from.height }} data-dir={dir} aria-hidden>
+        <span className="copilot-jet">
+          <i />
+          <i />
+        </span>
+        <span className="copilot-jet-sparks">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="copilot-flyer-robot" style={{ transform: `scale(${from.width / 72})` }}>
+          <span className="copilot-robot relative flex h-[72px] w-[72px] items-center justify-center" data-mood="happy">
+            <RobotBuddy />
+          </span>
+        </span>
+      </div>
+    </>,
+    document.querySelector(".design-scope") ?? document.body,
   );
 }
 

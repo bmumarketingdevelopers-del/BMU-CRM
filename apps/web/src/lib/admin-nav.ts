@@ -10,7 +10,8 @@ const built: Record<string, string> = {
   "Roles & Permissions": "/admin/roles",
   "Services & Tiers": "/admin/catalogue",
   "Audit Log": "/admin/audit",
-  Clients: "/admin/clients",
+  // v82: the same name as in the team app.
+  "Client 360": "/admin/clients",
   "Department Flow Templates": "/admin/templates",
   // v57: its own page (was a section of Department Flow Templates).
   "QC Checklists": "/admin/qc-checklists",
@@ -117,7 +118,7 @@ const spec: [string, string[]][] = [
   ["Agents", ["AI Agents", "Agent Run Log"]],
   ["Customise", ["Custom Fields", "Forms", "Pipeline Settings"]],
   ["Organisation", ["Hierarchy Tree", "Users", "Roles & Permissions", "Departments & Teams", "Branches", "Attendance & Leave", "Holidays & Working Hours", "Onboarding & Offboarding", "Timesheets", "HR Issues"]],
-  ["Clients", ["Clients", "Engagements", "CM Assignment", "Requests & Add-ons", "Offboarding"]],
+  ["Clients", ["Client 360", "Engagements", "CM Assignment", "Requests & Add-ons", "Offboarding"]],
   ["Catalogue", ["Services & Tiers", "Bundles", "Add-ons", "Discount Limits", "Proposal & Agreement Templates", "Quotations", "Quotation Templates"]],
   ["Operations", ["SOP Library", "Requirement Checklists", "Department Flow Templates", "QC Checklists", "Gate Rules", "SLA Rules", "Error Log"]],
   ["Finance", ["Invoices", "Invoice Plans", "Billing Run", "Payments", "Payments to Match", "Expenses & Bills", "Credit Notes", "Creator Payouts", "Profit", "Cash Flow", "GST & Invoice Settings", "Accounting Sync"]],
