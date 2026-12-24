@@ -228,6 +228,7 @@ const ITEM_ICONS: Record<string, Icon> = {
   "/admin/am-assignment": Swap,
   "/admin/requests": Tray,
   "/admin/offboarding": DoorOpen,
+  "/admin/timeline": CalendarDots,
   "/admin/catalogue": Package,
   "/admin/bundles": Stack,
   "/admin/add-ons": PlusCircle,

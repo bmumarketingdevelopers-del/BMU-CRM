@@ -27,6 +27,8 @@ const built: Record<string, string> = {
   Engagements: "/admin/engagements",
   "CM Assignment": "/admin/am-assignment",
   "Requests & Add-ons": "/admin/requests",
+  // Clients timeline: a calendar per monthly-retainer or one-time-project client.
+  Timeline: "/admin/timeline",
   Offboarding: "/admin/offboarding",
   // v57: Bundles and Add-ons have their own pages (were sections of Services & Tiers).
   Bundles: "/admin/bundles",
@@ -118,7 +120,7 @@ const spec: [string, string[]][] = [
   ["Agents", ["AI Agents", "Agent Run Log"]],
   ["Customise", ["Custom Fields", "Forms", "Pipeline Settings"]],
   ["Organisation", ["Hierarchy Tree", "Users", "Roles & Permissions", "Departments & Teams", "Branches", "Attendance & Leave", "Holidays & Working Hours", "Onboarding & Offboarding", "Timesheets", "HR Issues"]],
-  ["Clients", ["Client 360", "Engagements", "CM Assignment", "Requests & Add-ons", "Offboarding"]],
+  ["Clients", ["Client 360", "Engagements", "CM Assignment", "Requests & Add-ons", "Offboarding", "Timeline"]],
   ["Catalogue", ["Services & Tiers", "Bundles", "Add-ons", "Discount Limits", "Proposal & Agreement Templates", "Quotations", "Quotation Templates"]],
   ["Operations", ["SOP Library", "Requirement Checklists", "Department Flow Templates", "QC Checklists", "Gate Rules", "SLA Rules", "Error Log"]],
   ["Finance", ["Invoices", "Invoice Plans", "Billing Run", "Payments", "Payments to Match", "Expenses & Bills", "Credit Notes", "Creator Payouts", "Profit", "Cash Flow", "GST & Invoice Settings", "Accounting Sync"]],

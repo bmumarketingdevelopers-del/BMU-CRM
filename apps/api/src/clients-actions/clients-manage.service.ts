@@ -182,6 +182,31 @@ export class ClientsManageService implements OnModuleInit {
     const leads = await this.prisma.lead.findMany({ where: { id: { in: rows.map((r) => r.leadId).filter((x): x is string => !!x) } }, select: { id: true, contact: true } });
     // v79: open work per client: deliverables not yet approved (by status, overdue) and open tasks.
     const work = await this.openWork(rows.map((r) => ({ id: r.id, engagementIds: r.engagements.map((e) => e.id) })));
+    // Clients timeline: this month's deliverables per service, by type: done / planned this month, and done / due today
+    // (a deliverable's day is its due date, else its scheduled date, in IST).
+    const done = ['approved', 'scheduled', 'published'];
+    const today = istDate(new Date());
+    const thisMonth = today.slice(0, 7);
+    const monthDeliverables = await this.prisma.deliverable.findMany({
+      where: { cycle: { period: { in: [thisMonth, 'project'] }, engagementId: { in: rows.flatMap((r) => r.engagements.map((e) => e.id)) } } },
+      select: { type: true, status: true, dueAt: true, scheduledAt: true, cycle: { select: { engagementId: true } } },
+    });
+    type Count = { done: number; total: number; todayDone: number; todayTotal: number };
+    const thisCycle = new Map<string, Map<string, Count>>();
+    for (const d of monthDeliverables) {
+      const byType = thisCycle.get(d.cycle.engagementId) ?? new Map<string, Count>();
+      const n = byType.get(d.type) ?? { done: 0, total: 0, todayDone: 0, todayTotal: 0 };
+      const isDone = done.includes(d.status);
+      n.total++;
+      if (isDone) n.done++;
+      const workDay = d.dueAt ?? d.scheduledAt;
+      if (workDay && istDate(workDay) === today) {
+        n.todayTotal++;
+        if (isDone) n.todayDone++;
+      }
+      byType.set(d.type, n);
+      thisCycle.set(d.cycle.engagementId, byType);
+    }
     let out = rows.map((c): ClientsListRow => {
       const contact = c.primaryContact ? contactOf(c) : (() => {
         const l = (leads.find((x) => x.id === c.leadId)?.contact ?? {}) as { name?: string; phone?: string; email?: string };
@@ -201,7 +226,7 @@ export class ClientsManageService implements OnModuleInit {
         startMode: c.startMode,
         paymentStatus: c.paymentStatus,
         activeServices: c.engagements.filter((e) => !INACTIVE.includes(e.status)).length,
-        services: c.engagements.map((e) => ({ id: e.id, serviceName: e.service.name, status: e.status, currentGate: e.currentGate, billingType: e.billingType })),
+        services: c.engagements.map((e) => ({ id: e.id, serviceName: e.service.name, status: e.status, currentGate: e.currentGate, billingType: e.billingType, startDate: e.startDate ? istDate(e.startDate) : null, endDate: e.endDate ? istDate(e.endDate) : null, thisCycle: [...(thisCycle.get(e.id) ?? new Map()).entries()].map(([type, n]) => ({ type, ...n })) })),
         tags: (tags.get(c.id) ?? []).map((t) => ({ id: t.id, name: t.name, color: t.color })),
         offboarding: off?.status ?? null,
         archivedAt: c.archivedAt?.toISOString() ?? null,

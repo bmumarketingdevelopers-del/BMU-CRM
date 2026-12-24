@@ -2,6 +2,7 @@ import type { Transport } from "./transport.js";
 import type {
   CapacityView,
   ClientHealthRow,
+  ClientPaymentDates,
   CollectionsView,
   CreateCreditNote,
   CreatePayout,
@@ -64,6 +65,7 @@ export const insightsApi = (t: Transport) => ({
     cancelInvoice: (id: string, reason: string) => t.post<FinanceInvoiceDetail>(`/finance/invoices/${id}/cancel`, { reason }),
     remind: (id: string) => t.post<{ notified: number }>(`/finance/invoices/${id}/remind`),
     payments: () => t.get<PaymentsView>("/finance/payments"),
+    clientPaymentDates: (clientId: string) => t.get<ClientPaymentDates>(`/finance/clients/${encodeURIComponent(clientId)}/payment-dates`),
     creditNotes: () => t.get<CreditNotesView>("/finance/credit-notes"),
     issueCreditNote: (body: CreateCreditNote) => t.post<{ id: string | null; number: string | null; pending?: boolean; approvalId?: string | null; message?: string }>("/finance/credit-notes", body),
     payouts: () => t.get<PayoutsView>("/finance/payouts"),

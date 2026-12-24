@@ -222,7 +222,7 @@ export function ActionDrawer({
 }
 
 /** Small centred dialog for quick actions (reason prompts, confirmations). Full width on phones. */
-export function ActionDialog({ open, title, onClose, children, footer, testId, wide = false }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testId?: string; /** v81: a wider dialog (e.g. a two-column list). */ wide?: boolean }) {
+export function ActionDialog({ open, title, onClose, children, footer, testId, wide = false, titleAside }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testId?: string; /** v81: a wider dialog (e.g. a two-column list). */ wide?: boolean; /** Shown beside the title, e.g. a badge. */ titleAside?: ReactNode }) {
   const titleId = useId();
   useEffect(() => {
     if (!open) return;
@@ -237,9 +237,12 @@ export function ActionDialog({ open, title, onClose, children, footer, testId, w
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-charcoal/30 sm:items-center sm:px-4" onMouseDown={onClose} data-testid={testId}>
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(e) => e.stopPropagation()} className={`max-h-[92vh] w-full overflow-y-auto border border-border bg-surface shadow-xl ${wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}>
         <header className="flex items-center justify-between border-b border-border px-5 py-3">
-          <h2 id={titleId} className="font-display text-lg">
-            {title}
-          </h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 id={titleId} className="font-display text-lg">
+              {title}
+            </h2>
+            {titleAside}
+          </div>
           <button type="button" onClick={onClose} className="px-2 text-ink-muted hover:text-ink" aria-label="Close">
             ✕
           </button>
