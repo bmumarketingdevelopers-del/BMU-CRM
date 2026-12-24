@@ -1,7 +1,7 @@
 // `pnpm dev`: creates env files, starts a database (no Docker needed), applies
 // migrations, loads BMU data, then runs the website and API together.
 // Safe to run every time; each step skips itself when there's nothing to do.
-import { execSync, spawn } from "node:child_process";
+import { execSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import net from "node:net";
@@ -71,8 +71,28 @@ const portOpen = (port) =>
     socket.setTimeout(1500, () => (socket.destroy(), resolve(false)));
   });
 
+// On Windows, stopping pnpm dev (Ctrl+C, closing the window) can kill the private database's main process but leave a
+// helper behind that still holds the port, so the next run thinks a database is up and Prisma can't reach it.
+// If the main process in .bmu-data is gone, stop this project's leftover postgres.exe helpers first.
+function clearLeftoverDb() {
+  const pidFile = join(root, ".bmu-data", "postgres", "postmaster.pid");
+  if (process.platform !== "win32" || !existsSync(pidFile)) return;
+  const pid = Number(readFileSync(pidFile, "utf8").split(/\r?\n/)[0]);
+  try {
+    if (pid) process.kill(pid, 0);
+    return; // still running: a live database, leave it alone
+  } catch (e) {
+    if (e?.code === "EPERM") return; // exists, owned by someone else
+  }
+  const bin = `${root.replace(/\\/g, "/").replace(/\/$/, "")}/node_modules/*`;
+  const ps = `Get-CimInstance Win32_Process -Filter "Name='postgres.exe'" | Where-Object { $_.CommandLine.Replace('\\','/') -like '*${bin}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }`;
+  const out = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], { encoding: "utf8" }).stdout?.trim();
+  if (out) say("Cleared a database left over from the last run.");
+}
+
 let embedded;
 const isLocalDb = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(dbUrl.hostname);
+if (isLocalDb) clearLeftoverDb();
 if (!isLocalDb) {
   say(`Using the database at ${dbUrl.hostname}.`);
 } else if (await portOpen(db.port)) {
@@ -99,6 +119,8 @@ if (!isLocalDb) {
     port: db.port,
     persistent: true,
     initdbFlags: ["--encoding=UTF8", "--no-locale"],
+    // No separate I/O worker processes (Postgres 18 default), so stopping pnpm dev leaves nothing holding the port.
+    postgresFlags: ["-c", "io_method=sync"],
     onLog: () => {},
     onError: (e) => process.env.BMU_DEBUG && console.error(String(e)),
   });
@@ -152,7 +174,12 @@ if (!startServers) {
 
 // 4. Website + API. Ctrl+C stops everything, including the database.
 say("Starting the website and API. Website: http://localhost:3000  ·  API: http://localhost:4000/health");
-const child = spawn("pnpm", ["exec", "turbo", "run", "dev", "--filter=@bmu/web", "--filter=@bmu/api", "--filter=@bmu/shared"], {
+// Windows Smart App Control can refuse to run turbo.exe (unsigned). Then run the same three dev scripts with pnpm:
+// shared was already built above, which is all turbo's "^build" step would add.
+const filters = ["--filter=@bmu/web", "--filter=@bmu/api", "--filter=@bmu/shared"];
+const turboRuns = spawnSync("pnpm", ["exec", "turbo", "--version"], { cwd: root, shell: process.platform === "win32", stdio: "ignore" }).status === 0;
+if (!turboRuns) say("Turborepo is blocked on this computer (Windows Smart App Control), so pnpm runs the apps instead.");
+const child = spawn("pnpm", turboRuns ? ["exec", "turbo", "run", "dev", ...filters] : ["--parallel", ...filters, "run", "dev"], {
   cwd: root,
   stdio: "inherit",
   shell: process.platform === "win32",

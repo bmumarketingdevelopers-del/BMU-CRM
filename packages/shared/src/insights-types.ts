@@ -217,6 +217,11 @@ export type FinanceInvoiceList = {
 };
 
 export type PaymentRow = { id: string; invoiceId: string; invoiceNumber: string; client: string; amountPaise: number; method: string; ref: string | null; at: string };
+/** Clients timeline: one client's payments by day, and unpaid invoices by due day (IST dates, YYYY-MM-DD). */
+export type ClientPaymentDates = {
+  paid: { date: string; amountPaise: number; invoiceNumber: string; method: string }[];
+  due: { date: string; balancePaise: number; invoiceNumber: string; overdue: boolean }[];
+};
 export type CreditNoteRow = { id: string; number: string; invoiceId: string; invoiceNumber: string; client: string; amountPaise: number; gstPaise: number; totalPaise: number; reason: string; createdBy: string | null; createdAt: string };
 
 export type FinanceInvoiceDetail = FinanceInvoiceRow & {

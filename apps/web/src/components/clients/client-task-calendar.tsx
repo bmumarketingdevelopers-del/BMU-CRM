@@ -33,17 +33,17 @@ const GROUP: Record<Group, { label: string; dot: string; pill: string }> = {
 /** The exact step, next to the colour. */
 const STEP: Record<string, string> = { todo: "Not started", in_progress: "In progress", in_qc: "Waiting for QC", blocked: "Paused", waiting: "Waiting", done: "Completed" };
 
-const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const addMonths = (ym: string, n: number) => {
+export const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+export const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+export const addMonths = (ym: string, n: number) => {
   const [y, m] = ym.split("-").map(Number);
   return new Date(Date.UTC(y!, m! - 1 + n, 1)).toISOString().slice(0, 7);
 };
-const monthName = (ym: string) => new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
-const longDay = (ymd: string) => new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
+export const monthName = (ym: string) => new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`));
+export const longDay = (ymd: string) => new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
 const shortDay = (ymd: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
 /** Monday of the week the day falls in. */
-const weekStart = (ymd: string) => addDays(ymd, -((new Date(`${ymd}T00:00:00Z`).getUTCDay() + 6) % 7));
+export const weekStart = (ymd: string) => addDays(ymd, -((new Date(`${ymd}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 /** One client's Overview calendar. */
 export function ClientTaskCalendar({ tasks }: { tasks: Task[] }) {

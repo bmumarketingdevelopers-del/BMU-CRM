@@ -535,7 +535,7 @@ export type ClientsListRow = {
   paymentStatus: string;
   activeServices: number;
   /** v80: billingType: monthly (retainer) | one_time | per_unit. */
-  services: { id: string; serviceName: string; status: string; currentGate: string; billingType?: string }[];
+  services: { id: string; serviceName: string; status: string; currentGate: string; billingType?: string; /** Clients timeline: IST dates (YYYY-MM-DD). */ startDate?: string | null; endDate?: string | null; /** Clients timeline: this month's deliverables by type (done = approved, scheduled or published), and those due today (by due date, else scheduled date). */ thisCycle?: { type: string; done: number; total: number; todayDone: number; todayTotal: number }[] }[];
   tags: { id: string; name: string; color: string }[];
   offboarding: ClientsOffboardStatus | null;
   archivedAt: string | null;

@@ -11,6 +11,7 @@ import {
   type CreatePayout,
   type CreditNoteRow,
   type CreditNotesView,
+  type ClientPaymentDates,
   type FinanceInvoiceDetail,
   type FinanceInvoiceList,
   type GstSummaryView,
@@ -245,6 +246,16 @@ export class FinanceService implements OnModuleInit {
 
   // -------------------------------------------------------------------------
   // Payments
+
+  /** Clients timeline: one client's payment days (what was paid, when) and the due dates still unpaid. */
+  async clientPaymentDates(me: Me, clientId: string): Promise<ClientPaymentDates> {
+    assertFinanceRead(me);
+    const ledger = await loadLedger(this.prisma, me.orgId, { clientOrgId: clientId });
+    return {
+      paid: ledger.flatMap((i) => i.payments.map((p) => ({ date: isoDay(p.at), amountPaise: p.amountPaise, invoiceNumber: i.number, method: p.method }))),
+      due: ledger.filter((i) => i.balancePaise > 0).map((i) => ({ date: isoDay(i.dueDate), balancePaise: i.balancePaise, invoiceNumber: i.number, overdue: i.displayStatus === 'overdue' })),
+    };
+  }
 
   async payments(me: Me): Promise<PaymentsView> {
     assertFinanceRead(me);

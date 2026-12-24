@@ -37,6 +37,8 @@ export const ADMIN_PAGE_ROLES: Record<string, string[]> = {
   "Client Health": NOT_HR,
   // v53: HR adds clients and sees every client.
   Clients: [...NOT_HR, "hr_ops"],
+  // Clients timeline: the same people as Clients.
+  Timeline: [...NOT_HR, "hr_ops"],
   "Delivery Speed": NOT_HR,
   "SLA & Response": NOT_HR,
   "Report Builder": NOT_HR,

@@ -81,6 +81,12 @@ export class FinanceController {
     return this.finance.invoice(me, id);
   }
 
+  /** Clients timeline: a client's payment days and unpaid due dates. */
+  @Get('clients/:id/payment-dates')
+  clientPaymentDates(@CurrentUser() me: Me, @Param('id') id: string) {
+    return this.finance.clientPaymentDates(me, id);
+  }
+
   @Post('invoices/:id/payments')
   @HttpCode(200)
   recordPayment(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
