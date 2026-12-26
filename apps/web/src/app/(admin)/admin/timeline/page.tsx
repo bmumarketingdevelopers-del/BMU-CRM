@@ -11,7 +11,8 @@
  * - Monthly retainer: from the service's start date to the same date next month (e.g. 5 Dec → 5 Jan, both counted).
  *   When that date comes, the next month's period starts on it.
  * - One time project: from the start date to the end date (when one is set).
- * Days of the period up to today are filled circles; the rest of the period are open circles.
+ * Days of the period up to today are filled circles; the rest of the period are open circles. Days of cycles already
+ * completed (earlier months, or the whole timeline once it has ended) are a faint green.
  */
 import { Fragment, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -44,15 +45,22 @@ function sameDayMonthsOn(ymd: string, n: number) {
   return new Date(Date.UTC(y!, m! - 1 + n, Math.min(d!, lastDay))).toISOString().slice(0, 10);
 }
 
-/** The period to show for this client's services of one kind, or null when none has a start date. */
-function periodOf(client: ClientsListRow, kind: Kind, today: string): Period | null {
+/** The whole span of this client's services of one kind: the first start date, and the end date when all have one. */
+function spanOf(client: ClientsListRow, kind: Kind): Period | null {
   const services = client.services.filter((s) => s.billingType === kind && s.startDate);
   if (!services.length) return null;
   const start = services.map((s) => s.startDate!).sort()[0]!;
   const ends = services.map((s) => s.endDate).filter((e): e is string => !!e);
   // An end date counts only when every service of this kind has one (one still running keeps the timeline open).
-  const end = ends.length === services.length ? ends.sort().at(-1)! : null;
-  if (kind === "one_time") return { start, end };
+  return { start, end: ends.length === services.length ? ends.sort().at(-1)! : null };
+}
+
+/** The period to show for this client's services of one kind, or null when none has a start date. */
+function periodOf(client: ClientsListRow, kind: Kind, today: string): Period | null {
+  const span = spanOf(client, kind);
+  if (!span) return null;
+  const { start, end } = span;
+  if (kind === "one_time") return span;
   // Monthly: the month the reference day falls in (today, or the end date once the retainer has ended).
   const ref = end && end < today ? end : today;
   let n = 0;
@@ -76,37 +84,41 @@ function progressOf(p: Period, today: string) {
 // ---------------------------------------------------------------------------------------------------------- work tags
 
 /**
- * The tags on a client card, from this month's deliverables (done = approved, scheduled or published):
- * social media → Reels (reel) and Posters (post, carousel); video editing → Videos (reel, video).
+ * The tags on a client card, from this month's deliverables (done = approved, scheduled or published).
+ * - A video service (name has "video", e.g. Video Editing) → Videos (reel, video).
+ * - Any other service → Reels (reel), Posters (post, carousel, design) and Videos (video), each shown when the service
+ *   has that work planned this month. A social media service always shows Reels and Posters, even with none planned.
+ * Going by the work planned, not only the name, so services named differently (e.g. "Social & Personal Brand",
+ * "UGC & Creator Marketing") still get their tags.
  */
-const WORK_TAGS: { match: RegExp; tags: { label: string; types: string[] }[] }[] = [
-  {
-    match: /social media/i,
-    tags: [
-      { label: "Reels", types: ["reel"] },
-      { label: "Posters", types: ["post", "carousel"] },
-    ],
-  },
-  { match: /video editing/i, tags: [{ label: "Videos", types: ["reel", "video"] }] },
+const VIDEO_TAGS = [{ label: "Videos", types: ["reel", "video"] }];
+const CONTENT_TAGS = [
+  { label: "Reels", types: ["reel"] },
+  { label: "Posters", types: ["post", "carousel", "design"] },
+  { label: "Videos", types: ["video"] },
 ];
+
+function tagsFor(s: ClientsListRow["services"][number]) {
+  if (/video/i.test(s.serviceName)) return VIDEO_TAGS;
+  const planned = new Set((s.thisCycle ?? []).filter((c) => c.total > 0).map((c) => c.type));
+  const social = /social/i.test(s.serviceName);
+  return CONTENT_TAGS.filter((t) => t.types.some((ty) => planned.has(ty)) || (social && t.label !== "Videos"));
+}
 
 function workCounts(client: ClientsListRow, kind: Kind) {
   const out = new Map<string, { label: string; done: number; total: number; todayDone: number; todayTotal: number }>();
   for (const s of client.services) {
     if (s.billingType !== kind) continue;
-    for (const group of WORK_TAGS) {
-      if (!group.match.test(s.serviceName)) continue;
-      for (const tag of group.tags) {
-        const n = out.get(tag.label) ?? { label: tag.label, done: 0, total: 0, todayDone: 0, todayTotal: 0 };
-        for (const c of s.thisCycle ?? []) {
-          if (!tag.types.includes(c.type)) continue;
-          n.done += c.done;
-          n.total += c.total;
-          n.todayDone += c.todayDone ?? 0;
-          n.todayTotal += c.todayTotal ?? 0;
-        }
-        out.set(tag.label, n);
+    for (const tag of tagsFor(s)) {
+      const n = out.get(tag.label) ?? { label: tag.label, done: 0, total: 0, todayDone: 0, todayTotal: 0 };
+      for (const c of s.thisCycle ?? []) {
+        if (!tag.types.includes(c.type)) continue;
+        n.done += c.done;
+        n.total += c.total;
+        n.todayDone += c.todayDone ?? 0;
+        n.todayTotal += c.todayTotal ?? 0;
       }
+      out.set(tag.label, n);
     }
   }
   return [...out.values()];
@@ -358,6 +370,7 @@ function TimelineCalendar({ client, kind, period, detail }: { client: ClientsLis
   const cells: string[] = [];
   for (let d = weekStart(start); d <= end || cells.length % 7 !== 0; d = addDays(d, 1)) cells.push(d);
   const services = client.services.filter((s) => s.billingType === kind).map((s) => s.serviceName);
+  const span = spanOf(client, kind);
 
   // Payments: a green cash icon beside the day a payment came in, amber (red when late) beside an unpaid due date.
   // Only people with finance access get them; for anyone else the calendar shows without.
@@ -426,9 +439,13 @@ function TimelineCalendar({ client, kind, period, detail }: { client: ClientsLis
             const isToday = d === today;
             const isPicked = d === selected;
             const inPeriod = !!period && d >= period.start && (period.end ? d <= period.end : d <= today);
-            // Filled: a day of the period that has come. Open: a day of the period still ahead.
-            const filled = inPeriod && d <= today;
+            // Filled: a day of the running period that has come. Open: a day of the period still ahead.
+            // Past: a day of a cycle already completed (an earlier month, or the whole retainer once it has ended),
+            // drawn in a faint green so the current cycle stands out.
+            const running = !!period && today >= period.start && (!period.end || today <= period.end);
+            const filled = running && inPeriod && d <= today;
             const ahead = inPeriod && d > today;
+            const past = !filled && !!span && d >= span.start && d <= today && (!span.end || d <= span.end);
             const paid = paidOn.get(d);
             const due = dueOn.get(d);
             const dueLate = !!due?.some((x) => x.overdue);
@@ -455,20 +472,30 @@ function TimelineCalendar({ client, kind, period, detail }: { client: ClientsLis
                 <button
                   type="button"
                   aria-pressed={isPicked}
-                  aria-label={`${longDay(d)}${filled ? " · done" : ahead ? " · ahead" : ""}${moneyNote.length ? ` · ${moneyNote.join(" · ")}` : ""}`}
+                  aria-label={`${longDay(d)}${filled ? " · done" : past ? " · completed cycle" : ahead ? " · ahead" : ""}${moneyNote.length ? ` · ${moneyNote.join(" · ")}` : ""}`}
                   onClick={() => setSelected(isPicked ? null : d)}
-                  className={`flex shrink-0 cursor-pointer items-center justify-center text-xs transition-colors ${filled ? "font-semibold text-ui-pill-active-ink" : isToday || ahead ? "text-ink hover:bg-ui-accent-soft" : "text-ink-muted hover:bg-ui-accent-soft hover:text-ink"} ${isToday ? "font-bold" : ""}`}
+                  className={`flex shrink-0 cursor-pointer items-center justify-center text-xs transition-colors ${filled ? "font-semibold text-ui-pill-active-ink" : past ? "font-medium" : isToday || ahead ? "text-ink hover:bg-ui-accent-soft" : "text-ink-muted hover:bg-ui-accent-soft hover:text-ink"} ${isToday ? "font-bold" : ""}`}
                   style={{
                     width: 40,
                     height: 40,
                     borderRadius: "9999px",
-                    border: isToday ? "2px solid var(--color-ink)" : filled ? "1px solid var(--ui-primary-border)" : ahead ? "1px solid var(--color-ink-muted)" : "1px solid var(--color-border)",
+                    border: isToday
+                      ? "2px solid var(--color-ink)"
+                      : filled
+                        ? "1px solid var(--ui-primary-border)"
+                        : past
+                          ? "1px solid rgb(52 167 76 / 0.4)"
+                          : ahead
+                            ? "1px solid var(--color-ink-muted)"
+                            : "1px solid var(--color-border)",
                     ...(filled ? { background: "#34a74c", boxShadow: "var(--ui-primary-shadow)" } : {}),
+                    // Completed cycle: about 18% green, a faint green edge and muted green-grey numbers.
+                    ...(past ? { background: "rgb(52 167 76 / 0.18)", color: "rgb(52 167 76 / 0.7)" } : {}),
                     // Picked: a ring around the circle, so it shows on filled and open circles alike.
                     ...(isPicked ? { outline: "2px solid var(--color-ink)", outlineOffset: 2 } : {}),
                   }}
                   data-date={d}
-                  data-state={filled ? "done" : ahead ? "ahead" : "outside"}
+                  data-state={filled ? "done" : past ? "past" : ahead ? "ahead" : "outside"}
                   data-testid="timeline-day"
                 >
                   {Number(d.slice(8))}
@@ -481,3 +508,6 @@ function TimelineCalendar({ client, kind, period, detail }: { client: ClientsLis
     </>
   );
 }
+
+
+
