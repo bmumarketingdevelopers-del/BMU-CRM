@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { REVENUE_PERIODS, type Me, type RevenuePeriod } from '@bmu/shared';
 import { ClientIp, CurrentUser } from '../common/decorators.js';
@@ -85,6 +85,41 @@ export class FinanceController {
   @Get('clients/:id/payment-dates')
   clientPaymentDates(@CurrentUser() me: Me, @Param('id') id: string) {
     return this.finance.clientPaymentDates(me, id);
+  }
+
+  /** Clients timeline: Finance, HR and Client Managers record a payment, correct one, or move a due date. */
+  @Post('timeline/invoices/:id/payments')
+  @HttpCode(200)
+  timelineRecordPayment(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.finance.timelineRecordPayment(me, id, body, ip);
+  }
+
+  @Patch('timeline/payments/:id')
+  timelineEditPayment(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.finance.timelineEditPayment(me, id, body, ip);
+  }
+
+  /** v85: payments received or due entered by hand for a client, with no invoice. */
+  @Post('timeline/clients/:id/entries')
+  @HttpCode(200)
+  timelineAddEntry(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.finance.timelineAddEntry(me, id, body, ip);
+  }
+
+  @Patch('timeline/entries/:id')
+  timelineEditEntry(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.finance.timelineEditEntry(me, id, body, ip);
+  }
+
+  @Post('timeline/entries/:id/remove')
+  @HttpCode(200)
+  timelineRemoveEntry(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.finance.timelineRemoveEntry(me, id, ip);
+  }
+
+  @Patch('timeline/invoices/:id/due-date')
+  timelineChangeDueDate(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.finance.timelineChangeDueDate(me, id, body, ip);
   }
 
   @Post('invoices/:id/payments')

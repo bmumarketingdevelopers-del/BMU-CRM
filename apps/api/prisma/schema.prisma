@@ -1046,6 +1046,29 @@ model Invoice {
   @@map("invoices")
 }
 
+/// v85 Clients timeline: a payment received, or a payment due, entered by hand for a client, with no invoice behind
+/// it (e.g. a client billed outside the CRM). Kept apart from invoices and payments, so invoices, GST and Collections
+/// are unchanged. kind: paid | due. Removing one sets deletedAt.
+model ClientPaymentEntry {
+  id          String    @id @default(cuid())
+  orgId       String
+  clientOrgId String
+  kind        String
+  date        DateTime  @db.Date
+  amountPaise Int
+  method      String?
+  ref         String?
+  note        String?
+  createdById String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([orgId, clientOrgId])
+  @@map("client_payment_entries")
+}
+
 model Payment {
   id           String   @id @default(cuid())
   orgId        String

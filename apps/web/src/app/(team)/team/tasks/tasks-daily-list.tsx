@@ -45,10 +45,16 @@ const dayLabel = (ymd: string, today: string) => {
  * v76 views: My tasks (what I added for myself, and work waiting for my QC check) · Assigned to me (given by a Client
  * Manager, Department Head, the Founder…) · Team tasks (only for those who follow others' work).
  */
-type View = "all" | "mine" | "assigned";
-const VIEW_LABELS: Record<View, string> = { all: "all your tasks", mine: "your own tasks", assigned: "tasks assigned to you" };
-/** v77: All tasks = My tasks + Assigned to me. My tasks: what I added for myself (and work waiting for my QC check). */
-const inView = (t: CoreTaskRow, view: View, meId: string) => (view === "all" ? true : view === "mine" ? (t.owner?.id === meId && !t.assignedBy) || !!t.qc?.mineToReview : t.owner?.id === meId && !!t.assignedBy);
+type View = "all" | "mine" | "assigned" | "review";
+const VIEW_LABELS: Record<View, string> = { all: "all your tasks", mine: "your own tasks", assigned: "tasks assigned to you", review: "work you review" };
+/** v84: someone else's work that names me as its QC reviewer (coming my way, or waiting for my check). */
+const iReview = (t: CoreTaskRow, meId: string) => t.qc?.reviewer?.id === meId && t.owner?.id !== meId;
+/**
+ * v77: All tasks = My tasks + Assigned to me. My tasks: what I added for myself (and work waiting for my QC check).
+ * v84: To review: everyone's work I am the QC reviewer for, from the moment it is added (not only once it is sent).
+ */
+const inView = (t: CoreTaskRow, view: View, meId: string) =>
+  view === "review" ? iReview(t, meId) : view === "all" ? t.owner?.id === meId || !!t.qc?.mineToReview : view === "mine" ? (t.owner?.id === meId && !t.assignedBy) || !!t.qc?.mineToReview : t.owner?.id === meId && !!t.assignedBy;
 /** The work type column: self task, or who assigned it. */
 const workType = (t: CoreTaskRow) => (t.assignedBy ? "Assigned" : "Self task");
 type Filters = { q: string; view: View; show: "open" | "completed"; clientId: string; ownerId: string; status: string; day: string };
@@ -108,11 +114,12 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
   const completed = f.show === "completed" || f.status === "done";
   useEffect(() => {
     let live = true;
-    api.coreTasks
-      .query({ scope: "mine", completed: completed ? "1" : undefined })
-      .then((r) => {
+    // v84: my own work, plus others' work I am the QC reviewer for (the To review tab).
+    const c = completed ? "1" : undefined;
+    Promise.all([api.coreTasks.query({ scope: "mine", completed: c }), api.coreTasks.query({ scope: "review", completed: c })])
+      .then(([mine, review]) => {
         if (!live) return;
-        setRows(r);
+        setRows([...new Map([...mine, ...review].map((t) => [t.id, t])).values()]);
         setError(undefined);
       })
       .catch((e: Error) => live && setError(e.message));
@@ -125,11 +132,13 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
   const all = useMemo(
     () =>
       (rows ?? []).filter((t) => {
-        if (!(t.kind === "work" || t.kind === "planning" || t.qc?.mineToReview) || t.status === "cancelled") return false;
+        if (!(t.kind === "work" || t.kind === "planning" || t.qc?.mineToReview || iReview(t, me.id)) || t.status === "cancelled") return false;
         return inView(t, f.view, me.id);
       }),
     [rows, f.view, me.id],
   );
+  // v84: open work coming my way as QC reviewer (the To review count).
+  const reviewCount = useMemo(() => (rows ?? []).filter((t) => iReview(t, me.id) && t.status !== "done" && t.status !== "cancelled").length, [rows, me.id]);
   // At a glance: In progress · Overdue · Waiting for QC · Done.
   const counts = useMemo(
     () => ({
@@ -237,6 +246,12 @@ export function TasksDailyList({ redesign = true }: { redesign?: boolean }) {
           <PillToggle active={f.view === "assigned"} onClick={() => set({ view: "assigned", ownerId: "" })} data-testid="view-assigned">
             Assigned to me
           </PillToggle>
+          {/* v84: shown once someone has picked me as a QC reviewer. */}
+          {(f.view === "review" || reviewCount > 0) && (
+            <PillToggle active={f.view === "review"} onClick={() => set({ view: "review", ownerId: "" })} data-testid="view-review">
+              To review{reviewCount > 0 ? ` (${reviewCount})` : ""}
+            </PillToggle>
+          )}
         </PillGroup>
         {/* v77: export by week, month, or start and end date. */}
         <button type="button" className="csv-button border border-border px-3 py-1.5 text-sm text-ink-muted hover:text-ink" onClick={() => setExporting(true)} data-testid="task-export">

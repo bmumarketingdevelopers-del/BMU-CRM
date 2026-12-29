@@ -145,9 +145,11 @@ export class ClientsManageService implements OnModuleInit {
   async list(me: Me, q: ClientsListQuery): Promise<ClientsListRow[]> {
     assertStaff(me);
     let where: Prisma.ClientOrgWhereInput = { orgId: me.orgId, deletedAt: null };
-    const head = seesAllClients(me) ? null : await headScope(this.prisma, me);
+    // Clients timeline: Client Managers see every client's timeline (and its payments), not only their own.
+    const timelineAll = q.view === 'timeline' && hasRole(me, 'account_manager', 'am_lead', 'hr_ops');
+    const head = seesAllClients(me) || timelineAll ? null : await headScope(this.prisma, me);
     if (head) where = { ...where, id: { in: head.clientIds } };
-    else if (!seesAllClients(me)) {
+    else if (!seesAllClients(me) && !timelineAll) {
       if (!hasRole(me, 'account_manager', 'strategist')) throw new ForbiddenException("You don't have access to the client list");
       const handover = await this.prisma.assignment.findMany({ where: { orgId: me.orgId, targetType: 'client_am', fromUserId: me.id, readAccessUntil: { gt: new Date() } }, select: { targetId: true } });
       if (hasRole(me, 'account_manager')) where = { ...where, OR: [{ amUserId: me.id }, { id: { in: handover.map((h) => h.targetId) } }] };
@@ -157,6 +159,8 @@ export class ClientsManageService implements OnModuleInit {
       }
     }
     where = { ...where, archivedAt: q.archived === 'only' ? { not: null } : q.archived === 'all' ? undefined : null };
+    // Clients timeline (Client 360 → Timeline): one client, within the person's usual client access.
+    if (q.id) where = { AND: [where, { id: q.id }] };
     if (q.am) where = { ...where, amUserId: q.am === 'none' ? null : q.am };
     if (q.health) where = { ...where, health: q.health };
     if (q.industry) where = { ...where, industry: q.industry };

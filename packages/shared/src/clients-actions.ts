@@ -546,7 +546,11 @@ export type ClientsListRow = {
   work?: { deliverables: number; overdue: number; byStatus: Record<string, number>; tasks: number; /** v80: finished work: approved deliverables and completed tasks. */ doneDeliverables?: number; doneTasks?: number };
 };
 /** service: a service name; onboardedFrom / onboardedTo: IST dates (YYYY-MM-DD), both inclusive. */
-export type ClientsListQuery = { q?: string; am?: string; health?: string; industry?: string; branch?: string; status?: string; tag?: string; archived?: string; service?: string; onboardedFrom?: string; onboardedTo?: string; /** v52 */ clientStatus?: string; subService?: string };
+export type ClientsListQuery = {
+  /** Clients timeline: just this one client. */
+  id?: string;
+  /** "timeline": the Clients timeline list, where Client Managers and HR see every client (not only their own). */
+  view?: "timeline"; q?: string; am?: string; health?: string; industry?: string; branch?: string; status?: string; tag?: string; archived?: string; service?: string; onboardedFrom?: string; onboardedTo?: string; /** v52 */ clientStatus?: string; subService?: string };
 
 export type ClientsCreateResult = {
   client: { id: string; name: string };

@@ -27,6 +27,8 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
         ...(me.roles.some((r) => ["sales_manager", "admin", "founder"].includes(r)) ? [{ label: "Discount approvals", href: "/team/approvals" }] : []),
         ...(me.permissions.leads_pipeline?.scope === "all" ? [{ label: "Renewals", href: "/team/renewals" }] : []),
         ...(isClientTeam ? [{ label: "Client 360", href: "/team/clients" }] : []),
+        // Clients timeline (as the Founder has in Command Centre): Client Managers and HR record and correct payments there.
+        ...(me.roles.some((r) => ["founder", "admin", "finance", "am_lead", "account_manager", "hr_ops"].includes(r)) ? [{ label: "Timeline", href: "/team/timeline" }] : []),
         // v43: Client Managers handle their own clients' data requests (export / delete, privacy).
         ...(me.roles.includes("account_manager") ? [{ label: "Client data (DPDP)", href: "/team/client-data" }, { label: "Privacy requests", href: "/team/privacy" }] : []),
         { label: "Tasks", href: "/team/tasks" },

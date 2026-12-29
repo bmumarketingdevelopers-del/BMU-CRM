@@ -13,7 +13,7 @@ export type Client360 = {
   /** v79: startDate / endDate: the project's span (a retainer may have no end). */
   services: { id: string; serviceName: string; tier: string; billingType: string; status: string; currentGate: string; track: GateTrack; approved: number; total: number; startDate?: string | null; endDate?: string | null }[];
   /** Open deliverables (not yet approved). v79: with their project and its kind. */
-  deliverables: { id: string; title: string; status: string; dueAt: string | null; serviceName: string; overdue: boolean; engagementId?: string; billingType?: string; type?: string }[];
+  deliverables: { id: string; title: string; status: string; dueAt: string | null; serviceName: string; overdue: boolean; engagementId?: string; billingType?: string; type?: string; openTasks?: number }[];
   /**
    * v80: the client's tasks for the Overview calendar: every task anyone added for this client (on its projects, its
    * deliverables, or picked by name). date: its due day (IST), else the day it was added.
@@ -45,6 +45,22 @@ export const clientDeliverableCreateSchema = z.object({
   dueAt: isoDay,
 });
 export type ClientDeliverableCreate = z.input<typeof clientDeliverableCreateSchema>;
+
+/** v84: fix a deliverable's name, kind or due date from Client 360 → Work (the project stays the same). */
+export const clientDeliverableUpdateSchema = z.object({
+  title: z.string().trim().min(2, "Write what the deliverable is").max(200).optional(),
+  type: z.enum(DELIVERABLE_TYPES).optional(),
+  dueAt: isoDay.optional(),
+});
+export type ClientDeliverableUpdate = z.input<typeof clientDeliverableUpdateSchema>;
+
+/** v84: remove a deliverable (archived, kept for reports); its open tasks are cancelled with the same reason. */
+export const clientDeliverableRemoveSchema = z.object({
+  reason: z.string().trim().min(3, "Say why it is being removed").max(300),
+});
+export type ClientDeliverableRemove = z.input<typeof clientDeliverableRemoveSchema>;
+/** v84: deliverables at or past these steps can be edited but not removed. */
+export const DELIVERABLE_LOCKED_STATUSES = ["in_qc", "qc_passed", "ready_for_client", "approved", "scheduled", "published"] as const;
 
 // ---------------------------------------------------------------------------
 // Calendar (team)

@@ -27,6 +27,12 @@ import {
 } from '@bmu/shared';
 import {
   cancelInvoiceSchema,
+  changeDueDateSchema,
+  clientPaymentEntrySchema,
+  type ClientPaymentEntryInput,
+  editPaymentSchema,
+  PAYMENT_METHODS,
+  opsCanCreateInvoice,
   createCreditNoteSchema,
   createPayoutSchema,
   markPayoutPaidSchema,
@@ -37,13 +43,17 @@ import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { InvoiceEvents } from '../service/invoice-events.js';
-import { assertFinanceRead, assertFinanceWrite, canWriteFinance } from './access.js';
+import { assertFinanceRead, assertFinanceWrite, assertTimelineEdit, assertTimelineMoney, canTimelineEdit, canWriteFinance } from './access.js';
 import { isoDay, monthLabel, startOfMonth } from './ist.js';
 import { isBillable, loadLedger, toRow, type LedgerInvoice } from './ledger.js';
 import { tallyXml, zohoInvoiceRows, zohoPaymentRows } from './accounting-formats.js';
 import { invoiceHeld, readInvoiceBranding } from '../service/invoice-branding.service.js';
 
 const TDS_RATE = 0.1;
+/** A @db.Date column as YYYY-MM-DD (stored at UTC midnight). */
+const isoDayUtc = (d: Date) => d.toISOString().slice(0, 10);
+/** Payments recorded by hand (and TDS lines), which the Clients timeline may correct. */
+const OFFLINE_METHODS: string[] = [...PAYMENT_METHODS, 'tds'];
 
 /** Finance desk: invoices, offline payments, cancellations, credit notes, creator payouts, GST and accounting exports. */
 @Injectable()
@@ -177,11 +187,16 @@ export class FinanceService implements OnModuleInit {
   /** Offline payment (bank, UPI, cash, cheque). Idempotent by reference; marks the invoice paid once fully settled. */
   async recordPayment(me: Me, id: string, body: unknown, ip?: string) {
     assertFinanceWrite(me);
-    const input: RecordPayment = parse(recordPaymentSchema, body);
+    await this.applyPayment(me, id, parse(recordPaymentSchema, body), ip);
+    return this.invoice(me, id);
+  }
+
+  /** The payment itself, shared by the finance desk and the Clients timeline. Returns false for a repeated reference. */
+  private async applyPayment(me: Me, id: string, input: RecordPayment, ip?: string) {
     const inv = await this.ledgerOne(me, id);
     const ref = input.ref.trim();
     const existing = await this.prisma.payment.findFirst({ where: { orgId: me.orgId, invoiceId: id, ref } });
-    if (existing) return this.invoice(me, id);
+    if (existing) return false;
     if (!['issued', 'partially_paid', 'overdue'].includes(inv.status)) throw new BadRequestException('This invoice is not open for payment');
     const tds = input.tdsPaise ?? 0;
     if (input.amountPaise + tds > inv.balancePaise) throw new BadRequestException(`That is more than the balance due (${formatINR(inv.balancePaise)})`);
@@ -191,15 +206,15 @@ export class FinanceService implements OnModuleInit {
     const status = settled ? 'paid' : 'partially_paid';
     // v18: TDS the client deducted is its own "tds" line, so every balance calculation counts it without changes.
     const [payment] = await this.prisma.$transaction([
-      this.prisma.payment.create({ data: { orgId: me.orgId, invoiceId: id, amountPaise: input.amountPaise, method: input.method, ref, at } }),
-      ...(tds > 0 ? [this.prisma.payment.create({ data: { orgId: me.orgId, invoiceId: id, amountPaise: tds, method: 'tds', ref: `${ref}-tds`, at } })] : []),
+      this.prisma.payment.create({ data: { orgId: me.orgId, invoiceId: id, amountPaise: input.amountPaise, method: input.method, ref, at, recordedById: me.id } }),
+      ...(tds > 0 ? [this.prisma.payment.create({ data: { orgId: me.orgId, invoiceId: id, amountPaise: tds, method: 'tds', ref: `${ref}-tds`, at, recordedById: me.id } })] : []),
       this.prisma.invoice.update({ where: { id }, data: { status } }),
     ]);
     await this.audit.log(me, 'invoice.payment_recorded', 'Invoice', id, { status: inv.status }, { paymentId: payment.id, amountPaise: input.amountPaise, tdsPaise: tds, method: input.method, ref, status }, ip);
     // v10: a manual payment that settles the invoice starts the same follow-ups as an online one
     // (extra request → work task, project balance → Gate 5 / files released).
     if (settled) await this.events.paid(inv);
-    return this.invoice(me, id);
+    return true;
   }
 
   async cancel(me: Me, id: string, body: unknown, ip?: string) {
@@ -249,12 +264,170 @@ export class FinanceService implements OnModuleInit {
 
   /** Clients timeline: one client's payment days (what was paid, when) and the due dates still unpaid. */
   async clientPaymentDates(me: Me, clientId: string): Promise<ClientPaymentDates> {
-    assertFinanceRead(me);
-    const ledger = await loadLedger(this.prisma, me.orgId, { clientOrgId: clientId });
+    assertTimelineMoney(me);
+    const [ledger, drafts, entries] = await Promise.all([
+      loadLedger(this.prisma, me.orgId, { clientOrgId: clientId }),
+      this.prisma.invoice.count({ where: { orgId: me.orgId, clientOrgId: clientId, status: 'draft' } }),
+      this.prisma.clientPaymentEntry.findMany({ where: { orgId: me.orgId, clientOrgId: clientId, deletedAt: null }, orderBy: { date: 'desc' } }),
+    ]);
+    const names = await this.userNames(entries.map((e) => e.updatedById ?? e.createdById).filter((x): x is string => !!x));
+    const today = isoDay(new Date());
     return {
-      paid: ledger.flatMap((i) => i.payments.map((p) => ({ date: isoDay(p.at), amountPaise: p.amountPaise, invoiceNumber: i.number, method: p.method }))),
-      due: ledger.filter((i) => i.balancePaise > 0).map((i) => ({ date: isoDay(i.dueDate), balancePaise: i.balancePaise, invoiceNumber: i.number, overdue: i.displayStatus === 'overdue' })),
+      entries: entries.map((e) => {
+        const date = isoDayUtc(e.date);
+        return { id: e.id, kind: e.kind === 'due' ? 'due' : 'paid', date, amountPaise: e.amountPaise, method: e.method, ref: e.ref, note: e.note, overdue: e.kind === 'due' && date < today, by: names.get(e.updatedById ?? e.createdById ?? '') ?? null };
+      }),
+      invoices: { issued: ledger.filter((i) => i.status !== 'void').length, drafts },
+      canCreateInvoice: opsCanCreateInvoice(me),
+      paid: ledger.flatMap((i) =>
+        i.payments.map((p) => ({ id: p.id, invoiceId: i.id, date: isoDay(p.at), amountPaise: p.amountPaise, invoiceNumber: i.number, method: p.method, ref: p.ref, editable: OFFLINE_METHODS.includes(p.method) && i.status !== 'void' })),
+      ),
+      due: ledger.filter((i) => i.balancePaise > 0).map((i) => ({ invoiceId: i.id, date: isoDay(i.dueDate), balancePaise: i.balancePaise, invoiceNumber: i.number, overdue: i.displayStatus === 'overdue' })),
+      canEdit: canTimelineEdit(me),
     };
+  }
+
+  /** Clients timeline: an offline payment recorded by Finance, HR or a Client Manager. */
+  async timelineRecordPayment(me: Me, invoiceId: string, body: unknown, ip?: string) {
+    assertTimelineEdit(me);
+    const input = parse(recordPaymentSchema, body);
+    const inv = await this.ledgerOne(me, invoiceId);
+    if (!(await this.applyPayment(me, invoiceId, input, ip))) throw new BadRequestException(`A payment with reference ${input.ref.trim()} is already recorded on invoice ${inv.number}`);
+    const what = `${formatINR(input.amountPaise)} ${paymentMethodLabels[input.method] ?? input.method} on invoice ${inv.number} (${inv.clientOrg?.name ?? 'no client'})`;
+    await this.tellFinance(me, invoiceId, 'Payment recorded', `${me.name} recorded ${what} from the Clients timeline.`);
+    return { message: `Payment of ${formatINR(input.amountPaise)} recorded on ${inv.number}` };
+  }
+
+  /**
+   * Clients timeline: correct a recorded offline payment (amount, date, method or reference). Online (Razorpay) and
+   * test payments are left to the gateway. The invoice's paid / part paid status follows the new total.
+   */
+  async timelineEditPayment(me: Me, paymentId: string, body: unknown, ip?: string) {
+    assertTimelineEdit(me);
+    const input = parse(editPaymentSchema, body);
+    const p = await this.prisma.payment.findFirst({ where: { id: paymentId, orgId: me.orgId } });
+    if (!p) throw new NotFoundException('Payment not found');
+    if (!OFFLINE_METHODS.includes(p.method)) throw new BadRequestException('Online payments are changed by the payment gateway, not here. Ask Finance to issue a credit note or refund.');
+    const inv = await this.ledgerOne(me, p.invoiceId);
+    if (inv.status === 'void') throw new BadRequestException(`Invoice ${inv.number} is cancelled`);
+    const method = input.method ?? p.method;
+    if ((p.method === 'tds') !== (method === 'tds')) throw new BadRequestException('A TDS line stays TDS, and a payment cannot become TDS. Record the TDS as its own payment.');
+    const amountPaise = input.amountPaise ?? p.amountPaise;
+    const ref = input.ref ?? p.ref;
+    const at = input.at ? new Date(`${input.at}T12:00:00+05:30`) : p.at;
+    if (at.getTime() > Date.now() + 86_400_000) throw new BadRequestException('Payment date cannot be in the future');
+    if (ref && ref !== p.ref && (await this.prisma.payment.findFirst({ where: { orgId: me.orgId, invoiceId: p.invoiceId, ref, id: { not: p.id } } }))) {
+      throw new BadRequestException(`Another payment on ${inv.number} already has reference ${ref}`);
+    }
+    const before = { amountPaise: p.amountPaise, method: p.method, ref: p.ref, at: isoDay(p.at) };
+    const after = { amountPaise, method, ref, at: isoDay(at) };
+    const changed = (Object.keys(after) as (keyof typeof after)[]).filter((k) => after[k] !== before[k]);
+    if (!changed.length) return { message: 'Nothing to change' };
+    const paidPaise = inv.paidPaise - p.amountPaise + amountPaise;
+    if (paidPaise + inv.creditedPaise > inv.totalPaise) throw new BadRequestException(`That is more than invoice ${inv.number} (${formatINR(inv.totalPaise - inv.creditedPaise)} after credit notes)`);
+    const settled = paidPaise + inv.creditedPaise >= inv.totalPaise;
+    const status = settled ? 'paid' : paidPaise > 0 ? 'partially_paid' : 'issued';
+    await this.prisma.$transaction([
+      this.prisma.payment.update({ where: { id: p.id }, data: { amountPaise, method, ref, at } }),
+      this.prisma.invoice.update({ where: { id: inv.id }, data: { status } }),
+    ]);
+    await this.audit.log(me, 'invoice.payment_corrected', 'Invoice', inv.id, { paymentId: p.id, ...before, status: inv.status }, { paymentId: p.id, ...after, status, reason: input.reason }, ip);
+    // Newly settled: the same follow-ups as any payment that settles an invoice.
+    if (settled && inv.status !== 'paid') await this.events.paid(inv);
+    const label: Record<string, string> = { amountPaise: 'amount', method: 'method', ref: 'reference', at: 'date' };
+    const diff = changed.map((k) => (k === 'amountPaise' ? `amount ${formatINR(before.amountPaise)} → ${formatINR(amountPaise)}` : `${label[k]} ${before[k] ?? 'none'} → ${after[k] ?? 'none'}`)).join(', ');
+    const reopened = inv.status === 'paid' && !settled ? ` ${inv.number} is no longer fully paid: ${formatINR(inv.totalPaise - inv.creditedPaise - paidPaise)} is due again.` : '';
+    await this.tellFinance(me, inv.id, 'Payment corrected', `${me.name} corrected a payment on invoice ${inv.number} (${inv.clientOrg?.name ?? 'no client'}): ${diff}. Reason: ${input.reason}.${reopened}`);
+    return { message: `Payment corrected: ${diff}.${reopened}` };
+  }
+
+  /** Clients timeline: move an unpaid invoice's due date (it is overdue from the day after). */
+  async timelineChangeDueDate(me: Me, invoiceId: string, body: unknown, ip?: string) {
+    assertTimelineEdit(me);
+    const input = parse(changeDueDateSchema, body);
+    const inv = await this.ledgerOne(me, invoiceId);
+    if (inv.balancePaise <= 0) throw new BadRequestException(`Nothing is due on invoice ${inv.number}`);
+    if (input.dueDate < isoDay(inv.createdAt)) throw new BadRequestException(`The due date cannot be before the invoice date (${isoDay(inv.createdAt)})`);
+    const from = isoDay(inv.dueDate);
+    if (from === input.dueDate) return { message: 'Nothing to change' };
+    const dueDate = new Date(`${input.dueDate}T12:00:00+05:30`);
+    // A stored "overdue" goes back to unpaid / part paid; the ledger works out overdue from the new date.
+    const status = inv.status === 'overdue' ? (inv.paidPaise > 0 ? 'partially_paid' : 'issued') : inv.status;
+    await this.prisma.invoice.update({ where: { id: inv.id }, data: { dueDate, status } });
+    await this.audit.log(me, 'invoice.due_date_changed', 'Invoice', inv.id, { dueDate: from, status: inv.status }, { dueDate: input.dueDate, status, reason: input.reason }, ip);
+    await this.tellFinance(me, inv.id, 'Due date changed', `${me.name} moved the due date of invoice ${inv.number} (${inv.clientOrg?.name ?? 'no client'}, ${formatINR(inv.balancePaise)} due) from ${from} to ${input.dueDate}. Reason: ${input.reason}.`);
+    return { message: `${inv.number} is now due on ${input.dueDate}` };
+  }
+
+  /** A change made outside the finance desk (HR, Client Managers) is sent to the Founder, Branch Manager and Finance. */
+  private async tellFinance(me: Me, invoiceId: string | null, title: string, body: string) {
+    if (canWriteFinance(me)) return;
+    const people = await this.prisma.user.findMany({
+      where: { orgId: me.orgId, type: 'staff', status: 'active', deletedAt: null, id: { not: me.id }, roles: { some: { role: { baseRole: { in: ['founder', 'admin', 'finance'] } } } } },
+      select: { id: true },
+    });
+    if (!people.length) return;
+    await saveNotices(this.prisma, people.map((u) => ({ orgId: me.orgId, userId: u.id, kind: 'payment_changed', title, body, link: invoiceId ? `/admin/finance/invoices/${invoiceId}` : '/admin/timeline' })));
+  }
+
+  // -------------------------------------------------------------------------
+  // v85 Clients timeline: payments entered by hand (no invoice)
+
+  private async entryClient(me: Me, clientId: string) {
+    const c = await this.prisma.clientOrg.findFirst({ where: { id: clientId, orgId: me.orgId, deletedAt: null }, select: { id: true, name: true } });
+    if (!c) throw new NotFoundException('Client not found');
+    return c;
+  }
+
+  private async ownEntry(me: Me, id: string) {
+    const e = await this.prisma.clientPaymentEntry.findFirst({ where: { id, orgId: me.orgId, deletedAt: null } });
+    if (!e) throw new NotFoundException('Entry not found');
+    return e;
+  }
+
+  /** The stored fields of an entry: a payment due keeps no method or reference. */
+  private entryData(input: ClientPaymentEntryInput) {
+    if (input.kind === 'paid' && input.date > isoDay(new Date())) throw new BadRequestException('A payment received cannot be dated in the future. Enter it as a payment due instead.');
+    const paid = input.kind === 'paid';
+    return { kind: input.kind, amountPaise: input.amountPaise, date: new Date(`${input.date}T00:00:00Z`), method: paid ? (input.method ?? null) : null, ref: paid ? input.ref || null : null, note: input.note || null };
+  }
+
+  private entryLabel(e: { kind: string; amountPaise: number; date: Date; method: string | null }) {
+    return `${e.kind === 'paid' ? 'payment received' : 'payment due'} of ${formatINR(e.amountPaise)}${e.method ? ` (${paymentMethodLabels[e.method] ?? e.method})` : ''} on ${e.date.toISOString().slice(0, 10)}`;
+  }
+
+  async timelineAddEntry(me: Me, clientId: string, body: unknown, ip?: string) {
+    assertTimelineEdit(me);
+    const c = await this.entryClient(me, clientId);
+    const data = this.entryData(parse(clientPaymentEntrySchema, body));
+    const e = await this.prisma.clientPaymentEntry.create({ data: { ...data, orgId: me.orgId, clientOrgId: c.id, createdById: me.id, updatedById: me.id } });
+    await this.audit.log(me, 'client.payment_entry_added', 'ClientOrg', c.id, undefined, { entryId: e.id, ...data, date: isoDayUtc(data.date) }, ip);
+    await this.tellFinance(me, null, 'Payment entered by hand', `${me.name} entered a ${this.entryLabel(e)} for ${c.name} on the Clients timeline (no invoice).`);
+    return { message: `${e.kind === 'paid' ? 'Payment received' : 'Payment due'} of ${formatINR(e.amountPaise)} added for ${c.name}` };
+  }
+
+  async timelineEditEntry(me: Me, id: string, body: unknown, ip?: string) {
+    assertTimelineEdit(me);
+    const before = await this.ownEntry(me, id);
+    const c = await this.entryClient(me, before.clientOrgId);
+    const data = this.entryData(parse(clientPaymentEntrySchema, body));
+    const same = data.kind === before.kind && data.amountPaise === before.amountPaise && data.date.getTime() === before.date.getTime() && data.method === before.method && data.ref === before.ref && data.note === before.note;
+    if (same) return { message: 'Nothing to change' };
+    const after = await this.prisma.clientPaymentEntry.update({ where: { id }, data: { ...data, updatedById: me.id } });
+    const shape = (e: typeof before) => ({ kind: e.kind, amountPaise: e.amountPaise, date: isoDayUtc(e.date), method: e.method, ref: e.ref, note: e.note });
+    await this.audit.log(me, 'client.payment_entry_changed', 'ClientOrg', c.id, { entryId: id, ...shape(before) }, { entryId: id, ...shape(after) }, ip);
+    await this.tellFinance(me, null, 'Payment entry changed', `${me.name} changed a ${this.entryLabel(before)} for ${c.name} to a ${this.entryLabel(after)} on the Clients timeline (no invoice).`);
+    return { message: before.kind === 'due' && after.kind === 'paid' ? `Marked as received: ${formatINR(after.amountPaise)}` : 'Entry saved' };
+  }
+
+  async timelineRemoveEntry(me: Me, id: string, ip?: string) {
+    assertTimelineEdit(me);
+    const e = await this.ownEntry(me, id);
+    const c = await this.entryClient(me, e.clientOrgId);
+    await this.prisma.clientPaymentEntry.update({ where: { id }, data: { deletedAt: new Date(), updatedById: me.id } });
+    await this.audit.log(me, 'client.payment_entry_removed', 'ClientOrg', c.id, { entryId: id, kind: e.kind, amountPaise: e.amountPaise, date: isoDayUtc(e.date) }, undefined, ip);
+    await this.tellFinance(me, null, 'Payment entry removed', `${me.name} removed a ${this.entryLabel(e)} for ${c.name} from the Clients timeline.`);
+    return { message: 'Entry removed' };
   }
 
   async payments(me: Me): Promise<PaymentsView> {

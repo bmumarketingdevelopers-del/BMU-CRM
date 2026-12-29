@@ -39,11 +39,13 @@ import { CustomFieldsPanel } from "@/components/custom-fields-panel";
 import { AdResults } from "@/components/integrations/ad-results";
 import { ClientWorkTab } from "@/components/clients/client-work-tab";
 import { ClientTaskCalendar } from "@/components/clients/client-task-calendar";
+import { ClientTimelinePanel } from "@/components/clients/client-timeline-calendar";
 
 const TABS = [
   { value: "overview", label: "Overview" },
   { value: "services", label: "Services" },
   { value: "work", label: "Work" },
+  { value: "timeline", label: "Timeline" },
   { value: "requests", label: "Requests" },
   { value: "users", label: "Users" },
   { value: "brands", label: "Brands" },
@@ -343,6 +345,9 @@ export default function Client360Page({ params, searchParams }: { params: Promis
 
       {/* v79: one-time / retainer toggle, List or Calendar, "+ Add deliverable", "+ Add task" on each deliverable. */}
       {tab === "work" && <ClientWorkTab c={c} clientId={id} onChanged={changed} />}
+
+      {/* The Clients timeline calendar, with payments (record, correct, change due date) for Client Managers and HR. */}
+      {tab === "timeline" && <ClientTimelinePanel clientId={id} onChanged={(m) => done(m)} />}
 
       {tab === "requests" && (
         <Panel

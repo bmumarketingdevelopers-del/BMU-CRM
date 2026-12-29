@@ -58,6 +58,19 @@ export class TeamWorkspaceController {
     return this.team.addDeliverable(me, id, body, ip);
   }
 
+  /** v84: fix a deliverable's name, kind or due date. */
+  @Patch('clients/:id/deliverables/:did')
+  updateDeliverable(@CurrentUser() me: Me, @Param('id') id: string, @Param('did') did: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.team.updateDeliverable(me, id, did, body, ip);
+  }
+
+  /** v84: remove a deliverable (archived; its open tasks are cancelled). */
+  @Post('clients/:id/deliverables/:did/remove')
+  @HttpCode(200)
+  removeDeliverable(@CurrentUser() me: Me, @Param('id') id: string, @Param('did') did: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.team.removeDeliverable(me, id, did, body, ip);
+  }
+
   @Get('calendar')
   calendar(@CurrentUser() me: Me, @Query('month') month?: string, @Query('view') view?: string) {
     return this.team.calendar(me, month, view === 'team' ? 'team' : 'mine');

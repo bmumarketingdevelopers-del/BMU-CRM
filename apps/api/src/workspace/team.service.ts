@@ -14,6 +14,9 @@ import { personRoleTitle,
   type Client360,
   type ClientsCalendar,
   clientDeliverableCreateSchema,
+  clientDeliverableRemoveSchema,
+  clientDeliverableUpdateSchema,
+  DELIVERABLE_LOCKED_STATUSES,
   type GateTrack,
   type LeaveRequestInput,
   type LeaveRequestView,
@@ -107,6 +110,86 @@ export class TeamWorkspaceService {
     return { id: d.id, message: `${d.title} added to ${e.service.name}. Use "Add task" on it to assign the work.` };
   }
 
+  /** v84: the client's deliverable, for the people who may add deliverables to this client (same rule as addDeliverable). */
+  private async ownDeliverable(me: Me, clientId: string, id: string) {
+    assertStaff(me);
+    const d = await this.prisma.deliverable.findFirst({
+      where: { id, orgId: me.orgId, archivedAt: null, cycle: { engagement: { clientOrgId: clientId, deletedAt: null } } },
+      include: { cycle: { include: { engagement: { include: { clientOrg: { select: { amUserId: true } }, service: { select: { name: true } } } } } } },
+    });
+    if (!d) throw new NotFoundException('Deliverable not found for this client');
+    if (!hasRole(me, 'founder', 'admin', 'am_lead') && d.cycle.engagement.clientOrg.amUserId !== me.id) throw new ForbiddenException("Only the client's Client Manager, the Founder or a Branch Manager can change deliverables");
+    return d;
+  }
+
+  /**
+   * v84: fix a deliverable's name, kind or due date. On a monthly retainer a due date in another month moves it to
+   * that month's cycle (made if it doesn't exist yet), as when it is added. Tasks made from it keep their own deadlines.
+   */
+  async updateDeliverable(me: Me, clientId: string, id: string, body: unknown, ip?: string): Promise<{ id: string; message: string }> {
+    const input = parse(clientDeliverableUpdateSchema, body);
+    const d = await this.ownDeliverable(me, clientId, id);
+    const e = d.cycle.engagement;
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+    const data: Prisma.DeliverableUncheckedUpdateInput = {};
+    if (input.title !== undefined && input.title !== d.title) {
+      before.title = d.title;
+      after.title = data.title = input.title;
+    }
+    if (input.type !== undefined && input.type !== d.type) {
+      before.type = d.type;
+      after.type = data.type = input.type;
+    }
+    const oldDay = d.dueAt ? istDate(d.dueAt) : null;
+    if (input.dueAt !== undefined && input.dueAt !== oldDay) {
+      before.dueAt = oldDay;
+      after.dueAt = input.dueAt;
+      data.dueAt = new Date(`${input.dueAt}T18:30:00+05:30`);
+      if (e.billingType === 'monthly' && d.cycle.period !== 'project' && d.cycle.period !== input.dueAt.slice(0, 7)) {
+        const period = input.dueAt.slice(0, 7);
+        const cycle = await this.prisma.cycle.upsert({
+          where: { engagementId_period: { engagementId: e.id, period } },
+          update: {},
+          create: { orgId: me.orgId, engagementId: e.id, period, status: 'production', startedBy: me.id },
+        });
+        before.cycle = d.cycle.period;
+        after.cycle = period;
+        data.cycleId = cycle.id;
+      }
+    }
+    if (!Object.keys(data).length) return { id: d.id, message: 'Nothing to change' };
+    await this.prisma.deliverable.update({ where: { id: d.id }, data });
+    await this.audit.log(me, 'deliverable.updated', 'Deliverable', d.id, before, { ...after, manual: true }, ip);
+    return { id: d.id, message: `${(after.title as string | undefined) ?? d.title} updated` };
+  }
+
+  /**
+   * v84: remove a deliverable. It is archived (hidden, kept for reports and the history), and its open tasks are
+   * cancelled with the same reason (their owners are told). Work already in QC, approved, scheduled or published
+   * can't be removed.
+   */
+  async removeDeliverable(me: Me, clientId: string, id: string, body: unknown, ip?: string): Promise<{ id: string; message: string; cancelledTasks: number }> {
+    const { reason } = parse(clientDeliverableRemoveSchema, body);
+    const d = await this.ownDeliverable(me, clientId, id);
+    if ((DELIVERABLE_LOCKED_STATUSES as readonly string[]).includes(d.status)) throw new BadRequestException(`${d.title} is already ${d.status.replace(/_/g, ' ')}: it can be edited but not removed`);
+    const open = await this.prisma.task.findMany({ where: { orgId: me.orgId, deliverableId: d.id, archivedAt: null, status: { in: OPEN } }, select: { id: true, title: true, status: true, ownerId: true } });
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.deliverable.update({ where: { id: d.id }, data: { archivedAt: now, archivedReason: reason } }),
+      this.prisma.task.updateMany({ where: { id: { in: open.map((t) => t.id) } }, data: { status: 'cancelled' } }),
+    ]);
+    await this.audit.log(me, 'deliverable.removed', 'Deliverable', d.id, { status: d.status }, { archivedAt: now.toISOString(), reason, cancelledTasks: open.length, manual: true }, ip);
+    for (const t of open) await this.audit.log(me, 'task.cancelled', 'Task', t.id, { status: t.status }, { status: 'cancelled', reason: `Deliverable removed: ${reason}` }, ip);
+    const owners = [...new Set(open.map((t) => t.ownerId).filter((x): x is string => !!x && x !== me.id))];
+    if (owners.length)
+      await saveNotices(
+        this.prisma,
+        owners.map((userId) => ({ orgId: me.orgId, userId, kind: 'task_cancelled', title: `Work cancelled: ${d.title}`, body: `${me.name} removed this deliverable (${reason}). Its open tasks were cancelled, so you don't need to do them.`, link: '/team/tasks' })),
+      );
+    return { id: d.id, cancelledTasks: open.length, message: `${d.title} removed${open.length ? ` · ${open.length} open task${open.length > 1 ? 's' : ''} cancelled` : ''}` };
+  }
+
   /**
    * v81: the all-clients work calendar on the Client 360 list: every task for the clients this person sees (leadership:
    * all; a Client Manager: their own), due between from and to (IST days; at most 400 days apart).
@@ -193,10 +276,13 @@ export class TeamWorkspaceService {
     // v80: the client's tasks (on its projects, its deliverables, or picked by name) for the Overview calendar.
     const clientTasks = await this.prisma.task.findMany({
       where: { orgId: me.orgId, archivedAt: null, isDraft: false, kind: { in: ['work', 'planning'] }, status: { not: 'cancelled' }, OR: [{ engagementId: { in: engagementIds } }, { deliverable: { cycle: { engagementId: { in: engagementIds } } } }, { clientOrgId: c.id }] },
-      select: { id: true, title: true, status: true, deadline: true, createdAt: true, priority: true, ownerId: true, createdById: true, engagementId: true, owner: { select: { name: true } }, deliverable: { select: { title: true, cycle: { select: { engagementId: true } } } } },
+      select: { id: true, title: true, status: true, deadline: true, createdAt: true, priority: true, ownerId: true, createdById: true, engagementId: true, deliverableId: true, owner: { select: { name: true } }, deliverable: { select: { title: true, cycle: { select: { engagementId: true } } } } },
       orderBy: { deadline: 'asc' },
       take: 1500,
     });
+    // v84: open tasks per deliverable (Remove warns that they will be cancelled).
+    const openByDeliverable = new Map<string, number>();
+    for (const t of clientTasks) if (t.deliverableId && OPEN.includes(t.status)) openByDeliverable.set(t.deliverableId, (openByDeliverable.get(t.deliverableId) ?? 0) + 1);
     const taskPeople = new Map((await this.prisma.user.findMany({ where: { id: { in: [...new Set(clientTasks.map((t) => t.createdById).filter((x): x is string => !!x))] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
 
     const [requests, openRequests, invoices, messages, lastClientMessage, files] = await Promise.all([
@@ -259,7 +345,7 @@ export class TeamWorkspaceService {
         .filter((d) => !d.archivedAt && !(APPROVED_DELIVERABLE as readonly string[]).includes(d.status))
         .sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
         .slice(0, 300)
-        .map((d) => ({ id: d.id, title: d.title, status: d.status, dueAt: d.dueAt?.toISOString() ?? null, serviceName: d.serviceName, overdue: !!d.dueAt && d.dueAt < now, engagementId: d.engagementId, billingType: d.billingType, type: d.type })),
+        .map((d) => ({ id: d.id, title: d.title, status: d.status, dueAt: d.dueAt?.toISOString() ?? null, serviceName: d.serviceName, overdue: !!d.dueAt && d.dueAt < now, engagementId: d.engagementId, billingType: d.billingType, type: d.type, openTasks: openByDeliverable.get(d.id) ?? 0 })),
       // v80: the Overview calendar: every task anyone added for this client, on its due day.
       tasks: clientTasks.map((t) => {
         const eng = c.engagements.find((e) => e.id === (t.engagementId ?? t.deliverable?.cycle.engagementId));

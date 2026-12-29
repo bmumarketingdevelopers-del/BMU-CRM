@@ -20,7 +20,7 @@ export class ActionsJobsService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this.job = startJob({ name: 'actions.jobs', hint: 'Approval expiry, recurring tasks, not-started alerts, leave cover', everyMs: EVERY_MS, firstAfterMs: 30_000, flags: ['ACTIONS_JOBS_DISABLED'], run: () => this.tick() });
+    this.job = startJob({ name: 'actions.jobs', hint: 'Approval expiry, recurring tasks, not-started alerts, leave cover, overdue reminders, end-of-day task check', everyMs: EVERY_MS, firstAfterMs: 30_000, flags: ['ACTIONS_JOBS_DISABLED'], run: () => this.tick() });
     if (this.job) this.log.log('Action jobs started (approval expiry, recurring tasks, not-started alerts, leave cover every 10 minutes)');
   }
 
@@ -39,6 +39,9 @@ export class ActionsJobsService implements OnModuleInit, OnModuleDestroy {
         ['recurringCreated', () => this.tasks.generateAll(now, orgId)],
         ['notStartedAlerts', () => this.tasks.notStartedAlerts(now, orgId)],
         ['leaveCoverSuggestions', () => this.tasks.leaveCoverSuggestions(now, orgId)],
+        // v84: the morning overdue reminder (owner and assigner) and the end-of-day "update your tasks" check.
+        ['overdueReminders', () => this.tasks.overdueReminders(now, orgId)],
+        ['endOfDayCheck', () => this.tasks.endOfDayCheck(now, orgId)],
       ] as const) {
         try {
           results[name] = await job();

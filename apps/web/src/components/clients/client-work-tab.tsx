@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import Link from "next/link";
-import { DELIVERABLE_TYPES, deliverableStatusLabels, deliverableTypeLabels, type Client360, type DeliverableStatus } from "@bmu/shared";
+import { DELIVERABLE_LOCKED_STATUSES, DELIVERABLE_TYPES, deliverableStatusLabels, deliverableTypeLabels, type Client360, type DeliverableStatus } from "@bmu/shared";
 import { api } from "@/lib/api";
 import { useActions } from "@/components/actions/actions-provider";
 import { ActionDialog, Field, inputCls } from "@/components/actions/action-drawer";
@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui";
 import { Panel } from "@/components/dash";
 
 type Kind = "one_time" | "monthly";
+type Deliverable = Client360["deliverables"][number];
 const kindOf = (billingType: string | undefined): Kind => (billingType === "monthly" ? "monthly" : "one_time");
 const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const todayIst = () => istDay(new Date().toISOString());
@@ -31,11 +32,20 @@ export function ClientWorkTab({ c, clientId, onChanged }: { c: Client360; client
   const { notify, openNew, canNew } = useActions();
   // v81: no One-time / Monthly toggle here (it filters the client list instead): every project's work, together.
   const [adding, setAdding] = useState<{ date?: string } | null>(null);
+  const [editing, setEditing] = useState<Deliverable>();
+  const [removing, setRemoving] = useState<Deliverable>();
   const services = c.services;
   const open = c.deliverables;
   const canAssign = canNew("task");
+  const saved = (m: string) => {
+    setAdding(null);
+    setEditing(undefined);
+    setRemoving(undefined);
+    notify(m);
+    onChanged();
+  };
 
-  const addTask = (d: Client360["deliverables"][number]) =>
+  const addTask = (d: Deliverable) =>
     openNew("task", { clientId, engagementId: d.engagementId, deliverableId: d.id, title: d.title, deadline: d.dueAt ? istDay(d.dueAt) : undefined }, () => onChanged());
 
   const action = (
@@ -54,38 +64,51 @@ export function ClientWorkTab({ c, clientId, onChanged }: { c: Client360; client
         {!services.length ? (
           <p className="px-5 py-8 text-center text-sm text-ink-muted">This client has no projects yet.</p>
         ) : (
-          <DeliverableList rows={open} canAssign={canAssign} onAddTask={addTask} />
+          <DeliverableList rows={open} canAssign={canAssign} canChange={!!c.canAddDeliverable} onAddTask={addTask} onEdit={setEditing} onRemove={setRemoving} />
         )}
       </Panel>
 
-      {adding && (
-        <AddDeliverableDialog
-          clientId={clientId}
-          services={services}
-          date={adding.date}
-          onClose={() => setAdding(null)}
-          onDone={(m) => {
-            setAdding(null);
-            notify(m);
-            onChanged();
-          }}
-        />
-      )}
+      {adding && <AddDeliverableDialog clientId={clientId} services={services} date={adding.date} onClose={() => setAdding(null)} onDone={saved} />}
+      {editing && <AddDeliverableDialog clientId={clientId} services={services} editing={editing} onClose={() => setEditing(undefined)} onDone={saved} />}
+      {removing && <RemoveDeliverableDialog clientId={clientId} d={removing} onClose={() => setRemoving(undefined)} onDone={saved} />}
     </div>
   );
 }
 
-/** Open deliverables: name and project, status, due date, and "+ Add task" beside the date. */
-function DeliverableList({ rows, canAssign, onAddTask }: { rows: Client360["deliverables"]; canAssign: boolean; onAddTask: (d: Client360["deliverables"][number]) => void }) {
+/** v84: Edit / Remove on a deliverable row (Remove is off once the work is in QC or later). */
+function RowMenu({ d, onEdit, onRemove }: { d: Deliverable; onEdit: () => void; onRemove: () => void }) {
+  const [open, setOpen] = useState(false);
+  const locked = (DELIVERABLE_LOCKED_STATUSES as readonly string[]).includes(d.status);
+  return (
+    <span className="relative inline-block">
+      <button type="button" className="rounded-full border border-border px-2.5 py-1 text-xs leading-none hover:border-ink" aria-label={`More for ${d.title}`} aria-expanded={open} onClick={() => setOpen((x) => !x)} onBlur={(e) => !e.currentTarget.parentElement?.contains(e.relatedTarget) && setOpen(false)} data-testid="deliverable-menu">
+        ⋯
+      </button>
+      {open && (
+        <span role="menu" className="absolute top-full right-0 z-20 mt-1 flex w-36 flex-col overflow-hidden rounded-xl border border-border bg-surface-raised text-left text-sm shadow-lg">
+          <button type="button" role="menuitem" onMouseDown={(e) => e.preventDefault()} className="px-3 py-2 text-left hover:bg-surface" onClick={() => (setOpen(false), onEdit())} data-testid="deliverable-edit">
+            Edit
+          </button>
+          <button type="button" role="menuitem" onMouseDown={(e) => e.preventDefault()} className="px-3 py-2 text-left text-red hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40" disabled={locked} title={locked ? `It is already ${statusLabel(d.status)}: it can be edited but not removed` : undefined} onClick={() => (setOpen(false), onRemove())} data-testid="deliverable-remove">
+            Remove
+          </button>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Open deliverables: name and project, status, due date, "+ Add task" beside the date, and Edit / Remove. */
+function DeliverableList({ rows, canAssign, canChange, onAddTask, onEdit, onRemove }: { rows: Deliverable[]; canAssign: boolean; canChange: boolean; onAddTask: (d: Deliverable) => void; onEdit: (d: Deliverable) => void; onRemove: (d: Deliverable) => void }) {
   if (!rows.length) return <p className="px-5 py-8 text-center text-sm text-ink-muted">Nothing in progress.</p>;
-  const cols = "md:grid-cols-[minmax(0,1fr)_10rem_6rem_8rem]";
+  const cols = "md:grid-cols-[minmax(0,1fr)_10rem_6rem_10rem]";
   return (
     <div>
       <div className={`hidden gap-4 border-b border-border px-5 py-3 text-xs font-medium tracking-wide text-ink-muted uppercase md:grid ${cols}`}>
         <span>Deliverable</span>
         <span>Status</span>
         <span className="text-right">Due</span>
-        <span className="text-right">Assign</span>
+        <span className="text-right">Actions</span>
       </div>
       <ul>
         {rows.map((d) => (
@@ -98,12 +121,13 @@ function DeliverableList({ rows, canAssign, onAddTask }: { rows: Client360["deli
               <Badge tone={statusTone(d.status)}>{statusLabel(d.status)}</Badge>
             </span>
             <span className={`text-right ${d.overdue ? "font-medium text-red" : ""}`}>{d.dueAt ? fmtDay.format(new Date(d.dueAt)) : "—"}</span>
-            <span className="row-start-2 text-right md:row-start-auto">
+            <span className="row-start-2 flex items-center justify-end gap-1.5 md:row-start-auto">
               {canAssign && (
                 <button type="button" className="rounded-full border border-border px-3 py-1 text-xs font-medium whitespace-nowrap hover:border-ink" onClick={() => onAddTask(d)} data-testid="deliverable-add-task">
                   + Add task
                 </button>
               )}
+              {canChange && <RowMenu d={d} onEdit={() => onEdit(d)} onRemove={() => onRemove(d)} />}
             </span>
           </li>
         ))}
@@ -112,12 +136,15 @@ function DeliverableList({ rows, canAssign, onAddTask }: { rows: Client360["deli
   );
 }
 
-/** "+ Add deliverable": project, name, kind, due date. */
-function AddDeliverableDialog({ clientId, services, date, onClose, onDone }: { clientId: string; services: Client360["services"]; date?: string; onClose: () => void; onDone: (message: string) => void }) {
-  const [engagementId, setEngagementId] = useState(services[0]?.id ?? "");
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState<(typeof DELIVERABLE_TYPES)[number]>("design");
-  const [dueAt, setDueAt] = useState(date ?? todayIst());
+type DeliverableType = (typeof DELIVERABLE_TYPES)[number];
+const asType = (t: string | undefined): DeliverableType => ((DELIVERABLE_TYPES as readonly string[]).includes(t ?? "") ? (t as DeliverableType) : "other");
+
+/** "+ Add deliverable": project, name, kind, due date. v84: also Edit (same form, the project can't change). */
+function AddDeliverableDialog({ clientId, services, date, editing, onClose, onDone }: { clientId: string; services: Client360["services"]; date?: string; editing?: Deliverable; onClose: () => void; onDone: (message: string) => void }) {
+  const [engagementId, setEngagementId] = useState(editing?.engagementId ?? services[0]?.id ?? "");
+  const [title, setTitle] = useState(editing?.title ?? "");
+  const [type, setType] = useState<DeliverableType>(editing ? asType(editing.type) : "design");
+  const [dueAt, setDueAt] = useState(editing?.dueAt ? istDay(editing.dueAt) : (date ?? todayIst()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   async function save() {
@@ -126,7 +153,7 @@ function AddDeliverableDialog({ clientId, services, date, onClose, onDone }: { c
     if (!engagementId) return setError("Pick the project");
     setBusy(true);
     try {
-      const r = await api.workspace.addDeliverable(clientId, { engagementId, title: title.trim(), type, dueAt });
+      const r = editing ? await api.workspace.updateDeliverable(clientId, editing.id, { title: title.trim(), type, dueAt }) : await api.workspace.addDeliverable(clientId, { engagementId, title: title.trim(), type, dueAt });
       onDone(r.message);
     } catch (e) {
       setError((e as Error).message);
@@ -137,13 +164,13 @@ function AddDeliverableDialog({ clientId, services, date, onClose, onDone }: { c
   return (
     <ActionDialog
       open
-      title="Add deliverable"
+      title={editing ? "Edit deliverable" : "Add deliverable"}
       onClose={onClose}
-      testId="add-deliverable-dialog"
+      testId={editing ? "edit-deliverable-dialog" : "add-deliverable-dialog"}
       footer={
         <>
           <button type="button" className="bg-charcoal px-4 py-2 text-sm font-medium text-ivory disabled:opacity-40" disabled={busy} onClick={save}>
-            {busy ? "Adding…" : "Add deliverable"}
+            {editing ? (busy ? "Saving…" : "Save changes") : busy ? "Adding…" : "Add deliverable"}
           </button>
           <button type="button" className="border border-border px-3 py-2 text-sm" onClick={onClose}>
             Cancel
@@ -152,7 +179,7 @@ function AddDeliverableDialog({ clientId, services, date, onClose, onDone }: { c
       }
     >
       <Field label="Project" required>
-        <select className={inputCls} value={engagementId} onChange={(e) => setEngagementId(e.target.value)} aria-label="Project">
+        <select className={inputCls} value={engagementId} onChange={(e) => setEngagementId(e.target.value)} aria-label="Project" disabled={!!editing} title={editing ? "The project can't change. Remove it and add it to the other project instead." : undefined}>
           {services.map((s) => (
             <option key={s.id} value={s.id}>
               {s.serviceName} · {kindOf(s.billingType) === "monthly" ? "Monthly retainer" : "One-time project"} · {s.status.replace(/_/g, " ")}
@@ -177,7 +204,68 @@ function AddDeliverableDialog({ clientId, services, date, onClose, onDone }: { c
           <input className={inputCls} type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Due" />
         </Field>
       </div>
-      <p className="text-xs text-ink-muted">It starts as Planned. Then use “+ Add task” on it to give it to a department or a person.</p>
+      <p className="text-xs text-ink-muted">
+        {editing
+          ? `Tasks already made from it keep their own deadlines.${editing.billingType === "monthly" ? " On a monthly retainer, a due date in another month moves it to that month." : ""}`
+          : "It starts as Planned. Then use “+ Add task” on it to give it to a department or a person."}
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-red">
+          {error}
+        </p>
+      )}
+    </ActionDialog>
+  );
+}
+
+/** v84: Remove a deliverable: a reason, and a warning when its open tasks will be cancelled. */
+function RemoveDeliverableDialog({ clientId, d, onClose, onDone }: { clientId: string; d: Deliverable; onClose: () => void; onDone: (message: string) => void }) {
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const openTasks = d.openTasks ?? 0;
+  async function remove() {
+    setError(undefined);
+    if (reason.trim().length < 3) return setError("Say why it is being removed");
+    setBusy(true);
+    try {
+      const r = await api.workspace.removeDeliverable(clientId, d.id, { reason: reason.trim() });
+      onDone(r.message);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <ActionDialog
+      open
+      title="Remove deliverable"
+      onClose={onClose}
+      testId="remove-deliverable-dialog"
+      footer={
+        <>
+          <button type="button" className="bg-red px-4 py-2 text-sm font-medium text-white disabled:opacity-40" disabled={busy} onClick={remove}>
+            {busy ? "Removing…" : "Remove"}
+          </button>
+          <button type="button" className="border border-border px-3 py-2 text-sm" onClick={onClose}>
+            Cancel
+          </button>
+        </>
+      }
+    >
+      <p className="text-sm">
+        <span className="font-medium">{d.title}</span> <span className="text-ink-muted">· {d.serviceName}</span>
+      </p>
+      {openTasks > 0 && (
+        <p role="status" className="rounded-xl border border-amber/40 bg-amber/10 px-3 py-2 text-sm">
+          {openTasks} open task{openTasks > 1 ? "s" : ""} will be cancelled, and the people doing {openTasks > 1 ? "them" : "it"} will be told.
+        </p>
+      )}
+      <Field label="Why remove it?" required>
+        <input className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. Added by mistake, client dropped it" aria-label="Why remove it?" autoFocus />
+      </Field>
+      <p className="text-xs text-ink-muted">It is hidden from the Work tab but kept in reports and the history.</p>
       {error && (
         <p role="alert" className="text-sm text-red">
           {error}
