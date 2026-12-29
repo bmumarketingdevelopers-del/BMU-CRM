@@ -376,6 +376,29 @@ main:has([data-design-page]) {
   backdrop-filter: var(--ui-menu-blur);
   padding: 6px;
 }
+/*
+ * No see-through dropdowns anywhere in the CRM: menus ("+ New", "…", Views), search results, notifications, lists
+ * that drop down, pop-overs and tooltips all get a solid background, so no page text shows through them.
+ * (Page cards keep their glass look; only things that open over the page are solid.)
+ */
+:root {
+  --ui-menu-solid: linear-gradient(160deg, #ffffff 0%, #f5f8fb 45%, #eef2f6 100%);
+}
+:root[data-theme="dark"] {
+  --ui-menu-solid: linear-gradient(160deg, #1e2024, #0e0f11);
+}
+.design-glass-menu,
+[role="menu"],
+[role="listbox"],
+[role="tooltip"],
+[data-design-page] [data-testid="saved-views"] + div,
+.top-search-bar,
+.design-scope .absolute:is(.bg-surface, .bg-surface-raised),
+.design-scope .fixed:is(.bg-surface, .bg-surface-raised):not([role="dialog"]) {
+  background: var(--ui-menu-solid) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 [data-design-page] [role="menu"] [role="menuitem"],
 [data-design-page] [data-testid="saved-views"] + div button:not([type="submit"]),
 [data-design-page] [data-testid="saved-views"] + div > div {

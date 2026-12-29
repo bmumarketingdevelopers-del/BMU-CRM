@@ -60,6 +60,7 @@ import { assertAssignee, assignScope, departmentHead } from './assign-rules.js';
 import { relPath, sha256, type OpsUpload } from '../../ops-actions/ops-util.js';
 import { canSeeFile, fileScope } from '../../ops-actions/file-access.js';
 import { parse } from '../../common/zod.js';
+import { claimOnce } from '../../runtime/claims.js';
 
 const fmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 const short = (d: Date | null | undefined) => (d ? fmt.format(d) : 'no deadline');
@@ -67,6 +68,16 @@ const isOpen = (s: string) => (OPEN_TASK as readonly string[]).includes(s);
 const gateNo = (g: string | null | undefined) => Number(/^G(\d)/.exec(g ?? '')?.[1] ?? 0);
 const ADDON_OK = ['approved', 'paid', 'in_progress', 'done'];
 const MANAGER_ROLES = ['founder', 'admin', 'am_lead', 'department_head', 'account_manager', 'strategist'];
+const groupBy = <T, K>(xs: T[], key: (x: T) => K) => {
+  const m = new Map<K, T[]>();
+  for (const x of xs) m.set(key(x), [...(m.get(key(x)) ?? []), x]);
+  return m;
+};
+/** v84: a daily reminder is due: today is a working day (Command Centre working days and holidays) and it is past `atMin` (minutes after IST midnight). */
+const dayDue = (now: Date, cal: { days: readonly number[]; holidays: readonly string[] }, atMin: number) => {
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  return cal.days.includes(ist.getUTCDay()) && !cal.holidays.includes(istDate(now)) && ist.getUTCHours() * 60 + ist.getUTCMinutes() >= atMin;
+};
 
 type Ctx = { me: Me; leader: boolean; dept: string | null; am: Set<string>; strat: Set<string> };
 type DraftInput = z.infer<typeof coreTaskDraftSchema>;
@@ -263,7 +274,14 @@ export class TasksActionsService implements OnModuleInit {
   async query(me: Me, q: CoreTaskQuery): Promise<CoreTaskRow[]> {
     const c = await this.ctx(me);
     // v54: "Mine" also lists the tasks waiting for my QC check.
-    const and: Prisma.TaskWhereInput[] = [q.scope === 'mine' ? { orgId: me.orgId, OR: [{ ownerId: me.id }, { qcReviewerId: me.id, status: 'in_qc' }] } : await this.access.visibleWhere(me)];
+    // v84: "To review": work by others that names me as its QC reviewer, from the moment it is added.
+    const and: Prisma.TaskWhereInput[] = [
+      q.scope === 'mine'
+        ? { orgId: me.orgId, OR: [{ ownerId: me.id }, { qcReviewerId: me.id, status: 'in_qc' }] }
+        : q.scope === 'review'
+          ? { orgId: me.orgId, qcReviewerId: me.id, OR: [{ ownerId: null }, { ownerId: { not: me.id } }] }
+          : await this.access.visibleWhere(me),
+    ];
     if (q.archived === '1') and.push({ archivedAt: { not: null } });
     else if (q.drafts === '1') and.push({ isDraft: true, archivedAt: null });
     else if (q.completed === '1') and.push({ archivedAt: null, isDraft: false, status: 'done' });
@@ -1495,6 +1513,117 @@ export class TasksActionsService implements OnModuleInit {
         if (!head) continue;
         await this.notifications.notify(org.id, [head], { kind: 'leave_cover', title: `${user?.name ?? 'Someone'} is on leave from ${short(l.from)}: ${due} task${due > 1 ? 's' : ''} need cover`, body: 'Pick who covers each task before the leave starts.', link: `/team/leave/${l.id}`, critical: true });
         await this.audit.logSystem(org.id, 'leave.cover_suggested', 'LeaveRequest', l.id, { headId: head, tasks: due });
+        n++;
+      }
+    }
+    return n;
+  }
+
+  /**
+   * v84: who of these people is away today and gets no daily reminder: on approved leave (work from home still
+   * works), or no longer an active team member.
+   */
+  private async awayToday(orgId: string, userIds: string[], day: string) {
+    const ids = [...new Set(userIds)];
+    if (!ids.length) return new Set<string>();
+    const [onLeave, active] = await Promise.all([
+      this.prisma.leaveRequest.findMany({ where: { userId: { in: ids }, status: 'approved', type: { not: 'wfh' }, from: { lte: dbDay(day) }, to: { gte: dbDay(day) } }, select: { userId: true } }),
+      this.prisma.user.findMany({ where: { orgId, id: { in: ids }, type: 'staff', status: 'active', deletedAt: null }, select: { id: true } }),
+    ]);
+    const working = new Set(active.map((u) => u.id));
+    return new Set([...onLeave.map((l) => l.userId), ...ids.filter((id) => !working.has(id))]);
+  }
+
+  /**
+   * v84: once each working morning (half an hour after the day starts, IST): everyone with overdue work gets one
+   * reminder listing it, and whoever assigned that work gets one too. Paused work isn't overdue (it has a reason).
+   * People on leave today get nothing; their assigner is still told, with "on leave" beside the task.
+   */
+  async overdueReminders(now = new Date(), orgId?: string) {
+    const orgs = orgId ? [{ id: orgId }] : await this.prisma.organisation.findMany({ select: { id: true } });
+    let n = 0;
+    for (const org of orgs) {
+      const cal = await calendarFor(this.prisma, org.id);
+      if (!dayDue(now, cal, cal.startMin + 30)) continue;
+      const tasks = await this.prisma.task.findMany({
+        where: { orgId: org.id, archivedAt: null, isDraft: false, kind: { in: ['work', 'planning'] }, status: { in: OPEN_TASK.filter((s) => s !== 'blocked') }, ownerId: { not: null }, deadline: { lt: now } },
+        select: { id: true, title: true, deadline: true, ownerId: true, createdById: true, owner: { select: { name: true } } },
+        orderBy: { deadline: 'asc' },
+        take: 2000,
+      });
+      if (!tasks.length || !(await claimOnce(this.prisma, `tasks.overdue_reminders:${org.id}:${istDate(now)}`))) continue;
+      const away = await this.awayToday(org.id, tasks.flatMap((t) => [t.ownerId!, ...(t.createdById ? [t.createdById] : [])]), istDate(now));
+      const list = (ts: typeof tasks, who: boolean) => ts.slice(0, 4).map((t) => `${t.title}${who ? ` (${t.owner?.name ?? 'someone'}${away.has(t.ownerId!) ? ', on leave' : ''})` : ''}, due ${short(t.deadline)}`).join(' · ') + (ts.length > 4 ? ` and ${ts.length - 4} more` : '');
+      const byOwner = groupBy(tasks, (t) => t.ownerId!);
+      for (const [ownerId, ts] of byOwner) {
+        if (away.has(ownerId)) continue;
+        await this.notifications.notify(org.id, [ownerId], { kind: 'task_overdue', title: ts.length === 1 ? `Overdue: ${ts[0].title}` : `${ts.length} tasks are overdue`, body: `${list(ts, false)}. Finish them, or pause with a reason if something urgent came up.`, link: ts.length === 1 ? `/team/tasks/${ts[0].id}` : '/team/tasks', critical: true });
+        n++;
+      }
+      const byAssigner = groupBy(
+        tasks.filter((t) => t.createdById && t.createdById !== t.ownerId),
+        (t) => t.createdById!,
+      );
+      for (const [assignerId, ts] of byAssigner) {
+        if (away.has(assignerId)) continue;
+        await this.notifications.notify(org.id, [assignerId], { kind: 'task_overdue_assigned', title: ts.length === 1 ? `Work you assigned is overdue: ${ts[0].title}` : `${ts.length} tasks you assigned are overdue`, body: `${list(ts, true)}.`, link: ts.length === 1 ? `/team/tasks/${ts[0].id}` : '/team/tasks', critical: true });
+        n++;
+      }
+      await this.audit.logSystem(org.id, 'task.overdue_reminders', 'Organisation', org.id, { tasks: tasks.length, owners: byOwner.size, assigners: byAssigner.size });
+    }
+    return n;
+  }
+
+  /**
+   * v84: once each working day, half an hour before it ends (IST), one "Before you go" reminder that covers both
+   * end-of-day steps: update work still In progress (or To do and due today), and send the end-of-day report. It goes
+   * to everyone with such work or who checked in today, and opens My Day, where the tasks and the report form are.
+   * Skipped for people on leave, and for anyone who already sent today's report (they have reviewed their day).
+   * Founders file no report, so theirs is about tasks only.
+   */
+  async endOfDayCheck(now = new Date(), orgId?: string) {
+    const orgs = orgId ? [{ id: orgId }] : await this.prisma.organisation.findMany({ select: { id: true } });
+    let n = 0;
+    for (const org of orgs) {
+      const cal = await calendarFor(this.prisma, org.id);
+      if (!dayDue(now, cal, cal.endMin - 30)) continue;
+      const day = istDate(now);
+      const startOfDay = new Date(`${day}T00:00:00+05:30`);
+      const endOfDay = new Date(startOfDay.getTime() + DAY_MS);
+      const [tasks, checkedIn] = await Promise.all([
+        this.prisma.task.findMany({
+          where: { orgId: org.id, archivedAt: null, isDraft: false, kind: { in: ['work', 'planning'] }, ownerId: { not: null }, OR: [{ status: 'in_progress' }, { status: 'todo', deadline: { gte: startOfDay, lt: endOfDay } }] },
+          select: { id: true, title: true, status: true, ownerId: true },
+          take: 2000,
+        }),
+        this.prisma.attendance.findMany({ where: { orgId: org.id, date: dbDay(day), checkIn: { not: null } }, select: { userId: true } }),
+      ]);
+      const people = [...new Set([...tasks.map((t) => t.ownerId!), ...checkedIn.map((a) => a.userId)])];
+      if (!people.length || !(await claimOnce(this.prisma, `tasks.end_of_day:${org.id}:${day}`))) continue;
+      const [away, reported, founders] = await Promise.all([
+        this.awayToday(org.id, people, day),
+        this.prisma.eODReport.findMany({ where: { orgId: org.id, date: dbDay(day), userId: { in: people } }, select: { userId: true } }),
+        this.prisma.user.findMany({ where: { id: { in: people }, roles: { some: { role: { baseRole: 'founder' } } } }, select: { id: true } }),
+      ]);
+      const done = new Set(reported.map((r) => r.userId));
+      const founder = new Set(founders.map((u) => u.id));
+      const byOwner = groupBy(tasks, (t) => t.ownerId!);
+      for (const userId of people) {
+        if (away.has(userId) || done.has(userId)) continue;
+        const ts = byOwner.get(userId) ?? [];
+        const needsReport = !founder.has(userId);
+        if (!ts.length && !needsReport) continue;
+        const running = ts.filter((t) => t.status === 'in_progress').length;
+        const notStarted = ts.length - running;
+        const parts = [running ? `${running} in progress` : '', notStarted ? `${notStarted} due today not started` : ''].filter(Boolean).join(' and ');
+        const taskStep = ts.length ? `You have ${parts}: mark what's done, pause the rest with a reason, or move it to tomorrow.` : '';
+        const reportStep = needsReport ? `${ts.length ? 'Then send' : 'Send'} your end-of-day report on My Day.` : '';
+        await this.notifications.notify(org.id, [userId], {
+          kind: 'task_end_of_day',
+          title: ts.length && needsReport ? 'Before you go: update your tasks and send your report' : ts.length ? `Before you go: update ${ts.length === 1 ? ts[0].title : `${ts.length} tasks`}` : 'Before you go: send your end-of-day report',
+          body: [taskStep, reportStep].filter(Boolean).join(' '),
+          link: needsReport ? '/team' : ts.length === 1 ? `/team/tasks/${ts[0].id}` : '/team/tasks',
+        });
         n++;
       }
     }

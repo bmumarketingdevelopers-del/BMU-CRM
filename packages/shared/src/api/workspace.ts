@@ -1,6 +1,8 @@
 import type { Transport } from "./transport.js";
 import type {
   ClientDeliverableCreate,
+  ClientDeliverableRemove,
+  ClientDeliverableUpdate,
   ClientsCalendar,
   BriefDetail,
   BriefOptions,
@@ -41,6 +43,10 @@ export const workspaceApi = (t: Transport) => ({
     clientsCalendar: (from: string, to: string) => t.get<ClientsCalendar>(`/workspace/clients-calendar?from=${from}&to=${to}`),
     /** v79: add a deliverable to one of the client's projects by hand. */
     addDeliverable: (clientId: string, input: ClientDeliverableCreate) => t.post<{ id: string; message: string }>(`/workspace/clients/${clientId}/deliverables`, input),
+    /** v84: fix a deliverable's name, kind or due date. */
+    updateDeliverable: (clientId: string, id: string, input: ClientDeliverableUpdate) => t.patch<{ id: string; message: string }>(`/workspace/clients/${clientId}/deliverables/${id}`, input),
+    /** v84: remove a deliverable (archived; its open tasks are cancelled). */
+    removeDeliverable: (clientId: string, id: string, input: ClientDeliverableRemove) => t.post<{ id: string; message: string; cancelledTasks: number }>(`/workspace/clients/${clientId}/deliverables/${id}/remove`, input),
     calendar: (month: string, view: "mine" | "team") => t.get<CalendarView>(`/workspace/calendar?month=${month}&view=${view}`),
     capacity: () => t.get<TeamCapacityView>("/workspace/capacity"),
     sops: () => t.get<SopRow[]>("/workspace/sops"),

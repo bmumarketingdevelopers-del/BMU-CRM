@@ -148,6 +148,7 @@ const ITEM_ICONS: Record<string, Icon> = {
   "/team/approvals": SealCheck,
   "/team/renewals": ArrowsClockwise,
   "/team/clients": Buildings,
+  "/team/timeline": CalendarDots,
   "/team/client-data": Database,
   "/team/privacy": LockKey,
   "/team/tasks": CheckSquareOffset,

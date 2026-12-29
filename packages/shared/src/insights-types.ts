@@ -219,9 +219,19 @@ export type FinanceInvoiceList = {
 export type PaymentRow = { id: string; invoiceId: string; invoiceNumber: string; client: string; amountPaise: number; method: string; ref: string | null; at: string };
 /** Clients timeline: one client's payments by day, and unpaid invoices by due day (IST dates, YYYY-MM-DD). */
 export type ClientPaymentDates = {
-  paid: { date: string; amountPaise: number; invoiceNumber: string; method: string }[];
-  due: { date: string; balancePaise: number; invoiceNumber: string; overdue: boolean }[];
+  /** `editable`: false for online (Razorpay) and test payments, which only the payment gateway changes. */
+  paid: { id: string; invoiceId: string; date: string; amountPaise: number; invoiceNumber: string; method: string; ref: string | null; editable: boolean }[];
+  due: { invoiceId: string; date: string; balancePaise: number; invoiceNumber: string; overdue: boolean }[];
+  /** Founder, Branch Manager, Finance, HR and Client Managers record and correct payments and change due dates here. */
+  canEdit: boolean;
+  /** The client's invoices: issued (not cancelled) and drafts not yet issued, so an empty list can say why. */
+  invoices: { issued: number; drafts: number };
+  /** May open the new-invoice form (Finance and Client Managers). */
+  canCreateInvoice: boolean;
+  /** v85: payments received or due entered by hand, with no invoice behind them (not in invoices, GST or Collections). */
+  entries: ClientPaymentEntryRow[];
 };
+export type ClientPaymentEntryRow = { id: string; kind: "paid" | "due"; date: string; amountPaise: number; method: string | null; ref: string | null; note: string | null; overdue: boolean; by: string | null };
 export type CreditNoteRow = { id: string; number: string; invoiceId: string; invoiceNumber: string; client: string; amountPaise: number; gstPaise: number; totalPaise: number; reason: string; createdBy: string | null; createdAt: string };
 
 export type FinanceInvoiceDetail = FinanceInvoiceRow & {
@@ -301,6 +311,36 @@ export const recordPaymentSchema = z.object({
   tdsPaise: z.number().int().min(0).max(1_00_00_00_000).optional(),
 });
 export type RecordPayment = z.infer<typeof recordPaymentSchema>;
+
+/** Clients timeline: correct a recorded offline payment (amount, date, method or reference). */
+export const editPaymentSchema = z.object({
+  amountPaise: paise.optional(),
+  method: z.enum([...PAYMENT_METHODS, "tds"], { message: "Pick how it was paid" }).optional(),
+  ref: z.string().trim().min(3, "Enter the bank, UPI or cheque reference").max(100).optional(),
+  at: z.iso.date().optional(),
+  reason: z.string().trim().min(3, "Say why the payment is being corrected").max(300),
+});
+export type EditPayment = z.infer<typeof editPaymentSchema>;
+
+/** Clients timeline: move an unpaid invoice's due date. */
+export const changeDueDateSchema = z.object({
+  dueDate: z.iso.date({ message: "Pick the new due date" }),
+  reason: z.string().trim().min(3, "Say why the due date is changing").max(300),
+});
+export type ChangeDueDate = z.infer<typeof changeDueDateSchema>;
+
+/** v85 Clients timeline: a payment received (paid) or due, entered by hand with no invoice. */
+export const clientPaymentEntrySchema = z
+  .object({
+    kind: z.enum(["paid", "due"], { message: "Pick received or due" }),
+    amountPaise: paise,
+    date: z.iso.date({ message: "Pick the date" }),
+    method: z.enum(PAYMENT_METHODS, { message: "Pick how it was paid" }).optional(),
+    ref: z.string().trim().max(100).optional(),
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine((v) => v.kind === "due" || !!v.method, { message: "Pick how it was paid", path: ["method"] });
+export type ClientPaymentEntryInput = z.infer<typeof clientPaymentEntrySchema>;
 
 export const cancelInvoiceSchema = z.object({ reason: z.string().trim().min(5, "Say why the invoice is cancelled").max(500) });
 

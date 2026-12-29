@@ -1,7 +1,10 @@
 import type { Transport } from "./transport.js";
 import type {
   CapacityView,
+  ChangeDueDate,
   ClientHealthRow,
+  ClientPaymentEntryInput,
+  EditPayment,
   ClientPaymentDates,
   CollectionsView,
   CreateCreditNote,
@@ -66,6 +69,13 @@ export const insightsApi = (t: Transport) => ({
     remind: (id: string) => t.post<{ notified: number }>(`/finance/invoices/${id}/remind`),
     payments: () => t.get<PaymentsView>("/finance/payments"),
     clientPaymentDates: (clientId: string) => t.get<ClientPaymentDates>(`/finance/clients/${encodeURIComponent(clientId)}/payment-dates`),
+    // Clients timeline: Founder, Branch Manager, Finance, HR and Client Managers.
+    timelineRecordPayment: (invoiceId: string, body: RecordPayment) => t.post<{ message: string }>(`/finance/timeline/invoices/${encodeURIComponent(invoiceId)}/payments`, body),
+    timelineEditPayment: (paymentId: string, body: EditPayment) => t.patch<{ message: string }>(`/finance/timeline/payments/${encodeURIComponent(paymentId)}`, body),
+    timelineAddEntry: (clientId: string, body: ClientPaymentEntryInput) => t.post<{ message: string }>(`/finance/timeline/clients/${encodeURIComponent(clientId)}/entries`, body),
+    timelineEditEntry: (entryId: string, body: ClientPaymentEntryInput) => t.patch<{ message: string }>(`/finance/timeline/entries/${encodeURIComponent(entryId)}`, body),
+    timelineRemoveEntry: (entryId: string) => t.post<{ message: string }>(`/finance/timeline/entries/${encodeURIComponent(entryId)}/remove`, {}),
+    timelineChangeDueDate: (invoiceId: string, body: ChangeDueDate) => t.patch<{ message: string }>(`/finance/timeline/invoices/${encodeURIComponent(invoiceId)}/due-date`, body),
     creditNotes: () => t.get<CreditNotesView>("/finance/credit-notes"),
     issueCreditNote: (body: CreateCreditNote) => t.post<{ id: string | null; number: string | null; pending?: boolean; approvalId?: string | null; message?: string }>("/finance/credit-notes", body),
     payouts: () => t.get<PayoutsView>("/finance/payouts"),

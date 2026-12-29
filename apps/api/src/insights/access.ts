@@ -31,6 +31,19 @@ export function assertMoney(me: Me) {
 export function assertFinanceRead(me: Me) {
   if (!canReadFinance(me)) throw new ForbiddenException('Finance is for Founder, Branch Manager and Finance');
 }
+/**
+ * Clients timeline: who sees a client's payments and unpaid due dates, and records or corrects them there: the
+ * finance desk, plus HR and Client Managers (every client).
+ */
+const TIMELINE_ROLES = ['hr_ops', 'account_manager', 'am_lead'];
+export const canTimelineMoney = (me: Me) => canReadFinance(me) || (isStaff(me) && me.roles.some((r) => TIMELINE_ROLES.includes(r)));
+export const canTimelineEdit = (me: Me) => canWriteFinance(me) || (isStaff(me) && me.roles.some((r) => TIMELINE_ROLES.includes(r)));
+export function assertTimelineMoney(me: Me) {
+  if (!canTimelineMoney(me)) throw new ForbiddenException('Client payments are for Founder, Branch Manager, Finance, HR and Client Managers');
+}
+export function assertTimelineEdit(me: Me) {
+  if (!canTimelineEdit(me)) throw new ForbiddenException('Only Founder, Branch Manager, Finance, HR and Client Managers can change client payments');
+}
 export function assertFinanceWrite(me: Me) {
   if (!canWriteFinance(me)) throw new ForbiddenException('Only Founder, Branch Manager and Finance can change invoices and payouts');
 }

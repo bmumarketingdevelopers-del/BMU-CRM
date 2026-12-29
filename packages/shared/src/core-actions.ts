@@ -545,7 +545,8 @@ export type CoreTaskDetail = CoreTaskRow & {
 
 export type CoreTaskQuery = {
   q?: string;
-  scope?: "mine" | "team";
+  /** v84: "review" = open work by others where I am the QC reviewer (coming my way, or waiting for my check). */
+  scope?: "mine" | "team" | "review";
   ownerId?: string;
   clientId?: string;
   departmentId?: string;
