@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { TeamPeopleOptions, TeamPeopleProcess } from "@bmu/shared";
+import { jobRoleRequired, jobRoleValue, suggestedJobRole, type TeamPeopleOptions, type TeamPeopleProcess } from "@bmu/shared";
+import { JobRoleOptions } from "@/components/people/job-role-options";
 import { processStatusTone } from "@/components/people-checklist";
 import { DataTable, Meter, Panel, StatRow, StatTile, Tabs, type Column } from "@/components/dash";
 import { Badge, Button, Input, LoadState, PageTitle, Select } from "@/components/ui";
@@ -72,6 +73,13 @@ function StartForm({ kind, options, onDone }: { kind: Kind; options: TeamPeopleO
   const [sopIds, setSopIds] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Role and department decide whether the job role is required, and which one is offered first.
+  const [roleId, setRoleId] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
+  const [pickedJob, setPickedJob] = useState("");
+  const baseRoles = options.roles.filter((r) => r.id === roleId).map((r) => r.baseRole);
+  const needsJob = jobRoleRequired(baseRoles);
+  const job = pickedJob || suggestedJobRole(baseRoles, options.departments.find((d) => d.id === departmentId)?.name);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -87,7 +95,7 @@ function StartForm({ kind, options, onDone }: { kind: Kind; options: TeamPeopleO
         await api.teamFlows.people.startOnboarding({
           ...(mode === "existing"
             ? { userId: v("userId") }
-            : { newHire: { name: v("name") ?? "", ...(contact?.includes("@") ? { email: contact } : { phone: contact }), roleId: v("roleId") ?? "", departmentId: v("departmentId"), managerId: v("managerId") } }),
+            : { newHire: { name: v("name") ?? "", ...(contact?.includes("@") ? { email: contact } : { phone: contact }), roleId: v("roleId") ?? "", specialty: jobRoleValue(job), departmentId: v("departmentId"), managerId: v("managerId") } }),
           buddyId: v("buddyId"),
           startDate: v("startDate"),
           sopIds,
@@ -119,17 +127,22 @@ function StartForm({ kind, options, onDone }: { kind: Kind; options: TeamPeopleO
             <>
               <Input name="name" placeholder="Full name" required aria-label="Full name" />
               <Input name="contact" placeholder="Email or mobile" required aria-label="Email or mobile" />
-              <Select name="roleId" required defaultValue="" aria-label="Role">
-                <option value="" disabled>
-                  Role
-                </option>
-                {options.roles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
+              <div className="grid content-start gap-3">
+                <Select name="roleId" required value={roleId} onChange={(e) => setRoleId(e.target.value)} aria-label="Role">
+                  <option value="" disabled>
+                    Role
                   </option>
-                ))}
-              </Select>
-              <Select name="departmentId" defaultValue="" aria-label="Department">
+                  {options.roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </Select>
+                <Select name="specialty" required={needsJob} value={job} onChange={(e) => setPickedJob(e.target.value)} aria-label="Job role" title="Their actual job. It decides the home page they get.">
+                  <JobRoleOptions required={needsJob} />
+                </Select>
+              </div>
+              <Select name="departmentId" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} aria-label="Department">
                 <option value="">Department</option>
                 {options.departments.map((d) => (
                   <option key={d.id} value={d.id}>
