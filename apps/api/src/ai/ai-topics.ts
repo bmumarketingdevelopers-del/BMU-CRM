@@ -73,6 +73,7 @@ export const STAFF_PAGES: PageTopic[] = [
   { label: 'Agent Inbox', href: '/team/agent-inbox', about: 'Suggestions from the AI agents waiting for your decision', keywords: /\b(agent inbox|agents?|agent proposals?)\b/, can: all },
   { label: 'Tasks', href: '/team/tasks', about: 'All your tasks, by status and deadline', keywords: /\b(task list|all (my )?tasks)\b/, can: all },
   { label: 'Daily reports', href: '/team/reports', about: "End-of-day reports from the people who report to you", keywords: /\b(daily reports?|team reports?)\b/, can: (a) => a.leadsPeople },
+  { label: 'Weekly reports', href: '/team/weekly-reports', about: 'Your weekly report, drafted from your end-of-day reports, and the monthly report joined from them', keywords: /\b(weekly reports?|week reports?|monthly reports?|month reports?)\b/, can: all },
   { label: 'Client 360', href: '/team/clients', about: 'Everything about each client in one page', keywords: /\b(client 360)\b/, can: (a) => a.clientTeam },
   { label: 'Messages', href: '/team/messages', about: 'Chats with clients', keywords: /\b(messages?|client chats?)\b/, can: (a) => a.clientChat },
   { label: 'Inbox', href: '/team/inbox', about: 'Email and WhatsApp conversations with leads and clients', keywords: /\b(inbox|emails?|whatsapp)\b/, can: (a) => a.clientChat || a.hasLeads },

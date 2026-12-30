@@ -1,6 +1,7 @@
 import type { Transport } from "./transport.js";
 import type { HrIssueInput, HrIssueSetup, HrIssueStatus, HrIssueUpdate, HrIssueView } from "../hr-issues.js";
 import type { TeamEodView } from "../production.js";
+import type { MonthReportView, MyWeekView, TeamWeekView, WeeklyReportInput } from "../weekly-reports.js";
 
 /** v50: Raise an issue with HR, and Daily reports (end-of-day reports from the people someone oversees). */
 export const hrIssuesApi = (t: Transport) => ({
@@ -16,5 +17,12 @@ export const hrIssuesApi = (t: Transport) => ({
   dailyReports: {
     /** One day (YYYY-MM-DD, default today) of end-of-day reports from the people I oversee. */
     team: (date?: string) => t.get<TeamEodView>(`/my-day/eod/team${date ? `?date=${date}` : ""}`),
+  },
+  /** v86: week = any date in it (YYYY-MM-DD, default this week); month = YYYY-MM (default this month). */
+  weeklyReports: {
+    mine: (week?: string) => t.get<MyWeekView>(`/weekly-reports/mine${week ? `?week=${week}` : ""}`),
+    submit: (body: WeeklyReportInput) => t.put<MyWeekView>("/weekly-reports/mine", body),
+    team: (week?: string) => t.get<TeamWeekView>(`/weekly-reports/team${week ? `?week=${week}` : ""}`),
+    month: (month?: string) => t.get<MonthReportView>(`/weekly-reports/month${month ? `?month=${month}` : ""}`),
   },
 });

@@ -309,6 +309,11 @@ export function Strip({ strip, readOnly, onChanged }: { strip: CraftStrip; readO
               {eodOpen ? "Close" : "Write it now"}
             </button>
           )}
+          {!readOnly && (
+            <Link href="/team/weekly-reports" className="link-plain mt-1 text-xs text-ink-muted underline underline-offset-2">
+              Weekly report
+            </Link>
+          )}
         </div>
       </div>
       <ErrorLine error={error} />

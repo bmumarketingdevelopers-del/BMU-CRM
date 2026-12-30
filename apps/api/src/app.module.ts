@@ -27,6 +27,8 @@ import { CraftModule } from './craft/craft.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { TeamFlowsModule } from './team-flows/team-flows.module.js';
 import { HrIssuesModule } from './hr-issues/hr-issues.module.js';
+import { WeeklyReportsController } from './weekly-reports/weekly-reports.controller.js';
+import { WeeklyReportsService } from './weekly-reports/weekly-reports.service.js';
 import { ActionsModule } from './actions/actions.module.js';
 import { ClientsActionsModule } from './clients-actions/clients-actions.module.js';
 import { PeopleActionsModule } from './people-actions/people-actions.module.js';
@@ -85,6 +87,7 @@ import { ProjectFlowService } from './deliver/project-flow.service.js';
     EngagementsController,
     TasksController,
     MyDayController,
+    WeeklyReportsController,
     DeliverablesController,
     QcController,
     FilesController,
@@ -98,6 +101,6 @@ import { ProjectFlowService } from './deliver/project-flow.service.js';
     HandoffController,
     ProjectFlowController,
   ],
-  providers: [CatalogueService, EngagementsService, ProductionService, BillingService, RequestsService, DeliveryService, MessagesService, DeliverCyclesService, DeliverCalendarService, DeliverApprovalsService, DeliverSlaService, DeliverHandoverService, DeliverJobsService, HandoffService, ProjectFlowService],
+  providers: [CatalogueService, EngagementsService, ProductionService, WeeklyReportsService, BillingService, RequestsService, DeliveryService, MessagesService, DeliverCyclesService, DeliverCalendarService, DeliverApprovalsService, DeliverSlaService, DeliverHandoverService, DeliverJobsService, HandoffService, ProjectFlowService],
 })
 export class AppModule {}

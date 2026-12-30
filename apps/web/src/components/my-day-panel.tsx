@@ -188,7 +188,8 @@ export function MyDayPanel({ layout, wrap, hasLeads }: DashLayoutProps & { hasLe
       <div className="grid gap-3">
         <EodForm key={String(day.eod.submitted)} day={day} onSubmit={(input) => act(() => api.myDay.submitEod(input))} />
         <p className="text-xs text-ink-muted">
-          Past reports and your attendance are on <Link href="/team/profile" className="underline">your profile</Link>.
+          Past reports and your attendance are on <Link href="/team/profile" className="underline">your profile</Link>. Your week is in{" "}
+          <Link href="/team/weekly-reports" className="underline">Weekly reports</Link>.
           {day.teamReports && (
             <>
               {" "}

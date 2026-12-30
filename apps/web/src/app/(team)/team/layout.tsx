@@ -22,6 +22,8 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
         ...(canOpenCraftManager(me) && !isCraftManager(me) ? [{ label: "Manager workspace", href: "/team/manager" }] : []),
         // v50: end-of-day reports from the people who report to them (and their department, for Department Heads).
         ...(me.leadsPeople ? [{ label: "Daily reports", href: "/team/reports" }] : []),
+        // v86: everyone's own week (drafted from their daily reports), their team's, and the monthly report joined from them.
+        { label: "Weekly reports", href: "/team/weekly-reports" },
         ...(isStudio || dashboards.length ? [{ label: "Dashboards", href: "/team/dashboards" }] : []),
         ...(hasLeads ? [{ label: "Leads", href: "/team/leads" }, { label: "Proposals", href: "/team/proposals" }] : []),
         ...(me.roles.some((r) => ["sales_manager", "admin", "founder"].includes(r)) ? [{ label: "Discount approvals", href: "/team/approvals" }] : []),

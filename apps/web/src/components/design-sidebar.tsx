@@ -142,6 +142,7 @@ const ITEM_ICONS: Record<string, Icon> = {
   "/team": House,
   "/team/manager": UsersThree,
   "/team/reports": ClipboardText,
+  "/team/weekly-reports": CalendarCheck,
   "/team/dashboards": ChartPieSlice,
   "/team/leads": Target,
   "/team/proposals": FileText,

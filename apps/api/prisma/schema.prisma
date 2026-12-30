@@ -283,6 +283,7 @@ model User {
   creator        Creator?
   attendance     Attendance[]
   eodReports     EODReport[]
+  weeklyReports  WeeklyReport[]
 
   @@unique([orgId, email])
   @@unique([orgId, phone])
@@ -1242,6 +1243,27 @@ model EODReport {
 
   @@id([userId, date])
   @@map("eod_reports")
+}
+
+/// v86: one report a week per person, drafted from their end-of-day reports. The monthly report is worked out from these.
+model WeeklyReport {
+  userId      String
+  /// The Monday.
+  weekStart   DateTime @db.Date
+  orgId       String
+  completed   String[]
+  pending     String[]
+  blocked     String[]
+  waiting     String[]
+  note        String   @default("")
+  submittedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, weekStart])
+  @@index([orgId, weekStart])
+  @@map("weekly_reports")
 }
 
 model SOP {
