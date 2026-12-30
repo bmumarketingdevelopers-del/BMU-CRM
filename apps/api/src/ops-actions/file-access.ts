@@ -16,8 +16,11 @@ import { headScope } from '../engagements/engagement-access.js';
 const ALL_FILES = ['founder', 'admin', 'am_lead', 'finance'];
 /** v38: who also sees files sent in discussions and on tasks they are not part of. */
 const SENT_FILES_ALL = ['founder', 'admin'];
-/** v38: tags of files sent to teammates in a discussion or on a task. */
-export const SENT_FILE_TAGS = ['discussion-file', 'task-file'];
+/**
+ * v38: tags of files sent to teammates in a discussion or on a task. v87: proof of work on a weekly report; its other
+ * readers (manager, Department Head, HR) open it through /weekly-reports/files.
+ */
+export const SENT_FILE_TAGS = ['discussion-file', 'task-file', 'report-file'];
 const has = (me: Me, roles: string[]) => me.roles.some((r) => roles.includes(r));
 
 type Sent = {

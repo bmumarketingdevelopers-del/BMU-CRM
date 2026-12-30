@@ -246,7 +246,9 @@ export type CraftStrip = {
   canCheckIn?: boolean;
   canCheckOut?: boolean;
   offDay?: string | null;
-  overdue: number; dueToday: number; blocked: number; open: number; eodSubmitted: boolean };
+  overdue: number; dueToday: number; blocked: number; open: number; eodSubmitted: boolean;
+  /** v87: this week's weekly report is sent. */
+  weeklySubmitted: boolean };
 
 export type CraftWorkload = {
   /** Week labels, oldest first (e.g. "8 Sep"); the last `future` weeks are planned work. */

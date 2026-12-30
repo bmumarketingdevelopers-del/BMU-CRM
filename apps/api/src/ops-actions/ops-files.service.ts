@@ -210,6 +210,8 @@ export class OpsFilesService implements OnModuleInit {
         ? 'discussion'
         : f.tags.includes('task-file')
           ? 'task'
+          : f.tags.includes('report-file')
+            ? 'report'
           : f.tags.includes('payment-proof')
             ? 'payment_proof'
         : f.versions.length

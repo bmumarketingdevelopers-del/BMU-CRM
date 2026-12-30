@@ -4,6 +4,7 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import { ModuleRef } from '@nestjs/core';
 import {
   personRoleTitle,
+  weekStartOf,
   addWorkingDays,
   type TeamEodView,
   clientDeliverableLabels,
@@ -893,9 +894,10 @@ export class ProductionService {
   async myDay(me: Me): Promise<MyDayView> {
     if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
     const date = this.today();
-    const [att, eod, mine] = await Promise.all([
+    const [att, eod, weekly, mine] = await Promise.all([
       this.prisma.attendance.findUnique({ where: { userId_date: { userId: me.id, date } } }),
       this.prisma.eODReport.findUnique({ where: { userId_date: { userId: me.id, date } } }),
+      this.prisma.weeklyReport.count({ where: { userId: me.id, weekStart: dbDate(weekStartOf(istDate(new Date()))) } }),
       this.tasks(me, 'mine'),
     ]);
     const open = mine.filter((t) => !DONE.includes(t.status));
@@ -966,6 +968,7 @@ export class ProductionService {
       },
       deliverSla: (await this.sla.view(me, { mine: true })).items.slice(0, 12),
       eodExempt: eodExempt(me),
+      weeklySubmitted: weekly > 0,
       teamReports: await this.teamReportCount(me, date),
       eod: eod
         ? { completed: eod.completed, pending: eod.pending, blocked: eod.blocked, waiting: eod.waiting, submitted: true }

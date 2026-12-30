@@ -12,6 +12,8 @@ let app: INestApplication;
 let prisma: PrismaService;
 const tokens: Record<string, string> = {};
 const ids: Record<string, string> = {};
+const setAside: string[] = [];
+const made: string[] = [];
 const http = () => request(app.getHttpServer());
 const as = (who: string) => ({ Authorization: `Bearer ${tokens[who]}` });
 const PEOPLE = { founder: 'founder@bmu.demo', admin: 'admin@bmu.demo', head: 'design.head@bmu.demo', producer: 'producer@bmu.demo', hr: 'hr@bmu.demo', am: 'am@bmu.demo', client: 'client@sunrise.demo' };
@@ -41,6 +43,9 @@ beforeAll(async () => {
   const orgId = (await prisma.user.findUniqueOrThrow({ where: { id: ids.producer } })).orgId;
   await prisma.user.update({ where: { id: ids.producer }, data: { createdAt: new Date('2026-01-01T00:00:00Z') } });
   await prisma.leaveRequest.deleteMany({ where: { userId: ids.producer } });
+  // Only the tasks this file adds count (the demo ones are put aside for the run).
+  setAside.push(...(await prisma.task.findMany({ where: { ownerId: ids.producer, isDraft: false }, select: { id: true } })).map((t) => t.id));
+  await prisma.task.updateMany({ where: { id: { in: setAside } }, data: { isDraft: true } });
   await prisma.eODReport.deleteMany({ where: { userId: ids.producer } });
   await prisma.eODReport.createMany({
     data: [
@@ -52,6 +57,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma?.notification.deleteMany({ where: { kind: 'weekly_report', createdAt: { gte: startedAt } } });
+  await prisma?.task.deleteMany({ where: { id: { in: made } } });
+  await prisma?.task.updateMany({ where: { id: { in: setAside } }, data: { isDraft: false } });
+  await prisma?.file.deleteMany({ where: { tags: { has: 'report-file' }, createdAt: { gte: startedAt } } });
   await prisma?.weeklyReport.deleteMany({ where: { userId: { in: Object.values(ids) } } });
   await app?.close();
 });
@@ -65,8 +73,45 @@ describe('Weekly reports', () => {
     expect(v.missingDays).not.toContain(lastWeek);
   });
 
+  it("fills the week in from the person's own tasks, added or assigned", async () => {
+    const orgId = (await prisma.user.findUniqueOrThrow({ where: { id: ids.producer } })).orgId;
+    const at = new Date(db(lastWeek).getTime() + 2 * 86_400_000);
+    const mk = async (title: string, ownerId: string, createdById: string, data: object) => made.push((await prisma.task.create({ data: { orgId, title, ownerId, createdById, createdAt: at, isInternal: true, ...data } })).id);
+    await mk('My own task', ids.producer, ids.producer, { status: 'done', completedAt: at });
+    await mk('Assigned by the head', ids.producer, ids.head, { status: 'in_progress' });
+    await mk('Stuck task', ids.producer, ids.head, { status: 'blocked', blockedReason: 'No footage' });
+    await mk('Someone else', ids.am, ids.producer, { status: 'done', completedAt: at });
+    const v = await get<MyWeekView>('producer', `mine?week=${lastWeek}`);
+    expect(v.draft).toEqual({ completed: ['My own task', 'Reel A', 'Reel B'], pending: ['Assigned by the head', 'Reel C'], blocked: ['Stuck task'], waiting: ['Client notes'] });
+  });
+
+  it('proof of work: files and links, opened only by the people who can read the report', async () => {
+    const send = (who: string, name: string, body = Buffer.from('x')) => http().post('/weekly-reports/files').set(as(who)).attach('file', body, name);
+    await send('producer', 'page.html').expect(400);
+    await send('producer', 'big.png', Buffer.alloc(10 * 1024 * 1024 + 1)).expect(400);
+    await send('founder', 'a.png').expect(403);
+    const f = (await send('producer', 'banner.png').expect(201)).body as { id: string; name: string; url: string };
+    expect(f).toMatchObject({ name: 'banner.png', sizeBytes: 1, mimeType: 'image/png' });
+    const open = (who: string, code: number) => http().get(`/weekly-reports/files/${f.id}`).set(as(who)).expect(code);
+    // Not on a report yet: only the uploader.
+    await open('producer', 200);
+    await open('head', 404);
+    const proof = { week: lastWeek, ...lists, fileIds: [f.id], links: ['https://figma.com/file/hero-ui'] };
+    // Someone else can't put my file on their report; bad links are refused.
+    await put('am', proof).expect(400);
+    await put('producer', { ...proof, links: ['javascript:alert(1)'] }).expect(400);
+    const v = (await put('producer', proof).expect(200)).body as MyWeekView;
+    expect(v.report!.files.map((x) => x.id)).toEqual([f.id]);
+    expect(v.report!.links).toEqual(proof.links);
+    for (const who of ['head', 'hr', 'admin', 'founder']) await open(who, 200);
+    for (const who of ['am', 'client']) await open(who, who === 'client' ? 403 : 404);
+    await http().get(`/files/${f.id}`).set(as('am')).expect(404);
+    const seen = (await get<TeamWeekView>('hr', `team?week=${lastWeek}`)).people.find((p) => p.id === ids.producer)!;
+    expect(seen.report!.files[0].name).toBe('banner.png');
+  });
+
   it('can be sent and updated for this week and last week only', async () => {
-    const sent = (await put('producer', { week: lastWeek, ...lists, note: 'Good week' }).expect(200)).body as MyWeekView;
+    const sent = (await put('producer', { week: lastWeek, ...lists, note: 'Good week', fileIds: [] }).expect(200)).body as MyWeekView;
     expect(sent.report).toMatchObject({ ...lists, note: 'Good week' });
     const again = (await put('producer', { week: lastWeek, ...lists, completed: ['Reel A', 'Reel Z'] }).expect(200)).body as MyWeekView;
     expect(again.report!.completed).toEqual(['Reel A', 'Reel Z']);

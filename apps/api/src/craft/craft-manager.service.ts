@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  weekStartOf,
   CRAFT_HOURS_PER_TASK,
   CRAFT_PRIORITIES,
   CRAFT_SPECIALTY_OPTIONS,
@@ -444,9 +445,10 @@ export class CraftManagerService {
 
   private async strip(me: Me, now: Date, today: string): Promise<CraftStrip> {
     const date = dateOnly(today);
-    const [att, eod, mine] = await Promise.all([
+    const [att, eod, weekly, mine] = await Promise.all([
       this.prisma.attendance.findUnique({ where: { userId_date: { userId: me.id, date } } }),
       this.prisma.eODReport.findUnique({ where: { userId_date: { userId: me.id, date } } }),
+      this.prisma.weeklyReport.count({ where: { userId: me.id, weekStart: dateOnly(weekStartOf(today)) } }),
       this.prisma.task.findMany({ where: { orgId: me.orgId, ownerId: me.id, status: { in: [...OPEN] } }, select: { status: true, deadline: true } }),
     ]);
     return {
@@ -458,6 +460,7 @@ export class CraftManagerService {
       blocked: mine.filter((t) => t.status === 'blocked').length,
       open: mine.length,
       eodSubmitted: !!eod,
+      weeklySubmitted: weekly > 0,
     };
   }
 

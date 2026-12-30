@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isYm, isYmd, joinReports, monthReportWeeks, shiftMonth, weekReportMonth, weekStartOf, weeklyReportSchema } from "./weekly-reports.js";
+import { draftWeek, isWebLink, reportFileProblem, type WeekTask, isYm, isYmd, joinReports, monthReportWeeks, shiftMonth, weekReportMonth, weekStartOf, weeklyReportSchema } from "./weekly-reports.js";
 
 const r = (o: Partial<{ completed: string[]; pending: string[]; blocked: string[]; waiting: string[] }>) => ({ completed: [], pending: [], blocked: [], waiting: [], ...o });
 
@@ -24,6 +24,43 @@ describe("weekly reports", () => {
     const j = joinReports([r({ completed: ["Reel A"], pending: ["Reel B", "Reel C"], blocked: ["Music"] }), r({ completed: ["Reel B", "reel a "], pending: ["Reel C", "Reel B"] })]);
     expect(j).toEqual({ completed: ["Reel A", "Reel B"], pending: ["Reel C"], blocked: [], waiting: [] });
     expect(joinReports([])).toEqual(r({}));
+  });
+
+  it("drafts the week from the person's tasks, then adds what only the daily reports say", () => {
+    const from = new Date("2026-12-21T00:00:00+05:30");
+    const to = new Date("2026-12-28T00:00:00+05:30");
+    const d = (s: string) => new Date(`${s}T12:00:00+05:30`);
+    const t = (title: string, status: string, o: Partial<WeekTask> = {}): WeekTask => ({ title, status, createdAt: d("2026-12-22"), completedAt: null, startedAt: null, deadline: null, archivedAt: null, ...o });
+    const tasks = [
+      t("Done this week", "done", { completedAt: d("2026-12-23") }),
+      t("Done, then archived", "done", { completedAt: d("2026-12-23"), archivedAt: d("2026-12-24") }),
+      t("Done last week", "done", { createdAt: d("2026-12-14"), completedAt: d("2026-12-18") }),
+      t("Done after the week", "done", { completedAt: d("2026-12-29") }),
+      t("In progress", "in_progress"),
+      t("Planned for January", "todo", { createdAt: d("2026-12-10"), deadline: d("2027-01-20") }),
+      t("Old and overdue", "todo", { createdAt: d("2026-12-01"), deadline: d("2026-12-19") }),
+      t("Added after the week", "todo", { createdAt: d("2026-12-29") }),
+      t("Stuck", "blocked"),
+      t("With QC", "in_qc"),
+      t("Archived", "todo", { archivedAt: d("2026-12-23") }),
+      t("Dropped", "cancelled"),
+    ];
+    const daily = [r({ completed: ["Client call", "done this week"], pending: ["In progress", "Dropped"], blocked: ["Stuck (no footage)", "Wi-Fi down"] })];
+    expect(draftWeek(tasks, daily, from, to)).toEqual({
+      completed: ["Done this week", "Done, then archived", "Client call"],
+      pending: ["Done after the week", "In progress", "Old and overdue"],
+      blocked: ["Stuck", "Wi-Fi down"],
+      waiting: ["With QC"],
+    });
+  });
+
+  it("proof of work: allowed files and links", () => {
+    expect(reportFileProblem("banner.PNG", 1000)).toBeNull();
+    expect(reportFileProblem("page.html", 1000)).toMatch(/PNG/);
+    expect(reportFileProblem("x.constructor", 1)).toMatch(/PNG/);
+    expect(reportFileProblem("big.zip", 11 * 1024 * 1024)).toMatch(/10 MB/);
+    expect(isWebLink("https://figma.com/file/hero-ui")).toBe(true);
+    expect(isWebLink("javascript:alert(1)")).toBe(false);
   });
 
   it("checks dates and refuses an empty report", () => {

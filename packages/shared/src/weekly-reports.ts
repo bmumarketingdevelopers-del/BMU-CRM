@@ -53,6 +53,62 @@ export function joinReports(reports: ReportLists[]): ReportLists {
   return { completed, pending: open(last?.pending), blocked: open(last?.blocked), waiting: open(last?.waiting) };
 }
 
+/** One of the person's tasks, as it counts for a week. */
+export type WeekTask = { title: string; status: string; completedAt: Date | null; createdAt: Date; startedAt: Date | null; deadline: Date | null; archivedAt: Date | null };
+
+/**
+ * A week's draft: the titles of the person's own tasks (added by them or assigned to them), plus anything they wrote in
+ * their end-of-day reports that isn't one of those tasks. The task's own status wins over what a daily report said.
+ * `from` and `to` are the week's first moment and the first moment after it.
+ */
+export function draftWeek(tasks: WeekTask[], daily: ReportLists[], from: Date, to: Date): ReportLists {
+  const out: ReportLists = { completed: [], pending: [], blocked: [], waiting: [] };
+  const known: string[] = [];
+  for (const t of tasks) {
+    if (t.createdAt >= to) continue;
+    if (t.status === "cancelled") {
+      known.push(t.title);
+      continue;
+    }
+    const done = t.status === "done";
+    if (done && (!t.completedAt || t.completedAt < from)) continue;
+    let box: keyof ReportLists;
+    if (done && t.completedAt! < to) box = "completed";
+    else if (t.archivedAt) continue;
+    else if (t.status === "blocked") box = "blocked";
+    else if (t.status === "waiting" || t.status === "in_qc") box = "waiting";
+    else {
+      // To do or in progress (or finished only after this week). Work planned for a later week isn't pending yet.
+      const thisWeek = t.createdAt >= from || !t.deadline || t.deadline < to || (!!t.startedAt && t.startedAt < to);
+      if (!thisWeek) continue;
+      box = "pending";
+    }
+    out[box].push(t.title);
+    known.push(t.title);
+  }
+  const titles = known.map(keyOf);
+  // Daily reports write a blocked task as "Title (reason)".
+  const extra = (list: string[]) => list.filter((i) => !titles.some((t) => keyOf(i) === t || keyOf(i).startsWith(`${t} (`)));
+  const said = joinReports(daily);
+  const box = (k: keyof ReportLists) => unique([...out[k], ...extra(said[k])]);
+  return { completed: box("completed"), pending: box("pending"), blocked: box("blocked"), waiting: box("waiting") };
+}
+
+/** Proof of work: how many files, and how many links, one report can have. */
+export const REPORT_PROOF_MAX = 20;
+export const REPORT_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const REPORT_FILE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", pdf: "application/pdf", zip: "application/zip" };
+export const reportFileType = (name: string): string | undefined => {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  return Object.hasOwn(REPORT_FILE_TYPES, ext) ? REPORT_FILE_TYPES[ext] : undefined;
+};
+/** Why a file can't be added, or null when it can. */
+export const reportFileProblem = (name: string, size: number): string | null =>
+  !reportFileType(name) ? "Only PNG, JPG, PDF or ZIP files" : size > REPORT_FILE_MAX_BYTES ? "Larger than 10 MB. Share it as a link instead" : null;
+export const isWebLink = (url: string) => url.length <= 2000 && /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(url);
+
+export type ReportFile = { id: string; name: string; url: string; mimeType: string | null; sizeBytes: number | null };
+
 const items = z.array(z.string().trim().min(1)).default([]);
 export const weeklyReportSchema = z
   .object({
@@ -63,11 +119,14 @@ export const weeklyReportSchema = z
     blocked: items,
     waiting: items,
     note: z.string().trim().max(4000, "Keep the note under 4,000 characters").default(""),
+    /** Proof of work: ids from the upload endpoint, and links. */
+    fileIds: z.array(z.string().min(1)).max(REPORT_PROOF_MAX, `Up to ${REPORT_PROOF_MAX} files`).default([]),
+    links: z.array(z.string().trim().refine(isWebLink, "Paste the full link (starting with https://)")).max(REPORT_PROOF_MAX, `Up to ${REPORT_PROOF_MAX} links`).default([]),
   })
-  .refine((v) => v.note || v.completed.length || v.pending.length || v.blocked.length || v.waiting.length, "Write something in the report first");
+  .refine((v) => v.note || v.completed.length || v.pending.length || v.blocked.length || v.waiting.length || v.fileIds.length || v.links.length, "Write something in the report first");
 export type WeeklyReportInput = z.input<typeof weeklyReportSchema>;
 
-export type WeeklyReport = ReportLists & { note: string; submittedAt: string; updatedAt: string };
+export type WeeklyReport = ReportLists & { note: string; files: ReportFile[]; links: string[]; submittedAt: string; updatedAt: string };
 export type MyWeekView = {
   weekStart: string;
   weekEnd: string;
@@ -81,7 +140,7 @@ export type MyWeekView = {
   /** Whether this person can read anyone else's reports. */
   seesTeam: boolean;
   report: WeeklyReport | null;
-  /** Joined from the week's end-of-day reports. */
+  /** From the week's tasks and end-of-day reports (see draftWeek). */
   draft: ReportLists;
   dailyFiled: number;
   /** Working days so far (not today, holidays or leave) with no end-of-day report: the draft has gaps for these. */

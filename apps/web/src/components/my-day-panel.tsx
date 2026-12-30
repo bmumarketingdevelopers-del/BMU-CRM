@@ -187,9 +187,17 @@ export function MyDayPanel({ layout, wrap, hasLeads }: DashLayoutProps & { hasLe
     ) : (
       <div className="grid gap-3">
         <EodForm key={String(day.eod.submitted)} day={day} onSubmit={(input) => act(() => api.myDay.submitEod(input))} />
+        {/* v87: the weekly report has its own card, like the end-of-day one. */}
+        <Panel title="Weekly report" subtitle="Filled in from this week's tasks. Check it, add your proof of work and submit by Saturday.">
+          <div className="flex flex-wrap items-center gap-3" data-testid="my-day-weekly">
+            <Link href="/team/weekly-reports" className="strip-eod link-plain inline-flex items-center gap-2 text-sm underline">
+              {day.weeklySubmitted ? "Open weekly report" : "Write it now"}
+            </Link>
+            <span className="text-sm text-ink-muted">{day.weeklySubmitted ? "Sent ✓" : "Not sent yet"}</span>
+          </div>
+        </Panel>
         <p className="text-xs text-ink-muted">
-          Past reports and your attendance are on <Link href="/team/profile" className="underline">your profile</Link>. Your week is in{" "}
-          <Link href="/team/weekly-reports" className="underline">Weekly reports</Link>.
+          Past reports and your attendance are on <Link href="/team/profile" className="underline">your profile</Link>.
           {day.teamReports && (
             <>
               {" "}

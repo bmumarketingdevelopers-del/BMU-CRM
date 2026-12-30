@@ -1,7 +1,7 @@
 import type { Transport } from "./transport.js";
 import type { HrIssueInput, HrIssueSetup, HrIssueStatus, HrIssueUpdate, HrIssueView } from "../hr-issues.js";
 import type { TeamEodView } from "../production.js";
-import type { MonthReportView, MyWeekView, TeamWeekView, WeeklyReportInput } from "../weekly-reports.js";
+import type { MonthReportView, MyWeekView, TeamWeekView, ReportFile, WeeklyReportInput } from "../weekly-reports.js";
 
 /** v50: Raise an issue with HR, and Daily reports (end-of-day reports from the people someone oversees). */
 export const hrIssuesApi = (t: Transport) => ({
@@ -22,6 +22,12 @@ export const hrIssuesApi = (t: Transport) => ({
   weeklyReports: {
     mine: (week?: string) => t.get<MyWeekView>(`/weekly-reports/mine${week ? `?week=${week}` : ""}`),
     submit: (body: WeeklyReportInput) => t.put<MyWeekView>("/weekly-reports/mine", body),
+    /** v87 proof of work: upload a file first, then send its id in the report's fileIds. */
+    uploadFile: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return t.request<ReportFile>("/weekly-reports/files", { method: "POST", body: form });
+    },
     team: (week?: string) => t.get<TeamWeekView>(`/weekly-reports/team${week ? `?week=${week}` : ""}`),
     month: (month?: string) => t.get<MonthReportView>(`/weekly-reports/month${month ? `?month=${month}` : ""}`),
   },
