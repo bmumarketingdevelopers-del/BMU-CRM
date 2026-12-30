@@ -294,7 +294,7 @@ export type OpsFileDirection = (typeof OPS_FILE_DIRECTIONS)[number];
 export const opsFileDirectionLabels: Record<OpsFileDirection, string> = { to_client: "Sent to client", from_client: "From client", internal: "Internal" };
 // v38: "discussion" and "task": files sent to teammates in a discussion or on a task (only they and leadership see them).
 // v40: "milestone": a demo of a finished part shared with the client.
-export const OPS_FILE_SOURCES = ["chat", "review", "client_upload", "upload", "brand", "asset", "payment_proof", "discussion", "task", "milestone"] as const;
+export const OPS_FILE_SOURCES = ["chat", "review", "client_upload", "upload", "brand", "asset", "payment_proof", "discussion", "task", "milestone", "report"] as const;
 export type OpsFileSource = (typeof OPS_FILE_SOURCES)[number];
 export const opsFileSourceLabels: Record<OpsFileSource, string> = {
   chat: "Chat",
@@ -307,6 +307,7 @@ export const opsFileSourceLabels: Record<OpsFileSource, string> = {
   discussion: "Discussion",
   task: "Task",
   milestone: "Progress demo",
+  report: "Weekly report",
 };
 /** v35: files sent to and received from clients (the Founder's dashboard and daily summary). */
 export type OpsClientFileFeed = {

@@ -1758,6 +1758,7 @@ body:has(.client-messages, .discussions-shell, .team-chat-box) .copilot-launch-b
 }
 .design-scope .strip-eod {
   align-self: flex-start;
+  white-space: nowrap;
   margin-top: 0.4rem;
   text-decoration: none;
   color: #ffffff;
@@ -1776,14 +1777,23 @@ body:has(.client-messages, .discussions-shell, .team-chat-box) .copilot-launch-b
         (the tile gets a little more width on laptops and desktops; on a phone the button still drops below). */
 @media (min-width: 1280px) {
   .design-scope .strip-grid {
-    grid-template-columns: 2.2fr 1fr 1fr 1fr 1.25fr;
+    grid-template-columns: 1.8fr 0.8fr 0.8fr 0.8fr 1.4fr 1.4fr;
+  }
+  .design-scope .strip-grid > .strip-report {
+    padding-inline: 1rem;
   }
 }
 @media (min-width: 640px) and (max-width: 1279px) {
   .design-scope .strip-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .design-scope .strip-attendance {
+  .design-scope .strip-grid > * {
+    grid-column: span 2;
+  }
+  .design-scope .strip-grid > .strip-report {
+    grid-column: span 3;
+  }
+  .design-scope .strip-grid > .strip-attendance {
     grid-column: 1 / -1;
   }
 }

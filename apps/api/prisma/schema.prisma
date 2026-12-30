@@ -1256,6 +1256,9 @@ model WeeklyReport {
   blocked     String[]
   waiting     String[]
   note        String   @default("")
+  /// v87 proof of work: File ids (tag "report-file") and links.
+  fileIds     String[] @default([])
+  links       String[] @default([])
   submittedAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

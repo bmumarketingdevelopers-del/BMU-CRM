@@ -264,7 +264,7 @@ export function Strip({ strip, readOnly, onChanged }: { strip: CraftStrip; readO
   const [eodOpen, setEodOpen] = useState(false);
   return (
     <div>
-      <div className="strip-grid grid gap-px border border-border bg-border sm:grid-cols-[1.3fr_repeat(4,1fr)]">
+      <div className="strip-grid grid gap-px border border-border bg-border sm:grid-cols-[1.3fr_repeat(5,1fr)]">
         <div className="strip-attendance flex flex-wrap items-center justify-between gap-3 bg-surface-raised px-5 py-4">
           <div>
             <p className="text-[13px] text-ink-muted">Attendance</p>
@@ -297,7 +297,7 @@ export function Strip({ strip, readOnly, onChanged }: { strip: CraftStrip; readO
         <StripStat label="Overdue" value={strip.overdue} tone={strip.overdue ? "bad" : undefined} />
         <StripStat label="Due today" value={strip.dueToday} tone={strip.dueToday ? "warn" : undefined} />
         <StripStat label="Blocked" value={strip.blocked} tone={strip.blocked ? "bad" : undefined} />
-        <div className="flex flex-col justify-center bg-surface-raised px-5 py-4">
+        <div className="strip-report flex flex-col justify-center bg-surface-raised px-5 py-4">
           <p className="text-[13px] text-ink-muted">End-of-day report</p>
           {strip.eodSubmitted ? (
             <p className="mt-1 text-sm text-[#5f8a12]">Sent ✓</p>
@@ -309,9 +309,25 @@ export function Strip({ strip, readOnly, onChanged }: { strip: CraftStrip; readO
               {eodOpen ? "Close" : "Write it now"}
             </button>
           )}
-          {!readOnly && (
-            <Link href="/team/weekly-reports" className="link-plain mt-1 text-xs text-ink-muted underline underline-offset-2">
-              Weekly report
+        </div>
+        {/* v87: the weekly report has its own card, like the end-of-day one. */}
+        <div className="strip-report flex flex-col justify-center bg-surface-raised px-5 py-4" data-testid="strip-weekly">
+          <p className="text-[13px] text-ink-muted">Weekly report</p>
+          {strip.weeklySubmitted ? (
+            <p className="mt-1 text-sm text-[#5f8a12]">
+              Sent ✓{" "}
+              {!readOnly && (
+                <Link href="/team/weekly-reports" className="link-plain text-ink-muted underline underline-offset-2">
+                  Open
+                </Link>
+              )}
+            </p>
+          ) : readOnly ? (
+            <p className="mt-1 text-sm">Not sent yet</p>
+          ) : (
+            <Link href="/team/weekly-reports" className="strip-eod link-plain mt-1 text-left text-sm underline underline-offset-2">
+              <NotePencil className="strip-button-icon" size={16} weight="duotone" aria-hidden />
+              Write it now
             </Link>
           )}
         </div>

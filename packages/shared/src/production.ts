@@ -413,6 +413,8 @@ export type MyDayView = {
   eod: { completed: string[]; pending: string[]; blocked: string[]; waiting: string[]; submitted: boolean };
   /** v50: Founders report to no one, so they don't file an end-of-day report. */
   eodExempt?: boolean;
+  /** v87: this week's weekly report is sent. */
+  weeklySubmitted?: boolean;
   /** v50: today's end-of-day reports from the people this person oversees (null: oversees no one). */
   teamReports?: { submitted: number; total: number } | null;
 };
