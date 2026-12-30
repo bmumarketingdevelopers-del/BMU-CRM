@@ -547,7 +547,7 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
     try {
       const body = manager
         ? { title: v.title.trim(), description: v.description, brief: v.brief, references: lines(v.references), checklist: v.checklist, estimateHours: v.estimateHours ? Number(v.estimateHours) : null, priority: v.priority as "normal", departmentId: v.departmentId || undefined, deliverableId: v.deliverableId || null, ...(v.qcReviewerId !== (t.qc?.reviewer?.id ?? "") ? { qcReviewerId: v.qcReviewerId || null } : {}) }
-        : { description: v.description, brief: v.brief, references: lines(v.references), checklist: v.checklist, estimateHours: v.estimateHours ? Number(v.estimateHours) : null };
+        : { ...(t.can.editTitle ? { title: v.title.trim() } : {}), description: v.description, brief: v.brief, references: lines(v.references), checklist: v.checklist, estimateHours: v.estimateHours ? Number(v.estimateHours) : null };
       const r = await api.coreTasks.edit(t.id, body);
       onSaved(t.id, r.message ?? "Saved", r.undo);
       onClose();
@@ -564,7 +564,7 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
       {t && (
         <>
           <Field label="Title" required>
-            <input className={inputCls} value={v.title} disabled={!manager} onChange={(e) => setV({ ...v, title: e.target.value })} aria-label="Title" />
+            <input className={inputCls} value={v.title} disabled={!t.can.editTitle} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} aria-label="Title" />
           </Field>
           {manager && (
             <div className="grid gap-4 sm:grid-cols-2">

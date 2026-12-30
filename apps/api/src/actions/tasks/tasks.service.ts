@@ -175,6 +175,11 @@ export class TasksActionsService implements OnModuleInit {
     return 'Only a department head, the client manager or the strategist can do this';
   }
 
+  /** A task the person created for themselves: they may rename it. */
+  private selfTask(me: Me, t: TaskFull): boolean {
+    return t.ownerId === me.id && t.createdById === me.id;
+  }
+
   private can(c: Ctx, t: TaskFull, eng: { id: string; amId: string | null } | null, openSubtasks: number): CoreTaskCan {
     const { me } = c;
     const denied = this.manageDenied(c, t, eng);
@@ -186,6 +191,7 @@ export class TasksActionsService implements OnModuleInit {
     if (openSubtasks > 0 && open) blocked.status = `${openSubtasks} subtask${openSubtasks > 1 ? 's are' : ' is'} still open, so this can’t be marked done yet`;
     return {
       edit: manage || mine,
+      editTitle: manage || this.selfTask(me, t),
       reassign: manage && open && hasRole(me, ...MANAGER_ROLES),
       deadline: open ? (manage && hasRole(me, 'founder', 'admin', 'am_lead', 'department_head', 'account_manager', 'strategist') ? 'change' : mine ? 'request' : null) : null,
       status: open && (mine || (manage && hasRole(me, 'founder', 'admin', 'am_lead', 'department_head'))),
@@ -753,12 +759,14 @@ export class TasksActionsService implements OnModuleInit {
     const eng = await this.access.engagementOf(t);
     const denied = this.manageDenied(c, t, eng);
     const ownerOnly: (keyof CoreTaskEdit)[] = ['description', 'brief', 'references', 'checklist', 'estimateHours'];
+    const selfTask = this.selfTask(me, t);
+    if (selfTask) ownerOnly.push('title');
     const keys = (Object.keys(input) as (keyof CoreTaskEdit)[]).filter((k) => input[k] !== undefined);
     if (!keys.length) throw new BadRequestException('Nothing to change');
     if (denied) {
       if (t.ownerId !== me.id) throw new ForbiddenException(denied);
       const extra = keys.filter((k) => !ownerOnly.includes(k));
-      if (extra.length) throw new ForbiddenException('As the owner you can change the description, brief, references, checklist and estimate. Ask a manager for the rest.');
+      if (extra.length) throw new ForbiddenException(`As the owner you can change the ${selfTask ? 'title, ' : ''}description, brief, references, checklist and estimate. Ask a manager for the rest.`);
     }
     if (t.archivedAt) throw new BadRequestException('Restore the task before editing it');
     const data: Prisma.TaskUncheckedUpdateInput = {};
