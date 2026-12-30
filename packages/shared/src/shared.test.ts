@@ -135,3 +135,23 @@ describe("role names", () => {
     expect(personRoleTitle(["admin"])).toBe("Branch Manager");
   });
 });
+
+import { jobRoleRequired, jobRoleValue, suggestedJobRole } from "./index.js";
+
+describe("job role on the add-person forms", () => {
+  it("is asked of producers only, and offers a department's only job", () => {
+    expect(jobRoleRequired(["producer"])).toBe(true);
+    expect(jobRoleRequired(["founder"])).toBe(false);
+    expect(suggestedJobRole(["producer"], "Video Production")).toBe("video_editor");
+    // Several jobs in the department, or no department yet: the person adding them chooses.
+    expect(suggestedJobRole(["producer"], "SDE")).toBe("");
+    expect(suggestedJobRole(["producer"], undefined)).toBe("");
+    expect(suggestedJobRole(["finance"], "Video Production")).toBe("");
+  });
+
+  it("saves Other as no job role", () => {
+    expect(jobRoleValue("other")).toBeNull();
+    expect(jobRoleValue("")).toBeNull();
+    expect(jobRoleValue("video_editor")).toBe("video_editor");
+  });
+});

@@ -37,6 +37,7 @@ await hr.locator("#ap-name").fill(`Journey Person ${stamp}`);
 await hr.locator("#ap-phone").fill(`8${String(stamp).padStart(6, "0")}321`);
 await hr.locator("#ap-email").fill(email);
 await pick(hr.locator("#ap-role"), "Producer");
+await hr.locator("#ap-job").selectOption("graphic_designer");
 await pick(hr.locator("#ap-dept"), "Creative / Design");
 if (await hr.locator("#ap-team").isEnabled()) await hr.locator("#ap-team").selectOption({ index: 1 });
 await hr.getByTestId("add-person-drawer").getByRole("button", { name: "Add and invite" }).click();

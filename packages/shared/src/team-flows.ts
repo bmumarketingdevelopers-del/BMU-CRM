@@ -65,7 +65,7 @@ export type TeamPeopleProcess = {
 export type TeamPeopleOptions = {
   staff: (Ref & { roles: string[]; department: string | null })[];
   sops: { id: string; title: string; department: string; version: number }[];
-  roles: { id: string; name: string }[];
+  roles: { id: string; name: string; baseRole: string }[];
   departments: Ref[];
 };
 
@@ -78,6 +78,8 @@ export const teamStartOnboardingSchema = z
         email: z.email().optional(),
         phone: z.string().trim().max(20).optional(),
         roleId: z.string().min(1),
+        /** Job role: picks their home page (My workspace). */
+        specialty: z.string().trim().toLowerCase().regex(/^[a-z][a-z_]{1,39}$/).nullable().optional(),
         departmentId: z.string().min(1).optional(),
         managerId: z.string().min(1).optional(),
       })

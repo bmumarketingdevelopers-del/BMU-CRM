@@ -137,6 +137,20 @@ describe('QC check on a task', () => {
     expect(myDay.taskQc.failed.find((t: { id: string }) => t.id === id)).toMatchObject({ note: 'Colours are off' });
   });
 
+  it('the person can rename a task they created for themselves, but not one assigned to them', async () => {
+    const own = (await http().post('/tasks').set(as('producer')).send(task('Self task')).expect(201)).body.task;
+    expect(own.can.editTitle).toBe(true);
+    const renamed = (await http().patch(`/tasks/${own.id}/details`).set(as('producer')).send({ title: tag('Self task renamed') }).expect(200)).body.task;
+    expect(renamed.title).toBe(tag('Self task renamed'));
+    // The rest stays with a manager.
+    await http().patch(`/tasks/${own.id}/details`).set(as('producer')).send({ priority: 'urgent' }).expect(403);
+
+    const given = (await http().post('/tasks').set(as('am')).send(task('Assigned task')).expect(201)).body.task;
+    const seen = (await http().get(`/tasks/${given.id}`).set(as('producer')).expect(200)).body;
+    expect(seen.can).toMatchObject({ edit: true, editTitle: false });
+    await http().patch(`/tasks/${given.id}/details`).set(as('producer')).send({ title: tag('Renamed') }).expect(403);
+  });
+
   it('copies of a task tell the person who gets them', async () => {
     const id = (await http().post('/tasks').set(as('am')).send(task('Copy me')).expect(201)).body.task.id as string;
     const r = (await http().post(`/tasks/${id}/duplicate`).set(as('am')).send({ count: 1 }).expect(201)).body as { ids: string[] };

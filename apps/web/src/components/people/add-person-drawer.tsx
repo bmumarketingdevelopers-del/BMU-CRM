@@ -2,7 +2,7 @@
 
 /**
  * AddPersonDrawer: "+ New → Person", "+ Add person" on any hierarchy node and "+ Add" on Admin → Users.
- * Required: full name, mobile, email, role(s) with a permission preview, department, team/pod (when the department
+ * Required: full name, mobile, email, role(s) with a permission preview, job role (producers), department, team/pod (when the department
  * has teams), reporting manager, branch, joining date, employment type. Then the onboarding checklist choice and the
  * invite (SMS + email). Department Heads' adds go to a Branch Manager for approval.
  *
@@ -10,9 +10,11 @@
  */
 import { useMemo, useState } from "react";
 import {
-  CRAFT_SPECIALTY_OPTIONS,
   PEOPLE_EMPLOYMENT_TYPES,
   PEOPLE_ONBOARDING_CHOICES,
+  jobRoleRequired,
+  jobRoleValue,
+  suggestedJobRole,
   peopleEmploymentLabels,
   peopleManagerChoices,
   peopleMergePermissions,
@@ -27,6 +29,7 @@ import { api } from "@/lib/api";
 import { ActionDrawer, Field, TextArea, inputCls, useDraftAutosave, type SaveMode } from "../actions/action-drawer";
 import { DuplicateWarning } from "../actions/duplicate-warning";
 import type { NewDrawerProps } from "../actions/new-registry";
+import { JobRoleOptions } from "./job-role-options";
 import { todayIst, usePeopleOptions } from "./use-people-options";
 
 type Values = {
@@ -73,11 +76,14 @@ const initial = (p: NewDrawerProps["prefill"] = {}): Values => ({
 function managerChoices(x: Values, opts: PeopleOptions | undefined) {
   if (!opts) return [];
   const d = opts.departments.find((y) => y.id === x.departmentId);
-  const candidateRoles = opts.roles.filter((r) => r.id === x.roleId || x.extraRoleIds.includes(r.id)).map((r) => r.baseRole);
+  const candidateRoles = pickedBaseRoles(x, opts);
   if (!d || !candidateRoles.length) return [];
   const t = d.teams.find((y) => y.id === x.teamId) ?? (d.teams.length === 1 && !x.teamId ? d.teams[0] : undefined);
   return peopleManagerChoices({ candidateRoles, departmentId: d.id, departmentHeadId: d.headId, teamLeadId: t?.leadId ?? null }, opts.staff);
 }
+
+/** The base roles picked so far (main and secondary). */
+const pickedBaseRoles = (x: Values, opts: PeopleOptions) => opts.roles.filter((r) => r.id === x.roleId || x.extraRoleIds.includes(r.id)).map((r) => r.baseRole);
 
 /** Department → its branch, a single team picked for you, and their manager: the recommended superior for their role. */
 function resolvePlacement(x: Values, opts: PeopleOptions | undefined): Values {
@@ -88,7 +94,9 @@ function resolvePlacement(x: Values, opts: PeopleOptions | undefined): Values {
   // Keep a chosen manager while they still fit the role and department; otherwise use the recommended one.
   const choices = managerChoices(x, opts);
   const managerId = choices.some((c) => c.id === x.managerId) ? x.managerId : (choices.find((c) => c.recommended) ?? choices[0])?.id ?? "";
-  return { ...x, branchId: d.branchId, teamId: t?.id ?? "", managerId };
+  // Until a job role is picked, offer the department's only one.
+  const specialty = x.specialty || suggestedJobRole(pickedBaseRoles(x, opts), d.name);
+  return { ...x, branchId: d.branchId, teamId: t?.id ?? "", managerId, specialty };
 }
 
 export function AddPersonDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
@@ -108,6 +116,7 @@ export function AddPersonDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
   const roles = opts?.roles ?? [];
   const chosenRoles = roles.filter((r) => r.id === v.roleId || v.extraRoleIds.includes(r.id));
   const perms = useMemo(() => Object.entries(peopleMergePermissions(chosenRoles)).filter(([, s]) => s !== "none"), [chosenRoles]);
+  const needsJob = jobRoleRequired(chosenRoles.map((r) => r.baseRole));
   const reportsTo = useMemo(() => managerChoices(v, opts), [v, opts]);
 
   function validate() {
@@ -116,6 +125,7 @@ export function AddPersonDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
     if (!/^(\+?91)?[6-9]\d{9}$/.test(v.phone.replace(/[\s-]/g, ""))) e.phone = "Enter a 10-digit Indian mobile number";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) e.email = "Enter a valid email address";
     if (!v.roleId) e.roleId = "Pick their role";
+    if (needsJob && !v.specialty) e.specialty = "Pick their job role, or Other if it isn't in the list";
     if (!v.departmentId) e.departmentId = "Pick a department";
     if (dept && dept.teams.length && !v.teamId) e.teamId = `Pick a team or pod in ${dept.name}`;
     if (!v.managerId) e.managerId = "Pick who they report to";
@@ -141,7 +151,7 @@ export function AddPersonDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
         branchId: v.branchId,
         joiningDate: v.joiningDate,
         employmentType: v.employmentType,
-        specialty: v.specialty || null,
+        specialty: jobRoleValue(v.specialty),
         onboarding: { enabled: v.onboarding, items: v.onboardingItems, buddyId: v.buddyId || null },
         sendInvite: v.sendInvite,
         note: v.note.trim() || undefined,
@@ -176,16 +186,6 @@ export function AddPersonDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
       footerNote={opts?.can.addNeedsApproval ? "A Founder or the HR Department Head approves before the person is added and invited." : v.sendInvite ? "They get an SMS and an email with a link to sign in. Status: Invited." : null}
       more={
         <>
-          <Field label="Job role" hint="e.g. Backend Developer, UX/UI designer. Picks their work dashboard (optional)">
-            <select className={inputCls} value={v.specialty} onChange={(e) => set("specialty", e.target.value)} aria-label="Job role">
-              <option value="">None</option>
-              {CRAFT_SPECIALTY_OPTIONS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </Field>
           <Field label="Note for the approver or HR">
             <TextArea value={v.note} onChange={(e) => set("note", e.target.value)} maxLength={500} />
           </Field>
@@ -221,6 +221,11 @@ export function AddPersonDrawer({ open, onClose, prefill, onSaved }: NewDrawerPr
                   {!r.assignable ? " (not allowed)" : ""}
                 </option>
               ))}
+            </select>
+          </Field>
+          <Field label="Job role" required={needsJob} error={errors.specialty} htmlFor="ap-job" hint="Their actual job, e.g. Video editor. It decides the home page they get.">
+            <select id="ap-job" className={inputCls} value={v.specialty} onChange={(e) => set("specialty", e.target.value)}>
+              <JobRoleOptions required={needsJob} />
             </select>
           </Field>
           <details className="text-sm">

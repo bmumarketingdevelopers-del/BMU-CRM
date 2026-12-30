@@ -67,6 +67,19 @@ export const CRAFT_SPECIALTY_OPTIONS: readonly CraftSpecialtyDef[] = [
   ...CRAFT_OTHER_JOBS,
 ];
 
+/** The add-person forms' choice for a job that isn't in the list. Never saved: the person is kept without a job role. */
+export const JOB_ROLE_OTHER = "other";
+/** Whether the add-person forms must ask for a job role: a producer's home page depends on it. */
+export const jobRoleRequired = (baseRoles: readonly string[]) => baseRoles.includes("producer");
+/** The job role to offer first for a producer: the department's only one ("Video Production" → video_editor), else "". */
+export function suggestedJobRole(baseRoles: readonly string[], department: string | null | undefined): string {
+  if (!jobRoleRequired(baseRoles)) return "";
+  const jobs = CRAFT_SPECIALTY_OPTIONS.filter((s) => s.baseRole === "producer" && s.department === department?.trim());
+  return jobs.length === 1 ? jobs[0].id : "";
+}
+/** What the forms save for the picked job role. */
+export const jobRoleValue = (v: string | null | undefined) => (!v || v === JOB_ROLE_OTHER ? null : v);
+
 export type CraftSpecialty = (typeof CRAFT_SPECIALTIES)[number]["id"];
 export const CRAFT_SPECIALTY_IDS = CRAFT_SPECIALTIES.map((s) => s.id) as CraftSpecialty[];
 

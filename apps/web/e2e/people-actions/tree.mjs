@@ -44,6 +44,7 @@ await admin.locator("#ap-name").fill(name);
 await admin.locator("#ap-phone").fill(journeyPhone(1));
 await admin.locator("#ap-email").fill(journeyEmail("tree"));
 await pick(admin.locator("#ap-role"), "Producer");
+await admin.locator("#ap-job").selectOption("graphic_designer");
 await admin.getByTestId("permission-preview").waitFor();
 check((await admin.getByTestId("permission-preview").innerText()).includes("Tasks"), "permission preview lists what they can do");
 await shot(admin, "tree-02-add-person");

@@ -349,9 +349,11 @@ describe('onboarding and offboarding', () => {
     const r = await http()
       .post('/team-flows/people/onboarding')
       .set(as('founder'))
-      .send({ newHire: { name: `New Hire ${stamp}`, email: mail('hire'), roleId: (await role('producer')).id }, buddyId: await userId('producer@bmu.demo'), sopIds: [sop.id] })
+      .send({ newHire: { name: `New Hire ${stamp}`, email: mail('hire'), roleId: (await role('producer')).id, specialty: 'video_editor' }, buddyId: await userId('producer@bmu.demo'), sopIds: [sop.id] })
       .expect(201);
     processId = r.body.id;
+    // The job role picked on the form is saved: it decides their home page.
+    expect((await prisma.user.findFirstOrThrow({ where: { email: mail('hire') } })).specialty).toBe('video_editor');
     expect(r.body.items.find((i: { key: string }) => i.key === 'buddy_assigned').done).toBe(true);
     expect(r.body.items.find((i: { key: string }) => i.key === 'hub_login').done).toBe(false);
     tokens.hire = await signIn(mail('hire'));

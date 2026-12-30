@@ -105,7 +105,7 @@ export class PeopleService implements OnModuleInit, OnModuleDestroy {
     return {
       staff: staff.map((u) => ({ id: u.id, name: u.name, department: u.department?.name ?? null, roles: u.roles.map((r) => r.role.baseRole) })),
       sops: sops.map((s) => ({ id: s.id, title: s.title, department: s.department.name, version: s.version })),
-      roles: roles.filter((r) => r.baseRole !== 'founder' || me.roles.includes('founder')).map((r) => ({ id: r.id, name: r.name })),
+      roles: roles.filter((r) => r.baseRole !== 'founder' || me.roles.includes('founder')).map((r) => ({ id: r.id, name: r.name, baseRole: r.baseRole })),
       departments,
     };
   }
@@ -339,11 +339,12 @@ export class PeopleService implements OnModuleInit, OnModuleDestroy {
           managerId: nh.managerId ?? null,
           departmentId: dept?.id ?? null,
           branchId: dept?.branchId ?? null,
+          specialty: nh.specialty ?? null,
           roles: { create: { roleId: role.id } },
         },
       });
       userId = created.id;
-      await this.audit.log(me, 'user.invited', 'User', created.id, undefined, { name: nh.name, email, phone, roleId: role.id, via: 'onboarding' }, ip);
+      await this.audit.log(me, 'user.invited', 'User', created.id, undefined, { name: nh.name, email, phone, roleId: role.id, specialty: nh.specialty ?? null, via: 'onboarding' }, ip);
     }
     const user = await this.staff(me, userId!);
     if (await this.prisma.peopleProcess.findFirst({ where: { userId: user.id, kind: 'onboarding', status: 'open' } })) throw new ConflictException(`${user.name} already has an open onboarding checklist`);

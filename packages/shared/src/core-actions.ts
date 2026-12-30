@@ -470,6 +470,8 @@ export type CoreRecurrence = { id: string; title: string; rule: string; ruleLabe
 /** What the current user may do on one task (drives RowMenu and detail buttons; the server checks again). */
 export type CoreTaskCan = {
   edit: boolean;
+  /** Managers, and the person doing it when they created it themselves (a self task). */
+  editTitle: boolean;
   reassign: boolean;
   /** Producers: they can ask a manager instead of changing it. */
   deadline: "change" | "request" | null;

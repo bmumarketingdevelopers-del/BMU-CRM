@@ -1029,20 +1029,35 @@ export class ProductionService {
    * Lead; a Department Head sees their department; and so on down the hierarchy. Founders file no report, so they
    * are never listed.
    */
-  private async overseen(me: Me) {
-    const headed = await this.prisma.department.findMany({ where: { orgId: me.orgId, headUserId: me.id, deletedAt: null }, select: { id: true } });
-    return this.prisma.user.findMany({
+  private overseen(me: Me) {
+    return this.reportPeople(me, 'overseen');
+  }
+
+  /** v86: whose reports to list: the people I oversee, everyone (weekly reports for Founder and Branch Manager), or me. */
+  async reportPeople(me: Me, who: 'overseen' | 'everyone' | 'self') {
+    const headed = who === 'overseen' ? await this.prisma.department.findMany({ where: { orgId: me.orgId, headUserId: me.id, deletedAt: null }, select: { id: true } }) : [];
+    const people = await this.prisma.user.findMany({
       where: {
         orgId: me.orgId,
         type: 'staff',
         status: 'active',
         deletedAt: null,
-        id: { not: me.id },
+        id: who === 'self' ? me.id : { not: me.id },
         roles: { none: { role: { baseRole: 'founder' } } },
-        OR: [{ managerId: me.id }, ...(headed.length ? [{ departmentId: { in: headed.map((d) => d.id) } }] : [])],
+        ...(who === 'overseen' ? { OR: [{ managerId: me.id }, ...(headed.length ? [{ departmentId: { in: headed.map((d) => d.id) } }] : [])] } : {}),
       },
-      select: { id: true, name: true, specialty: true, department: { select: { name: true } }, roles: { select: { role: { select: { name: true, baseRole: true, isCustom: true } } } } },
+      select: { id: true, name: true, createdAt: true, specialty: true, department: { select: { name: true } }, roles: { select: { role: { select: { name: true, baseRole: true, isCustom: true } } } } },
       orderBy: { name: 'asc' },
+    });
+    return people.map((p) => {
+      const custom = p.roles.filter((x) => x.role.isCustom).map((x) => x.role.name);
+      return {
+        id: p.id,
+        name: p.name,
+        role: custom.join(' + ') || personRoleTitle(p.roles.map((x) => x.role), { specialty: p.specialty, department: p.department?.name }),
+        department: p.department?.name ?? null,
+        joined: istDate(p.createdAt),
+      };
     });
   }
 
@@ -1069,12 +1084,11 @@ export class ProductionService {
       today,
       people: people.map((p) => {
         const r = byUser.get(p.id);
-        const custom = p.roles.filter((x) => x.role.isCustom).map((x) => x.role.name);
         return {
           id: p.id,
           name: p.name,
-          role: custom.join(' + ') || personRoleTitle(p.roles.map((x) => x.role), { specialty: p.specialty, department: p.department?.name }),
-          department: p.department?.name ?? null,
+          role: p.role,
+          department: p.department,
           report: r ? { completed: r.completed, pending: r.pending, blocked: r.blocked, waiting: r.waiting } : null,
         };
       }),
@@ -1084,4 +1098,4 @@ export class ProductionService {
 }
 
 /** v50: Founders report to no one, so they file no end-of-day report. */
-const eodExempt = (me: Me) => me.roles.includes('founder');
+export const eodExempt = (me: Me) => me.roles.includes('founder');
