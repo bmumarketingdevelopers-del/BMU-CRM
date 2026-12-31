@@ -11,6 +11,7 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
+import { vi } from 'vitest';
 import type { AdResultsView, ApiKeyCreated, IntegrationAccountView, IntegrationsHubView, PublicationView, PublicLead, PublicPage, SyncJobView, WebhookCreated, WebhookDeliveryView } from '@bmu/shared';
 import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -43,9 +44,9 @@ async function signIn(email: string) {
 }
 
 /** An approved Instagram post scheduled for `at`. */
-async function approvedPost(title: string, at: Date, caption = 'Launch day! #bmu') {
+async function approvedPost(title: string, at: Date, caption = 'Launch day! #bmu', type = 'social_post') {
   const cycle = await prisma.cycle.upsert({ where: { engagementId_period: { engagementId: engId, period: '2026-10' } }, create: { orgId, engagementId: engId, period: '2026-10' }, update: {} });
-  const d = await prisma.deliverable.create({ data: { orgId, cycleId: cycle.id, type: 'social_post', title, status: 'scheduled', scheduledAt: at, channel: 'instagram', caption } });
+  const d = await prisma.deliverable.create({ data: { orgId, cycleId: cycle.id, type, title, status: 'scheduled', scheduledAt: at, channel: 'instagram', caption } });
   const file = await prisma.file.create({ data: { orgId, clientOrgId: clientId, path: '2026-10/none.png', kind: 'upload', name: 'post.png', mimeType: 'image/png' } });
   const v = await prisma.version.create({ data: { orgId, deliverableId: d.id, fileId: file.id, number: 1, uploadedById: users.am } });
   await prisma.deliverable.update({ where: { id: d.id }, data: { approvedVersionId: v.id } });
@@ -90,14 +91,71 @@ describe('Integrations hub', () => {
     process.env.META_APP_ID = 'app123';
     process.env.META_APP_SECRET = 'secret';
     try {
-      const r = (await http().post('/integrations/oauth/start').set(as('founder')).send({ provider: 'facebook', clientOrgId: clientId }).expect(201)).body as { url: string };
-      expect(r.url).toMatch(/^https:\/\/www\.facebook\.com\/v21\.0\/dialog\/oauth\?/);
+      const r = (await http().post('/integrations/oauth/start').set(as('founder')).send({ provider: 'facebook' }).expect(201)).body as { url: string };
+      expect(r.url).toMatch(/^https:\/\/www\.facebook\.com\/v27\.0\/dialog\/oauth\?/);
       expect(new URL(r.url).searchParams.get('redirect_uri')).toMatch(/\/integrations\/oauth\/callback$/);
       const back = await http().get('/integrations/oauth/callback?code=x&state=forged.bad').expect(302);
       expect(back.headers.location).toMatch(/\/admin\/integrations\?error=/);
     } finally {
       delete process.env.META_APP_ID;
       delete process.env.META_APP_SECRET;
+    }
+  });
+
+  it('one login that reaches many pages never picks their client: new pages wait, linked pages keep theirs', async () => {
+    process.env.META_APP_ID = 'app123';
+    process.env.META_APP_SECRET = 'secret';
+    const other = await prisma.clientOrg.findFirstOrThrow({ where: { orgId, amUserId: { not: users.am }, deletedAt: null } });
+    const page = (n: string) => `pg${n}-${stamp}`;
+    let pages = ['A', 'B'];
+    const calls: string[] = [];
+    const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200 });
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      calls.push(String(u));
+      return String(u).includes('/me/accounts') ? json({ data: pages.map((n) => ({ id: page(n), name: `Page ${n}`, access_token: `tok${n}` })) }) : json({ access_token: 'user' });
+    });
+    const connect = async (who: string) => {
+      const { url } = (await http().post('/integrations/oauth/start').set(as(who)).send({ provider: 'facebook' }).expect(201)).body as { url: string };
+      const back = await http().get(`/integrations/oauth/callback?code=x&state=${encodeURIComponent(new URL(url).searchParams.get('state')!)}`).expect(302);
+      return new URL(back.headers.location, 'http://x').searchParams;
+    };
+    const row = (n: string) => prisma.integrationAccount.findFirstOrThrow({ where: { orgId, provider: 'facebook', externalId: page(n) } });
+    try {
+      const first = await connect('founder');
+      expect([first.get('connected'), first.get('toLink')]).toEqual(['2', '2']);
+      expect((await row('A')).clientOrgId).toBeNull();
+      expect((await row('B')).clientOrgId).toBeNull();
+      expect(calls.every((u) => u.startsWith('https://graph.facebook.com/v27.0/'))).toBe(true);
+      await http().patch(`/integrations/accounts/${(await row('B')).id}`).set(as('founder')).send({ clientOrgId: other.id }).expect(200);
+      // A Client Manager signs in with a login that also reaches B (another manager's client) and a new page C.
+      const b = await row('B');
+      pages = ['B', 'C'];
+      const second = await connect('am');
+      expect([second.get('connected'), second.get('toLink')]).toEqual(['1', '1']);
+      expect(await row('B')).toEqual(b);
+      const c = await row('C');
+      expect(c.clientOrgId).toBeNull();
+      // They see and link the page they connected, only to their own client; not the one the Founder connected.
+      const hub = (await http().get('/integrations').set(as('am')).expect(200)).body as IntegrationsHubView;
+      expect(hub.accounts.some((a) => a.id === c.id)).toBe(true);
+      const a = await row('A');
+      expect(hub.accounts.some((x) => x.id === a.id)).toBe(false);
+      await http().patch(`/integrations/accounts/${a.id}`).set(as('am')).send({ clientOrgId: clientId }).expect(403);
+      await http().patch(`/integrations/accounts/${c.id}`).set(as('am')).send({ clientOrgId: other.id }).expect(403);
+      await http().patch(`/integrations/accounts/${c.id}`).set(as('am')).send({ clientOrgId: clientId }).expect(200);
+      // Connecting again keeps every link.
+      pages = ['A', 'B', 'C'];
+      const third = await connect('founder');
+      expect([third.get('connected'), third.get('toLink')]).toEqual(['3', '1']);
+      expect((await row('B')).clientOrgId).toBe(other.id);
+      expect((await row('C')).clientOrgId).toBe(clientId);
+      pages = ['B'];
+      expect((await connect('am')).get('error')).toMatch(/clients you don't work on/);
+    } finally {
+      spy.mockRestore();
+      delete process.env.META_APP_ID;
+      delete process.env.META_APP_SECRET;
+      await prisma.integrationAccount.deleteMany({ where: { orgId, externalId: { in: ['A', 'B', 'C'].map(page) } } });
     }
   });
 
@@ -164,6 +222,16 @@ describe('Publishing', () => {
     await http().post(`/integrations/publications/${p.id}/retry`).set(as('producer')).expect(403);
     const r = (await http().post(`/integrations/publications/${p.id}/retry`).set(as('am')).expect(201)).body as PublicationView;
     expect(r.status).toBe('published');
+  });
+
+  it.each(['story', 'carousel'])('a %s is never sent by itself: it is posted by hand and marked published', async (type) => {
+    const id = await approvedPost(`${type} ${stamp}`, new Date(Date.now() - 60_000), 'By hand', type);
+    await app.get(PublisherService, { strict: false }).tick();
+    expect(await prisma.postPublication.count({ where: { deliverableId: id } })).toBe(0);
+    expect((await prisma.deliverable.findUniqueOrThrow({ where: { id } })).status).toBe('scheduled');
+    const r = await http().post(`/integrations/publish/${id}`).set(as('am')).expect(400);
+    expect(r.body.message).toMatch(/posted by hand/);
+    await http().post(`/deliver/deliverables/${id}/publish`).set(as('am')).send({ liveUrl: 'https://www.instagram.com/p/abc' }).expect((x) => expect([200, 201]).toContain(x.status));
   });
 
   it('Publish now needs a connected account for the channel', async () => {

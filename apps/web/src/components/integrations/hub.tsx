@@ -25,8 +25,9 @@ export function IntegrationsHub() {
     if (!connected && !error) return;
     const provider = q.get("provider") as IntegrationProvider | null;
     const label = provider && PROVIDER_INFO[provider] ? PROVIDER_INFO[provider].label : "account";
+    const toLink = Number(q.get("toLink") ?? 0);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off message from the sign-in redirect
-    setBanner(error ? { error } : { ok: `Connected ${connected} ${label} account${connected === "1" ? "" : "s"}. Link each one to its client below.` });
+    setBanner(error ? { error } : { ok: `Connected ${connected} ${label} account${connected === "1" ? "" : "s"}. ${toLink ? "Choose the client for each new one below." : "Each one is still linked to the same client."}` });
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
@@ -43,6 +44,7 @@ export function IntegrationsHub() {
         <StatTile label="Posts published" value={h.publications.filter((p) => p.status === "published").length} hint="recent" />
         <StatTile label="Posts failed" value={h.publications.filter((p) => p.status === "failed").length} tone={h.publications.some((p) => p.status === "failed") ? "warn" : "default"} />
       </StatRow>
+      <ToLink hub={h} clients={clientList} onDone={hub.reload} />
       <Connectors hub={h} clients={clientList} onDone={hub.reload} />
       <Accounts hub={h} clients={clientList} onDone={hub.reload} />
       <Publications rows={h.publications} canManage={h.canManage} onDone={hub.reload} />
@@ -68,7 +70,7 @@ function Connectors({ hub, clients, onDone }: { hub: IntegrationsHubView; client
   }
   const connect = (p: IntegrationProvider) =>
     run(`c-${p}`, async () => {
-      const r = await api.integrations.oauthStart({ provider: p, clientOrgId: clientId || null });
+      const r = await api.integrations.oauthStart({ provider: p });
       window.location.href = r.url;
     });
   const addTest = (p: IntegrationProvider) =>
@@ -81,16 +83,18 @@ function Connectors({ hub, clients, onDone }: { hub: IntegrationsHubView; client
   return (
     <Panel
       title="Connect an account"
-      subtitle="Pick the client first, then connect their page, channel, ad account or website analytics"
+      subtitle="Sign in once, then choose the client for each page, channel, ad account or website found"
       action={
-        <Select aria-label="For client" value={clientId} onChange={(e) => setClientId(e.target.value)} className="!py-1.5 text-sm">
-          <option value="">No client yet (link later)</option>
-          {clients.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+        hub.testAccountsAllowed && (
+          <Select aria-label="Client for test accounts" value={clientId} onChange={(e) => setClientId(e.target.value)} className="!py-1.5 text-sm">
+            <option value="">Test accounts: no client</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                Test accounts: {c.name}
+              </option>
+            ))}
+          </Select>
+        )
       }
     >
       {msg.ok && <p className="mb-3 text-sm text-[#5f8a12]">{msg.ok}</p>}
@@ -107,7 +111,7 @@ function Connectors({ hub, clients, onDone }: { hub: IntegrationsHubView; client
               </div>
               <p className="text-xs text-ink-muted">
                 {KIND_LABEL[c.kind]}
-                {c.publishes ? " · publishes approved posts" : " · daily numbers for client dashboards"}
+                {c.publishes ? " · publishes approved posts (stories and carousels by hand)" : " · daily numbers for client dashboards"}
               </p>
               {!c.configured && <p className="text-xs text-ink-muted">Needs {c.missingEnv.join(", ")} in apps/api/.env</p>}
               {hub.canManage && (
@@ -129,6 +133,52 @@ function Connectors({ hub, clients, onDone }: { hub: IntegrationsHubView; client
       <p className="mt-4 text-xs text-ink-muted">
         Sign-in return address to register with Meta, LinkedIn and Google: <span className="font-mono">{hub.callbackUrl}</span>
       </p>
+    </Panel>
+  );
+}
+
+/** Pages found by a sign-in that nobody has linked to a client yet. They publish nothing until they are linked. */
+function ToLink({ hub, clients, onDone }: { hub: IntegrationsHubView; clients: ClientRow[]; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const rows = hub.accounts.filter((a) => !a.client && a.status !== "disconnected");
+  if (!rows.length || !hub.canManage) return null;
+  async function link(id: string, clientOrgId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.integrations.updateAccount(id, { clientOrgId });
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Panel title={`Choose the client for each account (${rows.length})`} subtitle="Nothing is posted to these until you choose. Leave out any that don't belong to a client.">
+      {error && <p className="mb-3 text-sm text-[#b4432c]">{error}</p>}
+      <ul className="divide-y divide-border text-sm" data-testid="accounts-to-link">
+        {rows.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div>
+              <p className="font-medium">{a.name}</p>
+              <p className="text-xs text-ink-muted">
+                {PROVIDER_INFO[a.provider].label}
+                {a.mode === "test" ? " · test account" : ""}
+              </p>
+            </div>
+            <Select aria-label={`Choose the client for ${a.name}`} value="" disabled={busy} onChange={(e) => e.target.value && void link(a.id, e.target.value)} className="!py-1.5 text-sm">
+              <option value="">Choose the client…</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          </li>
+        ))}
+      </ul>
     </Panel>
   );
 }

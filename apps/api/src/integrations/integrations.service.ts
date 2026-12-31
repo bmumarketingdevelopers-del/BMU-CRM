@@ -36,7 +36,8 @@ export const testAccountsAllowed = () => process.env.NODE_ENV !== 'production' |
 export const istDay = (d: Date) => new Date(d.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 const addDay = (iso: string, n: number) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * DAY).toISOString().slice(0, 10);
 
-type OAuthState = { o: string; u: string; p: IntegrationProvider; c: string | null; n: string };
+/** `s`: the clients this person may manage accounts for (null = every client). */
+type OAuthState = { o: string; u: string; p: IntegrationProvider; s: string[] | null; n: string };
 
 @Injectable()
 export class IntegrationsService {
@@ -73,6 +74,11 @@ export class IntegrationsService {
   async account(me: Me, id: string) {
     const a = await this.prisma.integrationAccount.findFirst({ where: { id, orgId: me.orgId } });
     if (!a) throw new NotFoundException('Account not found');
+    // A page this person just connected has no client yet: they may link it (updateAccount checks the client).
+    if (!a.clientOrgId && a.connectedById === me.id) {
+      await this.manageScope(me);
+      return a;
+    }
     await this.assertManage(me, a.clientOrgId);
     return a;
   }
@@ -82,7 +88,7 @@ export class IntegrationsService {
   async hub(me: Me): Promise<IntegrationsHubView> {
     const scope = await this.manageScope(me);
     const accounts = await this.prisma.integrationAccount.findMany({
-      where: { orgId: me.orgId, status: { not: 'disconnected' }, ...(scope === 'all' ? {} : { clientOrgId: { in: scope } }) },
+      where: { orgId: me.orgId, status: { not: 'disconnected' }, ...(scope === 'all' ? {} : { OR: [{ clientOrgId: { in: scope } }, { clientOrgId: null, connectedById: me.id }] }) },
       orderBy: [{ provider: 'asc' }, { createdAt: 'desc' }],
     });
     const ids = accounts.map((a) => a.id);
@@ -205,10 +211,10 @@ export class IntegrationsService {
 
   async oauthStart(me: Me, body: unknown) {
     const input = parse(oauthStartSchema, body);
-    await this.assertManage(me, input.clientOrgId);
+    const scope = await this.manageScope(me);
     const missing = missingEnv(input.provider);
     if (missing.length) throw new BadRequestException(`${PROVIDER_INFO[input.provider].label} is not set up on the server yet. Add ${missing.join(', ')} to apps/api/.env (see the run guide), or use a test account.`);
-    const state = signToken({ o: me.orgId, u: me.id, p: input.provider, c: input.clientOrgId, n: randomBytes(6).toString('hex') } satisfies OAuthState, 600);
+    const state = signToken({ o: me.orgId, u: me.id, p: input.provider, s: scope === 'all' ? null : scope, n: randomBytes(6).toString('hex') } satisfies OAuthState, 600);
     return { url: loginFor(input.provider).authUrl(state, `${apiPublicUrl()}/integrations/oauth/callback`, input.provider) };
   }
 
@@ -224,16 +230,28 @@ export class IntegrationsService {
     try {
       const found = await loginFor(st.p).exchange(q.code, `${apiPublicUrl()}/integrations/oauth/callback`, st.p);
       if (!found.length) return back({ error: `No ${PROVIDER_INFO[st.p].label} accounts were found for that login` });
-      for (const f of found) {
+      // One login can reach many clients' pages, so nothing is linked to a client here: new pages wait for someone to
+      // pick their client, and pages already linked keep theirs. Pages of clients outside this person's scope are left alone.
+      const key = (f: { provider: string; externalId: string }) => `${f.provider}:${f.externalId}`;
+      const before = new Map((await this.prisma.integrationAccount.findMany({ where: { orgId: st.o, externalId: { in: found.map((f) => f.externalId) } } })).map((a) => [key(a), a]));
+      const mine = found.filter((f) => {
+        const client = before.get(key(f))?.clientOrgId;
+        return !st.s || !client || st.s.includes(client);
+      });
+      if (!mine.length) return back({ error: `The ${PROVIDER_INFO[st.p].label} accounts found belong to clients you don't work on` });
+      let toLink = 0;
+      for (const f of mine) {
+        const linked = !!before.get(key(f))?.clientOrgId;
+        if (!linked) toLink++;
         const data = { name: f.name, tokenEnc: seal(f.token), refreshEnc: f.refreshToken ? seal(f.refreshToken) : null, tokenExpiresAt: f.expiresAt ?? null, scopes: f.scopes, status: 'connected', lastError: null, disconnectedAt: null, mode: 'live' };
         const a = await this.prisma.integrationAccount.upsert({
           where: { orgId_provider_externalId: { orgId: st.o, provider: f.provider, externalId: f.externalId } },
-          create: { orgId: st.o, provider: f.provider, externalId: f.externalId, clientOrgId: st.c, connectedById: st.u, ...data },
-          update: { ...data, ...(st.c ? { clientOrgId: st.c } : {}) },
+          create: { orgId: st.o, provider: f.provider, externalId: f.externalId, connectedById: st.u, ...data },
+          update: { ...data, ...(linked ? {} : { connectedById: st.u }) },
         });
         await this.audit.logSystem(st.o, 'integration.account_connected', 'IntegrationAccount', a.id, { provider: f.provider, mode: 'live', by: st.u });
       }
-      return back({ connected: String(found.length), provider: st.p });
+      return back({ connected: String(mine.length), toLink: String(toLink), provider: st.p });
     } catch (e) {
       this.log.warn(`OAuth ${st.p} failed: ${(e as Error).message}`);
       return back({ error: (e as Error).message.slice(0, 300) });

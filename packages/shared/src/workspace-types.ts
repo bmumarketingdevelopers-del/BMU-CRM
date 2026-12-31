@@ -34,8 +34,8 @@ export type ClientCalendarTask = NonNullable<Client360["tasks"]>[number] & { cli
 export type ClientsCalendar = { from: string; to: string; tasks: ClientCalendarTask[] };
 
 /** v79: kinds of deliverable picked when adding one by hand. */
-export const DELIVERABLE_TYPES = ["design", "post", "reel", "video", "page", "document", "other"] as const;
-export const deliverableTypeLabels: Record<(typeof DELIVERABLE_TYPES)[number], string> = { design: "Design", post: "Post", reel: "Reel", video: "Video", page: "Web page", document: "Document", other: "Other" };
+export const DELIVERABLE_TYPES = ["design", "post", "carousel", "story", "reel", "video", "page", "document", "other"] as const;
+export const deliverableTypeLabels: Record<(typeof DELIVERABLE_TYPES)[number], string> = { design: "Design", post: "Post", carousel: "Carousel", story: "Story", reel: "Reel", video: "Video", page: "Web page", document: "Document", other: "Other" };
 
 /** v79: add a deliverable to one of the client's projects by hand (no plan approval needed). */
 export const clientDeliverableCreateSchema = z.object({

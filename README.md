@@ -284,7 +284,8 @@ them). Your API also needs a public **https** address for Instagram to fetch ima
 4. In each app, add the **sign-in return address** shown at the bottom of **Connect an account** on the Integrations
    page (it ends in `/integrations/oauth/callback`).
 5. Set `INTEGRATIONS_KEY` to a long random value (it encrypts the saved sign-ins), restart `pnpm dev`, then press
-   **Connect** on the Integrations page and link each account to its client.
+   **Connect** on the Integrations page and choose the client for each page it finds. Pages without a client publish
+   nothing.
 
 ### 4. Run the mobile app on your phone
 

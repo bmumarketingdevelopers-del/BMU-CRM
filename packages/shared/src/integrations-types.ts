@@ -20,6 +20,9 @@ export const PROVIDER_INFO: Record<IntegrationProvider, { label: string; kind: "
 /** Content calendar channel → the account kind that can publish it. */
 export const CHANNEL_PROVIDER: Partial<Record<string, IntegrationProvider>> = { instagram: "instagram", facebook: "facebook", linkedin: "linkedin", youtube: "youtube" };
 
+/** Kinds the platforms' posting calls here would send out wrongly (a story as a feed post, a carousel as one picture). */
+export const HAND_POSTED_TYPES: readonly string[] = ["story", "carousel"];
+
 export type IntegrationAccountView = {
   id: string;
   provider: IntegrationProvider;
@@ -92,7 +95,8 @@ export const testAccountSchema = z.object({
 });
 export type TestAccountInput = z.infer<typeof testAccountSchema>;
 
-export const oauthStartSchema = z.object({ provider: z.enum(INTEGRATION_PROVIDERS), clientOrgId: z.string().min(1).nullable() });
+/** No client here: one login can reach many clients' pages, so each page is linked to its client after signing in. */
+export const oauthStartSchema = z.object({ provider: z.enum(INTEGRATION_PROVIDERS) });
 export type OauthStartInput = z.infer<typeof oauthStartSchema>;
 
 export const accountUpdateSchema = z.object({ clientOrgId: z.string().min(1).nullable() });

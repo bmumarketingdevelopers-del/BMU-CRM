@@ -1,9 +1,9 @@
 // v19 auto-publishing. Every minute, approved posts whose time has come go out to the client's connected account for
 // that channel (Instagram, Facebook page, LinkedIn page or YouTube). Posts without a connected account keep the v16
 // flow (the CM is told it is due and marks it published by hand). Failures retry after 5, 15 and 60 minutes, then
-// stop and tell the CM and leadership. Never publishes without an approved version on record.
+// stop and tell the CM and leadership. Stories and carousels are always posted by hand. Never publishes without an approved version on record.
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { CHANNEL_PROVIDER, PROVIDER_INFO, type IntegrationProvider, type Me, type PublicationView } from '@bmu/shared';
+import { CHANNEL_PROVIDER, HAND_POSTED_TYPES, PROVIDER_INFO, type IntegrationProvider, type Me, type PublicationView } from '@bmu/shared';
 import type { IntegrationAccount, PostPublication } from '../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
 import { hasRole } from '../creative/scope.js';
@@ -54,7 +54,7 @@ export class PublisherService implements OnModuleInit, OnModuleDestroy {
     let sent = 0;
     try {
       const due = await this.prisma.deliverable.findMany({
-        where: { status: 'scheduled', scheduledAt: { lte: now }, approvedVersionId: { not: null }, archivedAt: null, channel: { in: Object.keys(CHANNEL_PROVIDER) } },
+        where: { status: 'scheduled', scheduledAt: { lte: now }, approvedVersionId: { not: null }, archivedAt: null, type: { notIn: [...HAND_POSTED_TYPES] }, channel: { in: Object.keys(CHANNEL_PROVIDER) } },
         select: { id: true, orgId: true, channel: true, cycle: { select: { engagement: { select: { clientOrgId: true } } } } },
         take: 50,
         orderBy: { scheduledAt: 'asc' },
@@ -139,8 +139,9 @@ export class PublisherService implements OnModuleInit, OnModuleDestroy {
 
   async publishNow(me: Me, deliverableId: string, ip?: string): Promise<PublicationView> {
     this.canPublish(me);
-    const d = await this.prisma.deliverable.findFirst({ where: { id: deliverableId, orgId: me.orgId }, select: { id: true, status: true, channel: true, approvedVersionId: true, cycle: { select: { engagement: { select: { clientOrgId: true } } } } } });
+    const d = await this.prisma.deliverable.findFirst({ where: { id: deliverableId, orgId: me.orgId }, select: { id: true, type: true, status: true, channel: true, approvedVersionId: true, cycle: { select: { engagement: { select: { clientOrgId: true } } } } } });
     if (!d) throw new NotFoundException('Post not found');
+    if (HAND_POSTED_TYPES.includes(d.type)) throw new BadRequestException('Stories and carousels are posted by hand. Post it on the channel, then mark it published with its live link.');
     if (d.status !== 'scheduled') throw new BadRequestException('Schedule the post (date and channel) first');
     if (!d.approvedVersionId) throw new BadRequestException('This post has no approval on record, so it cannot be published');
     const account = await this.accountFor(me.orgId, d.cycle.engagement.clientOrgId, d.channel);

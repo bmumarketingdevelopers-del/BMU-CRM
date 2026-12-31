@@ -24,10 +24,12 @@ Migration: `20261006090000_v19_integrations`.
   The key comes from `INTEGRATIONS_KEY`. In development it falls back to a key derived from `JWT_SECRET`. On a
   production server, connecting or using an account fails until it is set.
 - Sign-in: `POST /integrations/oauth/start` returns the provider's sign-in address. The `state` value is an
-  HMAC-signed token that expires after 10 minutes and carries the org, the provider, the client and the person.
+  HMAC-signed token that expires after 10 minutes and carries the org, the provider, the person and the clients they
+  may manage.
   `GET /integrations/oauth/callback` takes the code and finds every page or account that login can reach. It saves
-  them all, then sends the person back to `/admin/integrations?connected=N` (or `?error=`).
-  - **Meta**: Graph v21.0. A long-lived token covers pages, Instagram business accounts and ad accounts.
+  them all, then sends the person back to `/admin/integrations?connected=N&toLink=N` (or `?error=`). It never picks a
+  client: new pages stay "Not linked" (and publish nothing) until someone links them, and linked pages keep their client.
+  - **Meta**: Graph v27.0 (`META_API_VERSION`). A long-lived token covers pages, Instagram business accounts and ad accounts.
   - **LinkedIn**: organisation pages through `organizationAcls`, with a refresh token.
   - **Google**: offline access covers YouTube channels, Google Ads customers (with the developer token) and GA4
     properties.
@@ -49,6 +51,8 @@ Migration: `20261006090000_v19_integrations`.
 - When it fails, it retries after 5, 15 and 60 minutes. After the third failure the status is `failed`,
   `post.publish_failed` is audited, and the CM is told. **Retry** on the calendar or in Integrations sends it again.
   **Publish now** skips the wait.
+- Stories and carousels (`HAND_POSTED_TYPES`) are never sent: they follow the by-hand flow ("Due to post now", then
+  **Mark published**).
 - LinkedIn supports text, link and image posts; video is refused with a clear message. YouTube uploads the video
   with its caption as the description.
 

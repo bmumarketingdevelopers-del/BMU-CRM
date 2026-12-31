@@ -2,16 +2,17 @@
 // their ad accounts. Pages and Instagram use the page token; ad accounts use the long-lived user token.
 // Instagram needs a public image or video URL, so media goes out through a signed /public/media link.
 import type { IntegrationProvider } from '@bmu/shared';
-import { http, ProviderError, type AdRow, type Connector, type DiscoveredAccount, type LoginFlow, type PostStats } from './types.js';
+import { http, META_API_VERSION, ProviderError, type AdRow, type Connector, type DiscoveredAccount, type LoginFlow, type PostStats } from './types.js';
 
-const G = 'https://graph.facebook.com/v21.0';
+// Meta switches each version off about two years after the next one comes out: check developers.facebook.com/docs/graph-api/changelog.
+const G = `https://graph.facebook.com/${META_API_VERSION}`;
 const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'read_insights', 'instagram_basic', 'instagram_content_publish', 'instagram_manage_insights', 'ads_read', 'business_management'];
 const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
 
 export const metaLogin: LoginFlow = {
   env: ['META_APP_ID', 'META_APP_SECRET'],
   authUrl(state, redirectUri) {
-    return `https://www.facebook.com/v21.0/dialog/oauth?${q({ client_id: process.env.META_APP_ID ?? '', redirect_uri: redirectUri, state, scope: SCOPES.join(','), response_type: 'code' })}`;
+    return `https://www.facebook.com/${META_API_VERSION}/dialog/oauth?${q({ client_id: process.env.META_APP_ID ?? '', redirect_uri: redirectUri, state, scope: SCOPES.join(','), response_type: 'code' })}`;
   },
   async exchange(code, redirectUri, provider) {
     const app = { client_id: process.env.META_APP_ID ?? '', client_secret: process.env.META_APP_SECRET ?? '' };
@@ -92,14 +93,14 @@ export const metaConnector: Connector = {
         const r = await http<{ data: { name: string; values: { value: number }[] }[] }>(`${G}/${p.externalId}/insights?${q({ metric: 'reach,views,total_interactions', access_token: token })}`, { label: 'Instagram results' });
         out.set(p.externalId, { reach: metric(r.data, 'reach'), impressions: metric(r.data, 'views'), engagement: metric(r.data, 'total_interactions'), clicks: 0 });
       } else if (acct.provider === 'facebook') {
-        const r = await http<{ data: { name: string; values: { value: number }[] }[] }>(`${G}/${p.externalId}/insights?${q({ metric: 'post_impressions,post_impressions_unique,post_clicks', access_token: token })}`, { label: 'Facebook results' });
+        const r = await http<{ data: { name: string; values: { value: number }[] }[] }>(`${G}/${p.externalId}/insights?${q({ metric: 'post_media_view,post_total_media_view_unique,post_clicks', access_token: token })}`, { label: 'Facebook results' });
         const e = await http<{ reactions?: { summary?: { total_count: number } }; comments?: { summary?: { total_count: number } }; shares?: { count: number } }>(
           `${G}/${p.externalId}?${q({ fields: 'reactions.summary(true).limit(0),comments.summary(true).limit(0),shares', access_token: token })}`,
           { label: 'Facebook results' },
         ).catch(() => ({}) as { reactions?: { summary?: { total_count: number } }; comments?: { summary?: { total_count: number } }; shares?: { count: number } });
         out.set(p.externalId, {
-          reach: metric(r.data, 'post_impressions_unique'),
-          impressions: metric(r.data, 'post_impressions'),
+          reach: metric(r.data, 'post_total_media_view_unique'),
+          impressions: metric(r.data, 'post_media_view'),
           clicks: metric(r.data, 'post_clicks'),
           engagement: (e.reactions?.summary?.total_count ?? 0) + (e.comments?.summary?.total_count ?? 0) + (e.shares?.count ?? 0),
         });
