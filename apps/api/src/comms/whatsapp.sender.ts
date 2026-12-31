@@ -3,6 +3,7 @@
 // Note: Meta only allows free text within 24 hours of the person's last message; outside that window it needs an
 // approved template, so a reply can come back "failed" with Meta's reason.
 import { Injectable, Logger } from '@nestjs/common';
+import { META_API_VERSION } from '../integrations/providers/types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
@@ -23,7 +24,7 @@ export class WhatsAppSender {
     const digits = input.toPhone.replace(/\D/g, '');
     const to = digits.length === 10 ? `91${digits}` : digits;
     try {
-      const res = await fetch(`https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_ID}/messages`, {
+      const res = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body: input.body.slice(0, 4096) } }),

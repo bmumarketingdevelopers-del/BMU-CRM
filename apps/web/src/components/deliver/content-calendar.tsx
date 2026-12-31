@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CHANNEL_PROVIDER, DELIVER_CHANNELS, deliverChannelLabels, formatINR, type DeliverCalendarItem, type DeliverCalendarView, type DeliverChannel } from "@bmu/shared";
+import { CHANNEL_PROVIDER, HAND_POSTED_TYPES, DELIVER_CHANNELS, deliverChannelLabels, formatINR, type DeliverCalendarItem, type DeliverCalendarView, type DeliverChannel } from "@bmu/shared";
 import { Tabs } from "@/components/dash";
 import { istMonth, istToday, monthLabel, shiftMonth } from "@/components/workspace/format";
 import { Badge, Button, Input, LoadState, Select } from "@/components/ui";
@@ -394,6 +394,8 @@ function AutoPublish({ item, busy, run }: { item: DeliverCalendarItem; busy: boo
   const pub = useLoad(() => api.integrations.publication(item.deliverableId), { live: ["PostPublication"] });
   const p = pub.data;
   if (item.status === "published" && !p) return null;
+  if (HAND_POSTED_TYPES.includes(item.type))
+    return item.status === "published" ? null : <p className="mt-4 border-t border-border pt-3 text-xs text-ink-muted">Stories and carousels are posted by hand. Post it on {deliverChannelLabels[item.channel as DeliverChannel]}, then mark it published below.</p>;
   return (
     <div className="mt-4 grid gap-2 border-t border-border pt-3" data-testid="auto-publish">
       <p className="text-xs font-medium">Auto-publish</p>

@@ -1,5 +1,8 @@
 import type { IntegrationProvider } from '@bmu/shared';
 
+/** Graph API version for every Meta call (Instagram, Facebook, Meta Ads, WhatsApp). */
+export const META_API_VERSION = 'v27.0';
+
 export type AccountCtx = { id: string; provider: IntegrationProvider; externalId: string; name: string; token: string | null; mode: string; createdAt: Date };
 
 export type PostMedia = { kind: 'image' | 'video' | 'link' | 'none'; url: string | null; mimeType: string | null; localPath: string | null };

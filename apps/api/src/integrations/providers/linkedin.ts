@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { http, ProviderError, type Connector, type DiscoveredAccount, type LoginFlow, type PostStats } from './types.js';
 
 const SCOPES = ['w_organization_social', 'r_organization_social', 'rw_organization_admin'];
-const VERSION = '202409';
+// LinkedIn switches each version off after about a year (learn.microsoft.com/linkedin/marketing/versioning).
+const VERSION = '202611';
 const headers = (token: string) => ({ authorization: `Bearer ${token}`, 'LinkedIn-Version': VERSION, 'X-Restli-Protocol-Version': '2.0.0' });
 
 export const linkedinLogin: LoginFlow = {
@@ -19,10 +20,11 @@ export const linkedinLogin: LoginFlow = {
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: process.env.LINKEDIN_CLIENT_ID ?? '', client_secret: process.env.LINKEDIN_CLIENT_SECRET ?? '' }),
     });
-    const acls = await http<{ elements: { organization: string }[] }>('https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED', { label: 'LinkedIn pages', headers: headers(t.access_token) });
+    const acls = await http<{ elements: { organization?: string; organizationTarget?: string }[] }>('https://api.linkedin.com/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED', { label: 'LinkedIn pages', headers: headers(t.access_token) });
     const out: DiscoveredAccount[] = [];
     for (const a of acls.elements) {
-      const id = a.organization.split(':').pop() ?? '';
+      const id = (a.organization ?? a.organizationTarget ?? '').split(':').pop();
+      if (!id) continue;
       const org = await http<{ localizedName?: string }>(`https://api.linkedin.com/rest/organizations/${id}`, { label: 'LinkedIn pages', headers: headers(t.access_token) }).catch(() => ({ localizedName: undefined }));
       out.push({ provider: 'linkedin', externalId: id, name: org.localizedName ?? `LinkedIn page ${id}`, token: t.access_token, refreshToken: t.refresh_token ?? null, expiresAt: new Date(Date.now() + t.expires_in * 1000), scopes: SCOPES });
     }
