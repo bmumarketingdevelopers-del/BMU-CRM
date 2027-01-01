@@ -16,6 +16,7 @@ import {
   craftSpecialtyForStep,
   flowStepSchema,
   istDate,
+  personRoleTitle,
   taskStatusLabels,
   type CoreRecurrence,
   type CoreTaskBulk,
@@ -38,6 +39,8 @@ import {
   coreTaskPauseSchema,
   taskFlowStatusLabels,
   type CoreTaskDayPlanOptions,
+  type CoreQcReviewer,
+  type CoreTaskQcReviewerSetup,
   type CoreTaskTimelineEntry,
 } from '@bmu/shared';
 import { z } from 'zod';
@@ -45,6 +48,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { AuditService } from '../../audit/audit.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { SettingsService } from '../../settings/settings.service.js';
 import { headScope } from '../../engagements/engagement-access.js';
 import { calendarFor } from '../../production/generate.js';
 import { ApprovalsService } from '../approvals.service.js';
@@ -96,6 +100,7 @@ export class TasksActionsService implements OnModuleInit {
     private readonly records: RecordsService,
     private readonly registry: ActionsRegistry,
     private readonly people: PeopleDirectory,
+    private readonly settings: SettingsService,
   ) {}
 
   onModuleInit() {
@@ -519,6 +524,7 @@ export class TasksActionsService implements OnModuleInit {
         podMemberIds: ((p) => (p ? [...p.producerIds, p.strategistUserId, p.amUserId].filter((x): x is string => !!x) : undefined))(pods.find((p) => p.clientIds.includes(e.clientOrg.id))),
       })),
       departments: depts.map((d) => ({ id: d.id, name: sameName(d.name) ? `${d.name} (${d.branch.name})` : d.name, head: heads.find((h) => h.id === d.headUserId) ?? null })),
+      qcReviewers: await this.allowedReviewers(me.orgId),
       assignMode: scope.kind,
       teamDepartmentIds: scope.kind === 'team' ? scope.departmentIds : undefined,
       deliverables: visibleEngs.flatMap((e) => e.cycles.flatMap((cy) => cy.deliverables.map((d) => ({ id: d.id, title: d.title, engagementId: e.id })))),
@@ -622,7 +628,7 @@ export class TasksActionsService implements OnModuleInit {
     }
     if (!ownerId && !isDraft) ownerId = me.id;
     if (ownerId) await assertAssignee(this.prisma, me, scope, ownerId, departmentId);
-    // v54: who checks the quality (any active team member other than the person doing it).
+    // v54: who checks the quality (one of the allowed QC reviewers, other than the person doing it).
     const qcReviewerId = (input as { qcReviewerId?: string | null }).qcReviewerId || null;
     const qcReviewer = qcReviewerId ? await this.qcReviewer(me, qcReviewerId, ownerId) : null;
 
@@ -792,7 +798,8 @@ export class TasksActionsService implements OnModuleInit {
     }
     if (input.qcReviewerId !== undefined) {
       if (t.status === 'in_qc' && !input.qcReviewerId) throw new BadRequestException('This task is waiting for QC. Pick another reviewer instead of removing the check.');
-      set('qcReviewerId', input.qcReviewerId ? (await this.qcReviewer(me, input.qcReviewerId, t.ownerId)).id : null, t.qcReviewerId);
+      // A reviewer picked before the allowed list changed may stay.
+      if (input.qcReviewerId !== t.qcReviewerId) set('qcReviewerId', input.qcReviewerId ? (await this.qcReviewer(me, input.qcReviewerId, t.ownerId)).id : null, t.qcReviewerId);
     }
     if (input.deliverableId !== undefined) {
       if (input.deliverableId) {
@@ -889,10 +896,42 @@ export class TasksActionsService implements OnModuleInit {
     return this.mutation(me, t.id, undo, message);
   }
 
-  /** v54: a QC reviewer must be an active team member, and not the person doing the task. */
+  /**
+   * The people who can be picked as QC reviewer: the ones chosen on QC Checklists. When nobody is chosen (or none of
+   * them is active any more), every Founder, Branch Manager and HR person.
+   */
+  private async allowedReviewers(orgId: string) {
+    const { userIds } = await this.settings.get(orgId, 'qcReviewers');
+    const find = (where: Prisma.UserWhereInput) => this.reviewerRows(orgId, where);
+    const chosen = userIds.length ? await find({ id: { in: userIds } }) : [];
+    return chosen.length ? chosen : find({ roles: { some: { role: { baseRole: { in: ['founder', 'admin', 'hr_ops'] } } } } });
+  }
+
+  /** Active team members with their role title, by name. */
+  private async reviewerRows(orgId: string, where: Prisma.UserWhereInput = {}): Promise<CoreQcReviewer[]> {
+    const rows = await this.prisma.user.findMany({
+      where: { orgId, type: 'staff', status: 'active', deletedAt: null, ...where },
+      select: { id: true, name: true, specialty: true, department: { select: { name: true } }, roles: { select: { role: { select: { name: true, baseRole: true } } } } },
+      orderBy: { name: 'asc' },
+    });
+    return rows.map((p) => ({ id: p.id, name: p.name, title: personRoleTitle(p.roles.map((r) => r.role), { specialty: p.specialty, department: p.department?.name }) }));
+  }
+
+  async qcReviewerSetup(me: Me): Promise<CoreTaskQcReviewerSetup> {
+    if (!this.settings.canEdit(me, 'qcReviewers')) throw new ForbiddenException('Only the Founder or a Branch Manager chooses the QC reviewers');
+    const [people, allowed, saved] = await Promise.all([
+      this.reviewerRows(me.orgId),
+      this.allowedReviewers(me.orgId),
+      this.settings.get(me.orgId, 'qcReviewers'),
+    ]);
+    return { people, pickedIds: saved.userIds.filter((id) => people.some((p) => p.id === id)), activeIds: allowed.map((p) => p.id) };
+  }
+
+  /** v54: a QC reviewer must be one of the allowed people, and not the person doing the task. */
   private async qcReviewer(me: Me, id: string, ownerId: string | null) {
-    const u = await this.prisma.user.findFirst({ where: { id, orgId: me.orgId, type: 'staff', status: 'active', deletedAt: null }, select: { id: true, name: true } });
-    if (!u) throw new BadRequestException('Pick an active team member to check the quality');
+    const allowed = await this.allowedReviewers(me.orgId);
+    const u = allowed.find((p) => p.id === id);
+    if (!u) throw new BadRequestException(`Pick a QC reviewer from the list: ${allowed.map((p) => p.name).join(', ')}`);
     if (ownerId && u.id === ownerId) throw new BadRequestException(`${u.name} is doing the task, so pick someone else to check its quality`);
     return u;
   }
@@ -975,9 +1014,9 @@ export class TasksActionsService implements OnModuleInit {
     if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
     const [clients, people] = await Promise.all([
       this.prisma.clientOrg.findMany({ where: { orgId: me.orgId, deletedAt: null, archivedAt: null }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 2000 }),
-      this.prisma.user.findMany({ where: { orgId: me.orgId, type: 'staff', status: 'active', deletedAt: null, id: { not: me.id } }, select: { id: true, name: true, department: { select: { name: true } } }, orderBy: { name: 'asc' } }),
+      this.allowedReviewers(me.orgId),
     ]);
-    return { clients, reviewers: people.map((p) => ({ id: p.id, name: p.name, department: p.department?.name ?? null })), today: istDate(new Date()) };
+    return { clients, reviewers: people.filter((p) => p.id !== me.id), today: istDate(new Date()) };
   }
 
   /**

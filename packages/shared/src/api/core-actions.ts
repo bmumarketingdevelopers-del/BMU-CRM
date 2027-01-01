@@ -21,6 +21,7 @@ import type {
   CoreTaskCreate,
   CoreTaskDayPlan,
   CoreTaskDayPlanOptions,
+  CoreTaskQcReviewerSetup,
   CoreTaskDetail,
   CoreTaskEdit,
   CoreTaskFormOptions,
@@ -129,6 +130,8 @@ export const coreActionsApi = (t: Transport) => ({
     pause: (id: string, reason: string) => t.post<CoreTaskMutation>(`/tasks/${id}/pause`, { reason }),
     /** v75: "My work" for a day: the clients and QC reviewers to pick from, then add every piece of work at once. */
     dayPlanOptions: () => t.get<CoreTaskDayPlanOptions>("/tasks/day-plan/options"),
+    /** Who can be picked as QC reviewer (Founder and Branch Manager; saved with settings "qcReviewers"). */
+    qcReviewerSetup: () => t.get<CoreTaskQcReviewerSetup>("/tasks/qc-reviewers"),
     dayPlan: (input: CoreTaskDayPlan) => t.post<{ ids: string[]; message: string }>("/tasks/day-plan", input),
     deadline: (id: string, deadline: string, reason: string) => t.post<CoreTaskMutation>(`/tasks/${id}/deadline`, { deadline, reason }),
     duplicate: (id: string, input: { withSubtasks?: boolean; count?: number } = {}) => t.post<{ ids: string[]; undo: CoreUndo | null }>(`/tasks/${id}/duplicate`, input),

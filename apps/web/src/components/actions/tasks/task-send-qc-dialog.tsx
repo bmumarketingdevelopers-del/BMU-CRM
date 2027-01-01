@@ -66,7 +66,7 @@ export function SendQcDialog({ task, onClose, onDone, redesign = true }: { task:
             <option value="">Pick the QC reviewer…</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.department ? `${p.name} · ${p.department}` : p.name}
+                {p.title ? `${p.name} · ${p.title}` : p.name}
               </option>
             ))}
           </DesignSelect>
@@ -75,7 +75,7 @@ export function SendQcDialog({ task, onClose, onDone, redesign = true }: { task:
             <option value="">Pick the QC reviewer…</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.department ? `${p.name} · ${p.department}` : p.name}
+                {p.title ? `${p.name} · ${p.title}` : p.name}
               </option>
             ))}
           </select>

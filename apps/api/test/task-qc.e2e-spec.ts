@@ -25,20 +25,25 @@ async function signIn(email: string) {
 }
 const notes = (who: string, taskId: string, kind: string) => prisma.notification.count({ where: { userId: ids[who], link: `/team/tasks/${taskId}`, kind } });
 
+/** QC Checklists → Who can be picked as QC reviewer. */
+const pick = (userIds: string[], who = 'founder') => http().put('/settings/qcReviewers').set(as(who)).send({ userIds });
+
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
   app.use(cookieParser());
   await app.init();
   prisma = app.get(PrismaService);
-  for (const [k, email] of Object.entries({ am: 'am@bmu.demo', producer: 'producer@bmu.demo', qc: 'qc@bmu.demo', head: 'design.head@bmu.demo' })) {
+  for (const [k, email] of Object.entries({ am: 'am@bmu.demo', producer: 'producer@bmu.demo', qc: 'qc@bmu.demo', head: 'design.head@bmu.demo', founder: 'founder@bmu.demo', admin: 'admin@bmu.demo', hr: 'hr@bmu.demo' })) {
     tokens[k] = await signIn(email);
     ids[k] = (await prisma.user.findFirstOrThrow({ where: { email } })).id;
   }
+  await pick([ids.qc, ids.head]);
   ids.dept = (await prisma.user.findUniqueOrThrow({ where: { id: ids.producer } })).departmentId!;
 });
 
 afterAll(async () => {
+  await pick([]);
   const t = (await prisma.task.findMany({ where: { title: { contains: `${stamp}` } }, select: { id: true } })).map((x) => x.id);
   await prisma.taskQcReview.deleteMany({ where: { taskId: { in: t } } });
   await prisma.approvalRequest.deleteMany({ where: { targetId: { in: t } } });
@@ -49,6 +54,57 @@ afterAll(async () => {
 });
 
 const task = (title: string, extra: Record<string, unknown> = {}) => ({ title: tag(title), internal: true, deadline: due, estimateHours: 1, departmentId: ids.dept, ownerId: ids.producer, ...extra });
+
+describe('who can be picked as QC reviewer', () => {
+  const lists = async (who: string) => {
+    const day = (await http().get('/tasks/day-plan/options').set(as(who)).expect(200)).body.reviewers as { id: string }[];
+    const form = (await http().get('/tasks/form-options').set(as(who)).expect(200)).body.qcReviewers as { id: string }[];
+    return { day: day.map((p) => p.id).sort(), form: form.map((p) => p.id).sort() };
+  };
+  afterAll(async () => {
+    await pick([ids.qc, ids.head]).expect(200);
+  });
+
+  it('only the chosen three are offered and accepted, and HR can pass the task', async () => {
+    const three = [ids.hr, ids.admin, ids.founder].sort();
+    await pick(three).expect(200);
+    expect(await lists('producer')).toEqual({ day: three, form: three });
+    // Shown with their role, not their department.
+    const offered = (await http().get('/tasks/day-plan/options').set(as('producer')).expect(200)).body.reviewers as { id: string; title: string }[];
+    expect(offered.find((p) => p.id === ids.admin)?.title).toMatch(/Branch Manager/);
+    // You never check your own work.
+    expect((await lists('hr')).day).toEqual(three.filter((x) => x !== ids.hr));
+    const no = await http().post('/tasks').set(as('am')).send(task('Off the list', { qcReviewerId: ids.qc })).expect(400);
+    expect(no.body.message).toMatch(/from the list/);
+    const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    await http().post('/tasks/day-plan').set(as('producer')).send({ date: today, qcReviewerId: ids.qc, items: [{ title: tag('Plan off list'), clientId: null }] }).expect(400);
+    const id = (await http().post('/tasks').set(as('am')).send(task('HR checks', { qcReviewerId: ids.hr })).expect(201)).body.task.id as string;
+    await http().patch(`/tasks/${id}/details`).set(as('am')).send({ qcReviewerId: ids.head }).expect(400);
+    await prisma.task.update({ where: { id }, data: { status: 'in_qc' } });
+    await http().post(`/tasks/${id}/qc`).set(as('hr')).send({ result: 'pass' }).expect(200);
+    expect((await prisma.task.findUniqueOrThrow({ where: { id } })).status).toBe('done');
+  });
+
+  it('a task keeps the reviewer it had; with nobody chosen it is the Founder, Branch Managers and HR', async () => {
+    await pick([ids.qc]).expect(200);
+    const id = (await http().post('/tasks').set(as('am')).send(task('Old reviewer', { qcReviewerId: ids.qc })).expect(201)).body.task.id as string;
+    await pick([]).expect(200);
+    await http().patch(`/tasks/${id}/details`).set(as('am')).send({ qcReviewerId: ids.qc, brief: 'Still fine' }).expect(200);
+    const { form } = await lists('producer');
+    expect(form).toEqual(expect.arrayContaining([ids.founder, ids.admin, ids.hr]));
+    expect(form).not.toContain(ids.qc);
+    expect(form).not.toContain(ids.head);
+  });
+
+  it('only the Founder and Branch Managers choose', async () => {
+    await pick([ids.producer], 'producer').expect(403);
+    await pick([ids.head], 'head').expect(403);
+    await http().get('/tasks/qc-reviewers').set(as('head')).expect(403);
+    const s = (await http().get('/tasks/qc-reviewers').set(as('admin')).expect(200)).body;
+    expect(s.pickedIds).toEqual([]);
+    expect(s.activeIds).toContain(ids.hr);
+  });
+});
 
 describe('QC check on a task', () => {
   it('passes only after the QC reviewer passes it; not passed sends it back with notes', async () => {

@@ -64,7 +64,7 @@ export class SettingsService {
   canEdit(me: Me, section: SettingsSection) {
     const scope = me.permissions[settingsCapability[section]]?.scope ?? 'none';
     // Platform-wide sections are Founder/Admin only; others need the capability plus a leadership role.
-    const editors = ['branding', 'tenant', 'notificationTemplates', 'ai'].includes(section)
+    const editors = ['branding', 'tenant', 'notificationTemplates', 'ai', 'qcReviewers'].includes(section)
       ? ['founder', 'admin']
       : section === 'workingHours'
         ? ['founder'] // v30: only the Founder changes the company working time (check-in window, late, grace)
