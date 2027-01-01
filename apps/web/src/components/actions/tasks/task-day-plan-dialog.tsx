@@ -397,7 +397,7 @@ export function AddTaskDialog({
           <option value="">Pick who checks your work…</option>
           {opts?.reviewers.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.department ? `${p.name} · ${p.department}` : p.name}
+              {p.title ? `${p.name} · ${p.title}` : p.name}
             </option>
           ))}
         </Choose>

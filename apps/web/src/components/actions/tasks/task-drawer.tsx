@@ -188,7 +188,7 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
     setV((x) => ({ ...x, departmentId: id, departmentIds: id ? [id] : [], ownerId: headsMode ? "" : x.ownerId }));
   };
   // v54: anyone on the team except the person doing it can check the quality.
-  const qcOptions = (opts?.people ?? []).filter((p) => p.id !== ownerId);
+  const qcOptions = (opts?.qcReviewers ?? []).filter((p) => p.id !== ownerId);
 
   const eng = opts?.engagements.find((e) => e.id === v.engagementId);
   const deliverables = (opts?.deliverables ?? []).filter((d) => d.engagementId === v.engagementId);
@@ -491,7 +491,7 @@ function CreateTaskDrawer({ open, onClose, prefill, onSaved }: NewDrawerProps) {
             {qcOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
-                {p.departmentId ? ` · ${opts?.departments.find((d) => d.id === p.departmentId)?.name ?? ""}` : ""}
+                {p.title ? ` · ${p.title}` : ""}
               </option>
             ))}
           </DesignSelect>
@@ -594,11 +594,13 @@ function EditTaskDrawer({ open, onClose, onSaved, taskId }: NewDrawerProps & { t
                 <option value="" disabled={t.status === "in_qc"}>
                   No QC check
                 </option>
-                {(opts?.people ?? [])
+                {/* The reviewer it already has stays selectable even if they are no longer on the list. */}
+                {[...(t.qc?.reviewer && !opts?.qcReviewers.some((p) => p.id === t.qc?.reviewer?.id) ? [{ ...t.qc.reviewer, title: "" }] : []), ...(opts?.qcReviewers ?? [])]
                   .filter((p) => p.id !== t.owner?.id)
                   .map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
+                      {p.title ? ` · ${p.title}` : ""}
                     </option>
                   ))}
               </DesignSelect>

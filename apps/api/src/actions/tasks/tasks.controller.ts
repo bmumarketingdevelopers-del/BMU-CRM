@@ -75,6 +75,12 @@ export class TasksActionsController {
     return this.tasks.dayPlanOptions(me);
   }
 
+  /** Who can be picked as QC reviewer: for the Founder's and Branch Manager's setup on QC Checklists. */
+  @Get('qc-reviewers')
+  qcReviewerSetup(@CurrentUser() me: Me) {
+    return this.tasks.qcReviewerSetup(me);
+  }
+
   @Post('day-plan')
   dayPlan(@CurrentUser() me: Me, @Body() body: unknown, @ClientIp() ip?: string) {
     return this.tasks.dayPlan(me, body, ip);

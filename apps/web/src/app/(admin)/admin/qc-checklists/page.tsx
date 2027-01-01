@@ -4,6 +4,7 @@
 // per kind of work; the QC reviewer ticks these items on every version before it can go to the client.
 import { useState } from "react";
 import type { QcTemplateView } from "@bmu/shared";
+import { QcReviewersCard } from "@/components/qc-reviewers-card";
 import { Button, Card, Input, LoadState, PageTitle } from "@/components/ui";
 import { useCanPublish } from "@/components/templates/can-publish";
 import { api } from "@/lib/api";
@@ -17,6 +18,7 @@ export default function QcChecklistsPage() {
         title="QC checklists"
         subtitle="What the QC reviewer checks on every version before it can go to the client, one list per kind of work. Saving creates a new version; checks already done keep the list they used."
       />
+      <QcReviewersCard />
       {!qc.data ? <LoadState loading={qc.loading} error={qc.error} /> : <div className="grid gap-4 md:grid-cols-2">{qc.data.map((c) => <QcEditor key={`${c.key}-${c.version}`} list={c} />)}</div>}
     </>
   );

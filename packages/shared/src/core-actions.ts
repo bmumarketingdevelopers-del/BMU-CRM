@@ -413,7 +413,11 @@ export const coreTaskDayPlanSchema = z.object({
     .max(30, "Up to 30 tasks a day"),
 });
 export type CoreTaskDayPlan = z.input<typeof coreTaskDayPlanSchema>;
-export type CoreTaskDayPlanOptions = { clients: Ref[]; reviewers: (Ref & { department: string | null })[]; today: string };
+/** `title`: their role ("Branch Manager + Client Manager"), shown next to the name. */
+export type CoreQcReviewer = Ref & { title: string };
+/** Admin screen: everyone active, who is picked (empty = by role), and who that makes available now. */
+export type CoreTaskQcReviewerSetup = { people: CoreQcReviewer[]; pickedIds: string[]; activeIds: string[] };
+export type CoreTaskDayPlanOptions = { clients: Ref[]; reviewers: CoreQcReviewer[]; today: string };
 
 /** v75: how the Tasks page names each status (simple words for the daily flow). */
 export const taskFlowStatusLabels: Record<TaskStatus, string> = {
@@ -572,6 +576,8 @@ export type CoreTaskFormOptions = {
   addOnRequests: { id: string; engagementId: string; description: string }[];
   templates: { id: string; name: string; department: string | null; steps: number }[];
   people: (Ref & { departmentId: string | null; roles: string[] })[];
+  /** The only people who can be picked as the QC reviewer (QC checklists → Who can be picked). */
+  qcReviewers: CoreQcReviewer[];
   /** The current user can assign to others (producers can't). */
   canAssignOthers: boolean;
   me: Ref & { departmentId: string | null };
