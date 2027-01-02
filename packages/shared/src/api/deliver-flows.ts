@@ -25,6 +25,7 @@ import type {
   ProjectTaskAssignInput,
   ProjectTaskCreateInput,
 } from "../deliver-flows.js";
+import type { ContentCalendarClients, ContentPlanAdd, ContentPlanImport, ContentPlanImportResult, ContentPlanInput, ContentPlanItem } from "../content-plan.js";
 import type { SentFile, SentLink } from "../ops-actions.js";
 import type { ClientOnboarding } from "../delivery.js";
 
@@ -74,7 +75,13 @@ export const deliverFlowsApi = (t: Transport) => ({
     startNextCycle: (engagementId: string) => t.post<DeliverCyclesView>(`/deliver/engagements/${engagementId}/cycles/next`),
     runRetainers: () => t.post<DeliverRetainerRun>("/deliver/retainers/run"),
 
-    calendar: (from: string, to: string) => t.get<DeliverCalendarView>(`/deliver/calendar${range(from, to)}`),
+    /** Every client the person may see, or one client with its plan when `clientId` is given. */
+    calendar: (from: string, to: string, clientId?: string) => t.get<DeliverCalendarView>(`/deliver/calendar${range(from, to)}${clientId ? `&clientId=${encodeURIComponent(clientId)}` : ""}`),
+    calendarClients: () => t.get<ContentCalendarClients>("/deliver/calendar/clients"),
+    addPlan: (clientId: string, body: ContentPlanAdd) => t.post<ContentPlanItem[]>(`/deliver/calendar/clients/${clientId}/plan`, body),
+    importPlan: (clientId: string, body: ContentPlanImport) => t.post<ContentPlanImportResult>(`/deliver/calendar/clients/${clientId}/plan/import`, body),
+    updatePlan: (id: string, body: ContentPlanInput) => t.patch<ContentPlanItem>(`/deliver/calendar/plan/${id}`, body),
+    removePlan: (id: string) => t.del<{ ok: true }>(`/deliver/calendar/plan/${id}`),
     clientCalendar: (from: string, to: string) => t.get<DeliverCalendarView>(`/deliver/client/calendar${range(from, to)}`),
     schedule: (deliverableId: string, scheduledAt: string, channel: DeliverChannel) =>
       t.patch<DeliverCalendarView["items"][number]>(`/deliver/deliverables/${deliverableId}/schedule`, { scheduledAt, channel }),

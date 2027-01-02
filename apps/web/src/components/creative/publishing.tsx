@@ -14,13 +14,16 @@ const defaultRange = () => ({ from: isoDay(new Date(Date.now() - 30 * 86_400_000
 const rangeFor = (day: string) => (day ? { from: day, to: isoDay(new Date(new Date(`${day}T00:00:00Z`).getTime() + 86_400_000)) } : defaultRange());
 
 /** Post results over a date range: totals, by client (team) and the best posts. Numbers are typed in from each platform. */
-export function ResultsSummary({ mode }: { mode: "team" | "client" }) {
+export function ResultsSummary({ mode, fixedClientId }: { mode: "team" | "client"; /** Team: only this client, without the picker. */ fixedClientId?: string }) {
   // Pick a day on the calendar to see that day's posts; empty shows the last 30 days.
   const [day, setDay] = useState("");
   const range = rangeFor(day);
   // Team: narrow the results to one client (the clients this person may see).
-  const [clientId, setClientId] = useState("");
-  const clients = useLoad(() => (mode === "team" ? api.clients.list().catch(() => []) : Promise.resolve([])), { live: false });
+  const [picked, setClientId] = useState("");
+  const clientId = fixedClientId ?? picked;
+  const picker = mode === "team" && !fixedClientId;
+  // The same clients as the cards, for every role that can open the calendar.
+  const clients = useLoad(() => (picker ? api.deliver.calendarClients().then((r) => r.clients) : Promise.resolve([])), { live: false });
   return (
     <Panel
       title="Post results"
@@ -28,9 +31,9 @@ export function ResultsSummary({ mode }: { mode: "team" | "client" }) {
       className="mt-8"
       action={
         <span className="flex flex-wrap items-center gap-1 text-xs">
-          {mode === "team" && (
+          {picker && (
             <Select className="mr-1 py-1 text-xs" value={clientId} onChange={(e) => setClientId(e.target.value)} aria-label="Client" data-testid="results-client">
-              <option value="">All clients</option>
+              <option value="">{clients.error ? "Could not load clients" : clients.data && !clients.data.length ? "No clients to show" : "All clients"}</option>
               {[...(clients.data ?? [])]
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map((c) => (

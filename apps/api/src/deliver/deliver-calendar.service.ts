@@ -6,7 +6,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { visibleEngagementWhere } from '../engagements/engagement-access.js';
+import { headScope, isLeadership, visibleEngagementWhere } from '../engagements/engagement-access.js';
 
 const SCHEDULERS = ['founder', 'admin', 'am_lead', 'account_manager', 'strategist', 'department_head'];
 const include = {
@@ -71,10 +71,36 @@ export class DeliverCalendarService {
     return me.type === 'staff' && me.roles.some((r) => SCHEDULERS.includes(r));
   }
 
-  async team(me: Me, from?: string, to?: string): Promise<DeliverCalendarView> {
+  /**
+   * Clients whose content calendar this person may open: where they can see the projects, plus their own or their
+   * team's clients that have no project yet.
+   */
+  async clientWhere(me: Me): Promise<Prisma.ClientOrgWhereInput> {
+    if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
+    const base: Prisma.ClientOrgWhereInput = { orgId: me.orgId, deletedAt: null, archivedAt: null };
+    if (isLeadership(me)) return base;
+    const or: Prisma.ClientOrgWhereInput[] = [{ amUserId: me.id }, { engagements: { some: await visibleEngagementWhere(this.prisma, me) } }];
+    const head = await headScope(this.prisma, me);
+    if (head) or.push({ id: { in: head.clientIds } });
+    else if (!me.roles.includes('account_manager')) {
+      const self = await this.prisma.user.findUniqueOrThrow({ where: { id: me.id }, select: { teamId: true } });
+      if (self.teamId) or.push({ am: { teamId: self.teamId } });
+    }
+    return { ...base, OR: or };
+  }
+
+  /** One client this person may open; the same answer whether it is missing or not theirs. */
+  async clientFor(me: Me, clientId: string) {
+    const c = await this.prisma.clientOrg.findFirst({ where: { AND: [await this.clientWhere(me), { id: clientId }] }, select: { id: true, name: true } });
+    if (!c) throw new NotFoundException('Client not found');
+    return c;
+  }
+
+  async team(me: Me, from?: string, to?: string, clientId?: string): Promise<DeliverCalendarView> {
     if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
     const { f, t } = this.range(from, to);
-    const scope: Prisma.DeliverableWhereInput = { orgId: me.orgId, cycle: { engagement: await visibleEngagementWhere(this.prisma, me) } };
+    const client = clientId ? await this.clientFor(me, clientId) : undefined;
+    const scope: Prisma.DeliverableWhereInput = { orgId: me.orgId, cycle: { engagement: { AND: [await visibleEngagementWhere(this.prisma, me), ...(client ? [{ clientOrgId: client.id }] : [])] } } };
     const [items, unscheduled] = await Promise.all([
       this.prisma.deliverable.findMany({
         where: { AND: [scope, { OR: [{ scheduledAt: { gte: f, lt: t } }, { scheduledAt: null, publishedAt: { gte: f, lt: t } }] }] },
@@ -101,6 +127,7 @@ export class DeliverCalendarService {
       unscheduled: unscheduled.map((d) => this.toItem(d, false)),
       canSchedule: this.canSchedule(me),
       dueToPublish: due.map((d) => this.toItem(d, false)),
+      ...(client ? { client } : {}),
     };
   }
 

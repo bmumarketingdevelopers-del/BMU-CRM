@@ -94,7 +94,11 @@ QC, design head and Founder.
    - A month can't be started twice: a database lock plus a unique (engagement, month) index. Clicking again is
      refused.
 2. **Content calendar**
-   - Pages: `/team/content-calendar` and `/client/calendar`, each with month and week views.
+   - Pages: `/team/content-calendar` (a card per client), `/team/content-calendar/<client>` and `/client/calendar`, the
+     calendars with month and week views.
+   - v88: each client's calendar also holds the team's plan (`ContentPlanItem`): what goes out each day, typed in or
+     imported from the client's Excel (a month grid or a list, read in the browser by `parsePlanSheet`). A plan does not
+     create a deliverable and clients don't see it. Who can edit: the same roles that can schedule, for clients they see.
    - The team drags an approved post onto a day to schedule it, and drags it again to move it.
    - Time and channel can be edited. A post is marked published with its live link, and the client is notified.
    - The client view is read-only and shows the live link.

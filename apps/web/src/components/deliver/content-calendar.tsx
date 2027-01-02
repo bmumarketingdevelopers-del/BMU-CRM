@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { CHANNEL_PROVIDER, HAND_POSTED_TYPES, DELIVER_CHANNELS, deliverChannelLabels, formatINR, type DeliverCalendarItem, type DeliverCalendarView, type DeliverChannel } from "@bmu/shared";
 import { Tabs } from "@/components/dash";
 import { istMonth, istToday, monthLabel, shiftMonth } from "@/components/workspace/format";
-import { Badge, Button, Input, LoadState, Select } from "@/components/ui";
+import { Badge, Button, Input, LoadState, PageTitle, Select } from "@/components/ui";
+import { ImportPlanDialog, PlanDayDialog, planLabel } from "./content-plan-dialogs";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { useAutoRefresh } from "@/lib/use-auto-refresh";
@@ -15,16 +16,17 @@ const IST = 330 * 60_000;
 const istDay = (iso: string) => new Date(new Date(iso).getTime() + IST).toISOString().slice(0, 10);
 const istTime = (iso: string) => new Date(new Date(iso).getTime() + IST).toISOString().slice(11, 16);
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+/** The first day of the week: Monday, or Sunday on a client's calendar (as in the Excel the team makes). */
+const weekOf = (day: string, sunday = false) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + (sunday ? 0 : 6)) % 7));
 const dayLabel = (day: string) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 const itemDay = (i: DeliverCalendarItem) => istDay(i.scheduledAt ?? i.publishedAt!);
 const tone = (s: string, due?: boolean) => (s === "published" ? "bg-green/25 border-green" : due ? "bg-amber/15 border-amber" : "bg-surface-raised border-border");
 const num = (n: number) => new Intl.NumberFormat("en-IN").format(n);
 
-function monthCells(month: string) {
-  const start = mondayOf(`${month}-01`);
+function monthCells(month: string, sunday: boolean) {
+  const start = weekOf(`${month}-01`, sunday);
   const last = addDays(`${shiftMonth(month, 1)}-01`, -1);
-  const end = addDays(mondayOf(last), 6);
+  const end = addDays(weekOf(last, sunday), 6);
   const cells: { day: string; inMonth: boolean }[] = [];
   for (let d = start; d <= end; d = addDays(d, 1)) cells.push({ day: d, inMonth: d.startsWith(month) });
   return cells;
@@ -33,40 +35,48 @@ function monthCells(month: string) {
 /**
  * Content calendar (month / week). Team: drag approved posts from "Ready to schedule" onto a day, drag scheduled
  * posts to another day, click a post to set channel and time or mark it published. Client: read-only.
+ * With `clientId` (team) it is that client's calendar: also what is planned for each day, typed in or from their Excel.
  */
-export function ContentCalendar({ mode }: { mode: "team" | "client" }) {
+export function ContentCalendar({ mode, clientId, startMonth }: { mode: "team" | "client"; clientId?: string; startMonth?: string }) {
+  const sunday = !!clientId;
   const [view, setView] = useState<"month" | "week">("month");
-  const [month, setMonth] = useState(istMonth());
-  const [week, setWeek] = useState(mondayOf(istToday()));
+  const [month, setMonth] = useState(startMonth ?? istMonth());
+  const [week, setWeek] = useState(weekOf(startMonth && startMonth !== istMonth() ? `${startMonth}-01` : istToday(), sunday));
   const [data, setData] = useState<DeliverCalendarView>();
   const [error, setError] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const [dragging, setDragging] = useState<string>();
   const [over, setOver] = useState<string>();
+  const [planDay, setPlanDay] = useState<string>();
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string>();
 
-  const days = view === "month" ? monthCells(month) : Array.from({ length: 7 }, (_, i) => ({ day: addDays(week, i), inMonth: true }));
+  const days = view === "month" ? monthCells(month, sunday) : Array.from({ length: 7 }, (_, i) => ({ day: addDays(week, i), inMonth: true }));
   const from = `${days[0].day}T00:00:00+05:30`;
   const to = `${addDays(days.at(-1)!.day, 1)}T00:00:00+05:30`;
 
   const load = useCallback(() => {
-    (mode === "team" ? api.deliver.calendar(from, to) : api.deliver.clientCalendar(from, to))
+    (mode === "team" ? api.deliver.calendar(from, to, clientId) : api.deliver.clientCalendar(from, to))
       .then((d) => {
         setData(d);
         setError(undefined);
       })
       .catch((e: Error) => setError(e.message));
-  }, [mode, from, to]);
+  }, [mode, from, to, clientId]);
   useEffect(load, [load]);
   // v34: refresh on its own while open (approvals, scheduling, publishing anywhere; and every minute), not mid-drag.
   useAutoRefresh(() => {
     if (!dragging) load();
-  }, ["Deliverable", "Version", "Approval", "PostPublication", "PostMetric"]);
+  }, ["Deliverable", "Version", "Approval", "PostPublication", "PostMetric", "ContentPlanItem"]);
 
   const items = data?.items ?? [];
   const all = [...items, ...(data?.unscheduled ?? [])];
   const sel = all.find((i) => i.deliverableId === selected) ?? data?.dueToPublish?.find((i) => i.deliverableId === selected);
   const canSchedule = !!data?.canSchedule;
+  const client = data?.client;
+  const plan = data?.plan ?? [];
+  const weekdays = sunday ? [WEEKDAYS[6], ...WEEKDAYS.slice(0, 6)] : WEEKDAYS;
 
   async function moveTo(id: string, day: string) {
     const it = all.find((i) => i.deliverableId === id);
@@ -85,6 +95,24 @@ export function ContentCalendar({ mode }: { mode: "team" | "client" }) {
   const today = istToday();
   return (
     <div data-testid="content-calendar">
+      {client && (
+        <PageTitle
+          title={client.name}
+          subtitle="Content calendar. Click a day to plan what goes out. Plans are for the team; the client sees posts once they are scheduled."
+          action={
+            canSchedule && (
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" onClick={() => setPlanDay(today.startsWith(month) ? today : `${month}-01`)}>
+                  + Add content
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setImporting(true)}>
+                  Import Excel
+                </Button>
+              </div>
+            )
+          }
+        />
+      )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Button variant="secondary" className="px-2 py-1" aria-label="Previous" onClick={() => (view === "month" ? setMonth(shiftMonth(month, -1)) : setWeek(addDays(week, -7)))}>
@@ -94,12 +122,17 @@ export function ContentCalendar({ mode }: { mode: "team" | "client" }) {
           <Button variant="secondary" className="px-2 py-1" aria-label="Next" onClick={() => (view === "month" ? setMonth(shiftMonth(month, 1)) : setWeek(addDays(week, 7)))}>
             →
           </Button>
-          <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => (setMonth(istMonth()), setWeek(mondayOf(istToday())))}>
+          <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => (setMonth(istMonth()), setWeek(weekOf(istToday(), sunday)))}>
             Today
           </Button>
         </div>
         <Tabs value={view} onChange={setView} options={[{ value: "month", label: "Month" }, { value: "week", label: "Week" }]} />
       </div>
+      {notice && (
+        <p role="status" className="mb-3 border border-green bg-green/10 px-3 py-2 text-sm">
+          {notice}
+        </p>
+      )}
       {actionError && (
         <p role="alert" className="mb-3 border border-red bg-red/10 px-3 py-2 text-sm">
           {actionError}
@@ -110,14 +143,17 @@ export function ContentCalendar({ mode }: { mode: "team" | "client" }) {
       {data && (
         <div className={canSchedule ? "grid gap-4 xl:grid-cols-[1fr_300px]" : ""}>
           <div className="overflow-x-auto">
+            {client && <p className="min-w-[640px] border border-b-0 border-border bg-green/25 px-2 py-2 text-center text-sm font-semibold uppercase">{`${client.name} - Social calendar | ${monthLabel(view === "month" ? month : week.slice(0, 7))}`}</p>}
             <div className="grid min-w-[640px] grid-cols-7 gap-px border border-border bg-border text-xs">
-              {WEEKDAYS.map((w) => (
+              {weekdays.map((w) => (
                 <div key={w} className="bg-canvas px-2 py-1.5 font-medium text-ink-muted">
                   {w}
                 </div>
               ))}
               {days.map(({ day, inMonth }) => {
                 const list = items.filter((i) => itemDay(i) === day).sort((a, b) => (a.scheduledAt ?? "").localeCompare(b.scheduledAt ?? ""));
+                const planned = plan.filter((p) => p.day === day);
+                const topics = [...new Set(planned.filter((p) => p.type !== "other" && p.title).map((p) => p.title))];
                 return (
                   <div
                     key={day}
@@ -138,6 +174,22 @@ export function ContentCalendar({ mode }: { mode: "team" | "client" }) {
                     className={`${view === "week" ? "min-h-64" : "min-h-24"} bg-surface-raised p-1.5 ${inMonth ? "" : "bg-canvas/50 text-ink-muted"} ${over === day ? "outline-1 outline-dashed outline-green" : ""}`}
                   >
                     <p className={`mb-1 text-[11px] ${day === today ? "font-semibold text-ink" : "text-ink-muted"}`}>{view === "week" ? dayLabel(day) : Number(day.slice(8))}</p>
+                    {client && (planned.length > 0 || canSchedule) && (
+                      <button
+                        type="button"
+                        data-plan-day={day}
+                        aria-label={`${dayLabel(day)}: ${planned.length ? planLabel(planned) : "add content"}`}
+                        onClick={() => setPlanDay(day)}
+                        className={`mb-1 block w-full px-1 py-2 text-center break-words ${planned.length ? "bg-green/15 text-sm leading-tight font-semibold text-ink hover:bg-green/25" : "text-[11px] text-ink-muted opacity-50 hover:opacity-100 focus-visible:opacity-100"}`}
+                      >
+                        {planned.length ? planLabel(planned) : "+ Add"}
+                        {topics.map((t) => (
+                          <span key={t} className="mt-0.5 block truncate text-[11px] font-normal text-ink-muted">
+                            {t}
+                          </span>
+                        ))}
+                      </button>
+                    )}
                     <div className="grid gap-1">
                       {list.map((i) => (
                         <button
@@ -155,7 +207,7 @@ export function ContentCalendar({ mode }: { mode: "team" | "client" }) {
                           title={`${i.title} · ${i.client.name}`}
                         >
                           <span className="tabular-nums text-ink-muted">{i.scheduledAt ? istTime(i.scheduledAt) : ""}</span> {i.title}
-                          {mode === "team" && <span className="block truncate text-[10px] text-ink-muted">{i.client.name}</span>}
+                          {mode === "team" && !client && <span className="block truncate text-[10px] text-ink-muted">{i.client.name}</span>}
                           <span className="block text-[10px] text-ink-muted">
                             {i.channel ? deliverChannelLabels[i.channel] : ""} {i.status === "published" ? "· Live" : i.dueToPublish ? "· Due to post" : ""}
                             {i.metrics ? ` · ${num(i.metrics.reach)} reach` : ""}
@@ -241,6 +293,21 @@ export function ContentCalendar({ mode }: { mode: "team" | "client" }) {
             </div>
           )}
         </div>
+      )}
+      {client && planDay && <PlanDayDialog key={planDay} client={client} day={planDay} items={plan.filter((p) => p.day === planDay)} canManage={canSchedule} onClose={() => setPlanDay(undefined)} onChanged={load} />}
+      {client && importing && (
+        <ImportPlanDialog
+          client={client}
+          month={month}
+          onClose={() => setImporting(false)}
+          onDone={(m, message) => {
+            setImporting(false);
+            setNotice(message);
+            setView("month");
+            if (m === month) load();
+            else setMonth(m);
+          }}
+        />
       )}
     </div>
   );
