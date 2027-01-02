@@ -6,9 +6,9 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { headScope, isLeadership, visibleEngagementWhere } from '../engagements/engagement-access.js';
+import { headScope, isLeadership, visibleEngagementWhere, type Viewer } from '../engagements/engagement-access.js';
 
-const SCHEDULERS = ['founder', 'admin', 'am_lead', 'account_manager', 'strategist', 'department_head'];
+export const SCHEDULERS = ['founder', 'admin', 'am_lead', 'account_manager', 'strategist', 'department_head'];
 const include = {
   cycle: { select: { engagementId: true, engagement: { select: { amId: true, clientOrg: { select: { id: true, name: true, publishNeedsApproval: true } }, service: { select: { name: true } } } } } },
   versions: { include: { file: true } },
@@ -75,7 +75,7 @@ export class DeliverCalendarService {
    * Clients whose content calendar this person may open: where they can see the projects, plus their own or their
    * team's clients that have no project yet.
    */
-  async clientWhere(me: Me): Promise<Prisma.ClientOrgWhereInput> {
+  async clientWhere(me: Viewer): Promise<Prisma.ClientOrgWhereInput> {
     if (me.type !== 'staff') throw new ForbiddenException('Team accounts only');
     const base: Prisma.ClientOrgWhereInput = { orgId: me.orgId, deletedAt: null, archivedAt: null };
     if (isLeadership(me)) return base;

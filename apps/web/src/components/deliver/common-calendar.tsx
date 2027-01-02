@@ -26,12 +26,12 @@ function byClient(items: ContentPlanBoardItem[]) {
 const stateOf = (items: ContentPlanBoardItem[], today: string) => (["missed", "postponed", "planned", "posted"] as const).find((s) => items.some((i) => contentPlanState(i, today) === s))!;
 
 /** The common calendar: what is planned for every client, by day. A day opens its list, to mark it posted or postpone it. */
-export function CommonCalendar() {
-  const [month, setMonth] = useState(istMonth());
+export function CommonCalendar({ startMonth, startState }: { startMonth?: string; startState?: string }) {
+  const [month, setMonth] = useState(startMonth && /^20\d\d-(0[1-9]|1[0-2])$/.test(startMonth) ? startMonth : istMonth());
   const [data, setData] = useState<ContentPlanBoard>();
   const [error, setError] = useState<string>();
   const [clientId, setClientId] = useState("");
-  const [state, setState] = useState<ContentPlanState | "">("");
+  const [state, setState] = useState<ContentPlanState | "">(STATES.find((s) => s === startState) ?? "");
   const [day, setDay] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const turn = useRef(0);

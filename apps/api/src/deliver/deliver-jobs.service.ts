@@ -1,6 +1,8 @@
 // v10 deliver: built-in scheduled jobs (dev and production; off in tests).
-// Every 10 minutes: start this month's retainer cycles, escalate overdue steps, remind pending approvers.
+// Every 10 minutes: start this month's retainer cycles, escalate overdue steps, remind pending approvers, and (from
+// 9:00 IST) tell the team about planned content whose day passed without being marked posted.
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { ContentPlanService } from './content-plan.service.js';
 import { DeliverApprovalsService } from './deliver-approvals.service.js';
 import { DeliverCyclesService } from './deliver-cycles.service.js';
 import { DeliverSlaService } from './deliver-sla.service.js';
@@ -18,10 +20,11 @@ export class DeliverJobsService implements OnModuleInit, OnModuleDestroy {
     private readonly cycles: DeliverCyclesService,
     private readonly sla: DeliverSlaService,
     private readonly approvals: DeliverApprovalsService,
+    private readonly plan: ContentPlanService,
   ) {}
 
   onModuleInit() {
-    this.job = startJob({ name: 'deliver.jobs', hint: 'Retainer months, SLA escalation, approval reminders', everyMs: EVERY_MS, firstAfterMs: 20_000, flags: ['DELIVER_JOBS_DISABLED'], run: () => this.tick() });
+    this.job = startJob({ name: 'deliver.jobs', hint: 'Retainer months, SLA escalation, approval reminders, content not posted', everyMs: EVERY_MS, firstAfterMs: 20_000, flags: ['DELIVER_JOBS_DISABLED'], run: () => this.tick() });
     if (this.job) this.log.log('Delivery jobs started (retainer months, SLA escalation, approval reminders every 10 minutes)');
   }
 
@@ -38,6 +41,7 @@ export class DeliverJobsService implements OnModuleInit, OnModuleDestroy {
         ['retainer months', () => this.cycles.runAuto(now)],
         ['SLA escalation', () => this.sla.escalate(now)],
         ['approval reminders', () => this.approvals.autoRemind(now)],
+        ['content not posted', () => this.plan.notifyMissed(now)],
       ] as const) {
         try {
           await job();

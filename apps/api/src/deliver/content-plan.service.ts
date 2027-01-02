@@ -1,13 +1,19 @@
 // v88: the content calendar per client. The team plans each day by hand or imports the client's Excel calendar.
 // A plan is not a post: real posts stay deliverables, with their own approval, schedule and live link.
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DELIVER_SOCIAL_TYPES, sortPlanTypes, type ContentCalendarClients, type ContentPlanAdd, type ContentPlanBoard, type ContentPlanImportResult, type ContentPlanInput, type ContentPlanItem, type ContentPlanType, type DeliverChannel, type Me } from '@bmu/shared';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { DELIVER_SOCIAL_TYPES, contentPlanTypeLabels, sortPlanTypes, type ContentCalendarClients, type ContentPlanAdd, type ContentPlanBoard, type ContentPlanImportResult, type ContentPlanInput, type ContentPlanItem, type ContentPlanType, type DeliverChannel, type Me } from '@bmu/shared';
 import { AuditService } from '../audit/audit.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { visibleEngagementWhere } from '../engagements/engagement-access.js';
-import { DeliverCalendarService } from './deliver-calendar.service.js';
+import { DeliverCalendarService, SCHEDULERS } from './deliver-calendar.service.js';
 
 const IST = 330 * 60_000;
+const DAY = 86_400_000;
+/** The team is told at 9:00 IST about content of the last 7 days; older plans are history. */
+const ALERT_HOUR = 9;
+const ALERT_DAYS = 7;
+const shortDay = (d: Date) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
 const dbDay = (day: string) => new Date(`${day}T00:00:00Z`);
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const nextMonth = (month: string) => {
@@ -24,10 +30,13 @@ const fieldsOf = (i: { day: string; title?: string | null; channel?: string | nu
 
 @Injectable()
 export class ContentPlanService {
+  private readonly log = new Logger('ContentPlan');
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly calendar: DeliverCalendarService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The plan between two moments (IST days). The caller has checked the client. */
@@ -131,7 +140,7 @@ export class ContentPlanService {
 
   async update(me: Me, id: string, input: ContentPlanInput, ip?: string): Promise<ContentPlanItem> {
     const before = await this.own(me, id);
-    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: { ...fieldsOf(input), type: input.type, ...(before.originalDay && isoDay(before.originalDay) === input.day ? { originalDay: null } : {}) } });
+    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: { ...fieldsOf(input), type: input.type, ...(before.originalDay && isoDay(before.originalDay) === input.day ? { originalDay: null } : {}), ...(isoDay(before.day) === input.day ? {} : { missedNotifiedAt: null }) } });
     await this.audit.log(me, 'content_plan.changed', 'ClientOrg', before.clientOrgId, toItem(before), toItem(row), ip);
     return toItem(row);
   }
@@ -149,9 +158,68 @@ export class ContentPlanService {
     const before = await this.own(me, id);
     if (before.postedAt) throw new BadRequestException('This is already marked posted. Undo that first to postpone it.');
     if (day <= isoDay(before.day)) throw new BadRequestException('Pick a date after the one it is planned for');
-    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: { day: dbDay(day), originalDay: before.originalDay ?? before.day } });
+    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: { day: dbDay(day), originalDay: before.originalDay ?? before.day, missedNotifiedAt: null } });
     await this.audit.log(me, 'content_plan.postponed', 'ClientOrg', before.clientOrgId, toItem(before), toItem(row), ip);
     return toItem(row);
+  }
+
+  /**
+   * Content whose day passed without "Posted": each person who can manage the calendar gets one notification for the
+   * clients they see, once per item (again only if it gets a new day and that passes too). What was added today for a
+   * past day waits for the next morning, so filling in an old month does not set it off at once.
+   */
+  async notifyMissed(now = new Date(), orgId?: string) {
+    const ist = new Date(now.getTime() + IST);
+    if (ist.getUTCHours() < ALERT_HOUR) return { items: 0, people: 0 };
+    const today = dbDay(isoDay(ist));
+    const missed = await this.prisma.contentPlanItem.updateManyAndReturn({
+      where: {
+        ...(orgId ? { orgId } : {}),
+        postedAt: null,
+        missedNotifiedAt: null,
+        day: { gte: new Date(today.getTime() - ALERT_DAYS * DAY), lt: today },
+        createdAt: { lt: new Date(today.getTime() - IST) },
+      },
+      data: { missedNotifiedAt: now },
+    });
+    let people = 0;
+    for (const org of new Set(missed.map((i) => i.orgId))) {
+      const items = missed.filter((i) => i.orgId === org);
+      const users = await this.prisma.user.findMany({
+        where: { orgId: org, type: 'staff', status: 'active', deletedAt: null, leftAt: null, roles: { some: { role: { baseRole: { in: SCHEDULERS } } } } },
+        select: { id: true, roles: { select: { role: { select: { baseRole: true } } } } },
+      });
+      for (const u of users) {
+        // One person's problem must not stop the others from being told.
+        try {
+          const where = await this.calendar.clientWhere({ id: u.id, orgId: org, type: 'staff', roles: u.roles.map((r) => r.role.baseRole) });
+          const clients = await this.prisma.clientOrg.findMany({ where: { AND: [where, { id: { in: [...new Set(items.map((i) => i.clientOrgId))] } }] }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
+          if (!clients.length) continue;
+          await this.notifications.notify(org, [u.id], this.missedNotice(clients, items));
+          people++;
+        } catch (e) {
+          this.log.error(`Could not tell ${u.id} about content not posted: ${(e as Error).message}`);
+        }
+      }
+    }
+    return { items: missed.length, people };
+  }
+
+  private missedNotice(clients: { id: string; name: string }[], all: { clientOrgId: string; day: Date; type: string }[]) {
+    const items = all.filter((i) => clients.some((c) => c.id === i.clientOrgId)).sort((a, b) => a.day.getTime() - b.day.getTime());
+    const lines = clients.map((c) => {
+      const own = items.filter((i) => i.clientOrgId === c.id);
+      const days = [...new Set(own.map((i) => isoDay(i.day)))];
+      const types = (d: string) => [...new Set(sortPlanTypes(own.filter((i) => isoDay(i.day) === d).map((i) => ({ type: i.type as ContentPlanType }))).map((i) => contentPlanTypeLabels[i.type]))].join(' + ');
+      return `${c.name}: ${days.map((d) => `${types(d)} (${shortDay(dbDay(d))})`).join(', ')}`;
+    });
+    const month = isoDay(items.at(-1)!.day).slice(0, 7);
+    return {
+      kind: 'content_missed',
+      title: `Not marked posted: ${items.length} planned ${items.length === 1 ? 'item' : 'items'}${clients.length === 1 ? ` for ${clients[0].name}` : ` for ${clients.length} clients`}`,
+      body: `${lines.slice(0, 5).join('. ')}${lines.length > 5 ? `. And ${lines.length - 5} more clients` : ''}. Mark it Posted, or postpone it.`,
+      link: `/team/content-calendar?view=common&status=missed&month=${month}`,
+    };
   }
 
   async remove(me: Me, id: string, ip?: string): Promise<{ ok: true }> {
