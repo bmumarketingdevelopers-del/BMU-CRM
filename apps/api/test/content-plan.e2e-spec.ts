@@ -5,6 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
+import { ContentPlanService } from '../src/deliver/content-plan.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 let app: INestApplication;
@@ -184,5 +185,47 @@ describe('common calendar', () => {
     await act('intern', item.id, 'postpone', { day: '2027-04-09' }).expect(403);
     await act('cm2', item.id, 'posted', { posted: false }).expect(404);
     await act('cm2', item.id, 'postpone', { day: '2027-04-09' }).expect(404);
+  });
+});
+
+describe('content not marked posted', () => {
+  const notes = async (key: string, since: Date) => {
+    const u = await prisma.user.findFirstOrThrow({ where: key === 'founder' ? { email: 'founder@bmu.demo' } : { id: { in: made.users }, name: `Plan ${key}` } });
+    return prisma.notification.findMany({ where: { userId: u.id, kind: 'content_missed', createdAt: { gte: since } } });
+  };
+  const at = (iso: string) => new Date(`${iso}:00+05:30`);
+
+  it('tells the people who manage the calendar once, for their own clients, from 9 in the morning', async () => {
+    const plans = app.get(ContentPlanService);
+    const since = new Date();
+    const org = await prisma.organisation.findFirstOrThrow({ orderBy: { createdAt: 'asc' } });
+    const make = (clientOrgId: string, day: string, type: string, more: object = {}) =>
+      prisma.contentPlanItem.create({ data: { orgId: org.id, clientOrgId, day: new Date(`${day}T00:00:00Z`), type, createdById: made.users[0], createdAt: new Date('2027-05-01T00:00:00Z'), ...more } });
+    const reel = await make(mine, '2027-06-10', 'reel');
+    await make(mine, '2027-06-10', 'story', { postedAt: new Date() });
+    await make(mine, '2027-06-11', 'post');
+    await make(mine, '2027-06-10', 'ad', { createdAt: at('2027-06-11T08:00') });
+    await make(mine, '2027-05-20', 'video');
+    await make(other, '2027-06-10', 'carousel');
+
+    expect((await plans.notifyMissed(at('2027-06-11T08:59'), org.id)).items).toBe(0);
+    expect((await plans.notifyMissed(at('2027-06-11T09:00'), org.id)).items).toBe(2);
+    expect((await plans.notifyMissed(at('2027-06-11T09:10'), org.id)).items).toBe(0);
+    for (const who of ['cm', 'strategist']) {
+      const n = await notes(who, since);
+      expect(n).toHaveLength(1);
+      expect(n[0].title).toContain('1 planned item for Cafe Social Crust');
+      expect(n[0].body).toContain('Reel (10 Jun)');
+      expect(n[0].body).not.toMatch(/Other Cafe|Story/);
+      expect(n[0].link).toBe('/team/content-calendar?view=common&status=missed&month=2027-06');
+    }
+    expect((await notes('cm2', since))[0].body).toContain('Other Cafe');
+    expect((await notes('founder', since))[0].title).toContain('2 planned items for 2 clients');
+    for (const who of ['intern', 'teamless']) expect(await notes(who, since)).toHaveLength(0);
+
+    // The ad added that morning, and the post of the 11th, come the next day. A postponed item is told again if missed again.
+    await http().post(`/deliver/calendar/plan/${reel.id}/postpone`).set(as('cm')).send({ day: '2027-06-13' }).expect(200);
+    expect((await plans.notifyMissed(at('2027-06-12T09:00'), org.id)).items).toBe(2);
+    expect((await plans.notifyMissed(at('2027-06-14T09:00'), org.id)).items).toBe(1);
   });
 });

@@ -2985,6 +2985,8 @@ model ContentPlanItem {
   postedById  String?
   /// v89: the day it was first planned for, when it was postponed (day is the new date)
   originalDay DateTime? @db.Date
+  /// v90: when the team was told its day passed without Posted (cleared when it gets a new day)
+  missedNotifiedAt DateTime?
   createdById String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

@@ -104,6 +104,9 @@ QC, design head and Founder.
      record, so a change on one shows on the other. Past its day without Posted it counts as "Not posted". A postponed
      item keeps the day it was first planned for (`originalDay`), so importing the same Excel again does not bring it back.
      Posted here is the plan's status only: it does not publish anything.
+   - v90: from 9:00 IST, everyone who can manage the calendar gets one notification (`content_missed`) about content of
+     the last 7 days that was not marked posted, for the clients they see. Each item is told once, and again only if it
+     is moved to a new day and that passes too. It can be switched off per person and in Notification Templates.
    - The team drags an approved post onto a day to schedule it, and drags it again to move it.
    - Time and channel can be edited. A post is marked published with its live link, and the client is notified.
    - The client view is read-only and shows the live link.

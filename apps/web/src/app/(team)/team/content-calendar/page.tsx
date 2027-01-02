@@ -8,9 +8,10 @@ import { Tabs } from "@/components/dash";
 import { PageTitle } from "@/components/ui";
 import { PublishingSettings, ResultsSummary } from "@/components/creative/publishing";
 
-export default function TeamContentCalendarPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default function TeamContentCalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; month?: string; status?: string }> }) {
   const router = useRouter();
-  const view = use(searchParams).view === "common" ? "common" : "clients";
+  const params = use(searchParams);
+  const view = params.view === "common" ? "common" : "clients";
   return (
     <>
       <PageTitle
@@ -32,7 +33,7 @@ export default function TeamContentCalendarPage({ searchParams }: { searchParams
         />
       </div>
       {view === "common" ? (
-        <CommonCalendar />
+        <CommonCalendar key={`${params.month ?? ""}-${params.status ?? ""}`} startMonth={params.month} startState={params.status} />
       ) : (
         <>
           <CalendarClients />

@@ -2,20 +2,22 @@ import type { Me } from '@bmu/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
+/** What the access rules need to know about a person (also built for people who are not signed in, e.g. to notify them). */
+export type Viewer = Pick<Me, 'id' | 'orgId' | 'type' | 'roles'>;
 const ALL_CLIENTS = ['founder', 'admin', 'am_lead'];
 
 export type HeadScope = { engagementIds: string[]; clientIds: string[]; hasClient: (id: string | null | undefined) => boolean; hasEngagement: (id: string | null | undefined) => boolean };
 
 /** A Department Head without a role that sees every client (Founder, Branch Manager, CM Lead). */
-export const isLimitedHead = (me: Me) => me.type === 'staff' && me.roles.includes('department_head') && !me.roles.some((r) => ALL_CLIENTS.includes(r));
+export const isLimitedHead = (me: Viewer) => me.type === 'staff' && me.roles.includes('department_head') && !me.roles.some((r) => ALL_CLIENTS.includes(r));
 
-const scopes = new WeakMap<Me, Promise<HeadScope>>();
+const scopes = new WeakMap<Viewer, Promise<HeadScope>>();
 
 /**
  * v53: the projects and clients a Department Head may see: where their department works, or that they are assigned to.
  * null for everyone else (their own rules apply). Worked out once per request (`me` is loaded fresh for each one).
  */
-export function headScope(prisma: PrismaService, me: Me): Promise<HeadScope> | null {
+export function headScope(prisma: PrismaService, me: Viewer): Promise<HeadScope> | null {
   if (!isLimitedHead(me)) return null;
   let s = scopes.get(me);
   if (!s) scopes.set(me, (s = loadHeadScope(prisma, me)));
@@ -23,14 +25,14 @@ export function headScope(prisma: PrismaService, me: Me): Promise<HeadScope> | n
 }
 
 /** The departments a person heads, else their own department. */
-export async function departmentsOf(prisma: PrismaService, me: Me): Promise<string[]> {
+export async function departmentsOf(prisma: PrismaService, me: Viewer): Promise<string[]> {
   const headed = await prisma.department.findMany({ where: { orgId: me.orgId, headUserId: me.id, deletedAt: null }, select: { id: true } });
   if (headed.length) return headed.map((d) => d.id);
   const self = await prisma.user.findUnique({ where: { id: me.id }, select: { departmentId: true } });
   return self?.departmentId ? [self.departmentId] : [];
 }
 
-async function loadHeadScope(prisma: PrismaService, me: Me): Promise<HeadScope> {
+async function loadHeadScope(prisma: PrismaService, me: Viewer): Promise<HeadScope> {
   const orgId = me.orgId;
   const depts = await departmentsOf(prisma, me);
   const inDept = { in: depts };
@@ -74,7 +76,7 @@ async function loadHeadScope(prisma: PrismaService, me: Me): Promise<HeadScope> 
  * assigned to; a Client Manager their own clients;
  * strategists and producers the clients of their pod (same team as the client's CM).
  */
-export async function visibleEngagementWhere(prisma: PrismaService, me: Me): Promise<Prisma.EngagementWhereInput> {
+export async function visibleEngagementWhere(prisma: PrismaService, me: Viewer): Promise<Prisma.EngagementWhereInput> {
   const base: Prisma.EngagementWhereInput = { orgId: me.orgId, deletedAt: null };
   if (me.type !== 'staff') return { AND: [base, { id: '__none__' }] };
   if (me.roles.some((r) => ALL_CLIENTS.includes(r))) return base;
@@ -87,4 +89,4 @@ export async function visibleEngagementWhere(prisma: PrismaService, me: Me): Pro
   return { ...base, am: { teamId: self.teamId } };
 }
 
-export const isLeadership = (me: Me) => me.roles.some((r) => ['founder', 'admin', 'am_lead'].includes(r));
+export const isLeadership = (me: Viewer) => me.roles.some((r) => ['founder', 'admin', 'am_lead'].includes(r));

@@ -105,6 +105,7 @@ export const NOTIFICATION_KINDS: { key: string; label: string; audience: "client
   { key: "payment_received", label: "Payment received / overdue alert", audience: "team" },
   { key: "task_assigned", label: "Task given to you", audience: "team" },
   // v54
+  { key: "content_missed", label: "Planned content not marked posted", audience: "team" },
   { key: "task_qc", label: "QC result on your task (passed, or not passed with notes)", audience: "team" },
   { key: "automation", label: "Automation alert", audience: "team" },
   // v17 communications
