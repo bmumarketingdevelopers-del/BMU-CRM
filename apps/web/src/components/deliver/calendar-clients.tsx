@@ -63,6 +63,7 @@ export function CalendarClients() {
             </dl>
             <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-2">
               <span className="flex flex-wrap gap-1">
+                {c.missed > 0 && <Badge tone="red">{c.missed} not posted</Badge>}
                 {c.due > 0 && <Badge tone="amber">{c.due} due to post</Badge>}
                 {c.ready > 0 && <Badge tone="green">{c.ready} ready to schedule</Badge>}
               </span>

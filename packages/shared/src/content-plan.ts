@@ -32,11 +32,26 @@ export const contentPlanImportSchema = z.object({
 });
 export type ContentPlanImport = z.input<typeof contentPlanImportSchema>;
 
-export type ContentPlanItem = { id: string; day: string; type: ContentPlanType; title: string | null; channel: DeliverChannel | null; caption: string | null; imported: boolean };
+export type ContentPlanItem = { id: string; day: string; type: ContentPlanType; title: string | null; channel: DeliverChannel | null; caption: string | null; imported: boolean; /** When the team marked it posted. */ postedAt: string | null; /** The day it was first planned for, when it was postponed. */ postponedFrom: string | null };
 export type ContentPlanImportResult = { added: number; skipped: number; removed: number };
 
-/** One card on the Content calendar page. The counts are for the current month, except `ready` and `due`. */
-export type ContentCalendarClient = { id: string; name: string; industry: string | null; planned: number; scheduled: number; published: number; ready: number; due: number };
+export const contentPlanPostedSchema = z.object({ posted: z.boolean() });
+export const contentPlanPostponeSchema = z.object({ day });
+
+export type ContentPlanState = "planned" | "postponed" | "missed" | "posted";
+export const contentPlanStateLabels: Record<ContentPlanState, string> = { planned: "Planned", postponed: "Postponed", missed: "Not posted", posted: "Posted" };
+/** Where one planned item stands on `today`: its day has passed without "Posted" → not posted. */
+export const contentPlanState = (i: Pick<ContentPlanItem, "day" | "postedAt" | "postponedFrom">, today: string): ContentPlanState => (i.postedAt ? "posted" : i.day < today ? "missed" : i.postponedFrom ? "postponed" : "planned");
+
+/** The common calendar: one month of planned content of every client the person may see. */
+export type ContentPlanBoardItem = ContentPlanItem & { client: { id: string; name: string } };
+export type ContentPlanBoard = { month: string; items: ContentPlanBoardItem[]; canManage: boolean; emptyReason: string | null };
+
+/**
+ * One card on the Content calendar page. The counts are for the current month, except `ready` and `due`.
+ * `planned` is still to post, `missed` is the part of it whose day has passed, `published` includes plans marked posted.
+ */
+export type ContentCalendarClient = { id: string; name: string; industry: string | null; planned: number; missed: number; scheduled: number; published: number; ready: number; due: number };
 export type ContentCalendarClients = { month: string; clients: ContentCalendarClient[]; canManage: boolean; /** Why there are no clients, in plain words. */ emptyReason: string | null };
 
 // ------------------------------------------------------------------------------------------------ reading a sheet

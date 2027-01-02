@@ -9,6 +9,8 @@ import {
   contentPlanAddSchema,
   contentPlanImportSchema,
   contentPlanItemSchema,
+  contentPlanPostedSchema,
+  contentPlanPostponeSchema,
   deliverApprovalModeSchema,
   deliverFeedbackSchema,
   deliverHandoverItemSchema,
@@ -89,6 +91,24 @@ export class DeliverController {
   @Get('calendar/clients')
   calendarClients(@CurrentUser() me: Me) {
     return this.plan.clients(me);
+  }
+
+  /** v89: the common calendar, every client's plan for a month. */
+  @Get('calendar/plan')
+  planBoard(@CurrentUser() me: Me, @Query('month') month?: string) {
+    return this.plan.board(me, month);
+  }
+
+  @Post('calendar/plan/:id/posted')
+  @HttpCode(200)
+  setPlanPosted(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.plan.setPosted(me, id, parse(contentPlanPostedSchema, body).posted, ip);
+  }
+
+  @Post('calendar/plan/:id/postpone')
+  @HttpCode(200)
+  postponePlan(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.plan.postpone(me, id, parse(contentPlanPostponeSchema, body).day, ip);
   }
 
   @Post('calendar/clients/:id/plan')

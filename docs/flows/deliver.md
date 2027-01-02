@@ -99,6 +99,11 @@ QC, design head and Founder.
    - v88: each client's calendar also holds the team's plan (`ContentPlanItem`): what goes out each day, typed in or
      imported from the client's Excel (a month grid or a list, read in the browser by `parsePlanSheet`). A plan does not
      create a deliverable and clients don't see it. Who can edit: the same roles that can schedule, for clients they see.
+   - v89: `/team/content-calendar?view=common` is the common calendar: the plans of every client the person sees, by day.
+     A day lists its content with **Posted** and **Postponed** (asks for a later date). Both calendars show the same
+     record, so a change on one shows on the other. Past its day without Posted it counts as "Not posted". A postponed
+     item keeps the day it was first planned for (`originalDay`), so importing the same Excel again does not bring it back.
+     Posted here is the plan's status only: it does not publish anything.
    - The team drags an approved post onto a day to schedule it, and drags it again to move it.
    - Time and channel can be edited. A post is marked published with its live link, and the client is notified.
    - The client view is read-only and shows the live link.

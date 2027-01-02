@@ -1,6 +1,6 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { contentPlanItemSchema, parsePlanCell, parsePlanSheet, sheetMonthOf } from "./content-plan.js";
+import { contentPlanState, contentPlanItemSchema, parsePlanCell, parsePlanSheet, sheetMonthOf } from "./content-plan.js";
 import { buildXlsx, type XlsxCell } from "./xlsx.js";
 import { readCsv, readSheetFile, readXlsx } from "./xlsx-read.js";
 
@@ -120,5 +120,15 @@ describe("content calendar import", () => {
     expect(parsePlanSheet(sheet([["Budget", "Amount"]]), "2027-01").warnings[0]).toContain("couldn't find a calendar");
     await expect(readSheetFile("old.xls", new Uint8Array([0xd0, 0xcf]))).rejects.toThrow(".xlsx");
     expect(readCsv('a,"b ""c"""\n1,')).toEqual([["a", 'b "c"'], [1, null]]);
+  });
+});
+
+describe("contentPlanState", () => {
+  it("is not posted only once its day has passed", () => {
+    const i = { day: "2027-01-05", postedAt: null, postponedFrom: null };
+    expect(contentPlanState(i, "2027-01-05")).toBe("planned");
+    expect(contentPlanState(i, "2027-01-06")).toBe("missed");
+    expect(contentPlanState({ ...i, postponedFrom: "2027-01-02" }, "2027-01-05")).toBe("postponed");
+    expect(contentPlanState({ ...i, postedAt: "2027-01-05T10:00:00Z" }, "2027-01-09")).toBe("posted");
   });
 });

@@ -2980,11 +2980,17 @@ model ContentPlanItem {
   channel     String?
   caption     String?
   imported    Boolean  @default(false)
+  /// v89: marked posted by the team
+  postedAt    DateTime?
+  postedById  String?
+  /// v89: the day it was first planned for, when it was postponed (day is the new date)
+  originalDay DateTime? @db.Date
   createdById String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([clientOrgId, day])
+  @@index([orgId, day])
   @@map("content_plan_items")
 }
 
