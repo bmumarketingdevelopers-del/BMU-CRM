@@ -65,6 +65,7 @@ import { ClientDeskController, RequestsController, ThreadFilesController, Thread
 import { RequestsService } from './requests/requests.service.js';
 import { DeliverController } from './deliver/deliver.controller.js';
 import { DeliverApprovalsService } from './deliver/deliver-approvals.service.js';
+import { ContentPlanService } from './deliver/content-plan.service.js';
 import { DeliverCalendarService } from './deliver/deliver-calendar.service.js';
 import { DeliverCyclesService } from './deliver/deliver-cycles.service.js';
 import { DeliverHandoverService } from './deliver/deliver-handover.service.js';
@@ -101,6 +102,6 @@ import { ProjectFlowService } from './deliver/project-flow.service.js';
     HandoffController,
     ProjectFlowController,
   ],
-  providers: [CatalogueService, EngagementsService, ProductionService, WeeklyReportsService, BillingService, RequestsService, DeliveryService, MessagesService, DeliverCyclesService, DeliverCalendarService, DeliverApprovalsService, DeliverSlaService, DeliverHandoverService, DeliverJobsService, HandoffService, ProjectFlowService],
+  providers: [CatalogueService, EngagementsService, ProductionService, WeeklyReportsService, BillingService, RequestsService, DeliveryService, MessagesService, DeliverCyclesService, DeliverCalendarService, ContentPlanService, DeliverApprovalsService, DeliverSlaService, DeliverHandoverService, DeliverJobsService, HandoffService, ProjectFlowService],
 })
 export class AppModule {}

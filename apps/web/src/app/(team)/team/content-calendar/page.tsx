@@ -1,6 +1,6 @@
 "use client";
 
-import { ContentCalendar } from "@/components/deliver/content-calendar";
+import { CalendarClients } from "@/components/deliver/calendar-clients";
 import { PageTitle } from "@/components/ui";
 import { PublishingSettings, ResultsSummary } from "@/components/creative/publishing";
 
@@ -9,9 +9,9 @@ export default function TeamContentCalendarPage() {
     <>
       <PageTitle
         title="Content calendar"
-        subtitle="Approved posts, reels and ads by the day they go out. Only approved work can be scheduled. Drag to schedule or move, post it on the channel, then mark it published with its live link and add its results. Clients see the same calendar."
+        subtitle="Pick a client to open their calendar. Plan each day by hand or import their Excel, then schedule approved posts and mark them published."
       />
-      <ContentCalendar mode="team" />
+      <CalendarClients />
       <ResultsSummary mode="team" />
       <PublishingSettings />
     </>

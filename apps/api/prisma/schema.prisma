@@ -2968,6 +2968,26 @@ model ContentChannel {
   @@map("content_channels")
 }
 
+/// v88 content calendar per client: what the team plans for a day (typed in or imported from the client's Excel).
+/// A plan only; the real post is a Deliverable with its own approval and schedule.
+model ContentPlanItem {
+  id          String   @id @default(cuid())
+  orgId       String
+  clientOrgId String
+  day         DateTime @db.Date
+  type        String
+  title       String?
+  channel     String?
+  caption     String?
+  imported    Boolean  @default(false)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([clientOrgId, day])
+  @@map("content_plan_items")
+}
+
 /// Results of a published post (typed in by the team until the platforms are connected). Latest row counts.
 model PostMetric {
   id            String   @id @default(cuid())

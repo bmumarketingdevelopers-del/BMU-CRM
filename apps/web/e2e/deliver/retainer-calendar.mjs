@@ -95,7 +95,7 @@ try {
   check(JSON.stringify(inv).includes(next.invoice.number), "client sees the new month's invoice");
 
   console.log("3. Content calendar: drag to schedule, edit, publish");
-  await go(page, "/team/content-calendar");
+  await go(page, `/team/content-calendar/${c.clientOrgId}`);
   const cal = page.getByTestId("content-calendar");
   await cal.waitFor();
   const item = page.locator(`[data-unscheduled="${posts[0].id}"]`);

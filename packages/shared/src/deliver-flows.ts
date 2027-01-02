@@ -1,5 +1,6 @@
 // v10 deliver: retainer cycles, content calendar, multi-approver approvals, delivery SLA and the handover pack.
 import { z } from "zod";
+import type { ContentPlanItem } from "./content-plan.js";
 
 // ---------------------------------------------------------------------------
 // Multi-approver client approvals
@@ -210,6 +211,9 @@ export type DeliverCalendarView = {
   canSchedule: boolean;
   /** v16: scheduled posts whose time has passed and are not marked published yet. */
   dueToPublish?: DeliverCalendarItem[];
+  /** One client's calendar (team only): the client, and what is planned for each day. */
+  client?: { id: string; name: string };
+  plan?: ContentPlanItem[];
 };
 
 // ---------------------------------------------------------------------------

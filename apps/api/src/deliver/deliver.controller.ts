@@ -6,6 +6,9 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import type { Response } from 'express';
 import {
+  contentPlanAddSchema,
+  contentPlanImportSchema,
+  contentPlanItemSchema,
   deliverApprovalModeSchema,
   deliverFeedbackSchema,
   deliverHandoverItemSchema,
@@ -22,6 +25,7 @@ import { isLeadership } from '../engagements/engagement-access.js';
 import { engagementInclude, toRequirement } from '../engagements/engagements.service.js';
 import { storageRoot } from '../production/production.controller.js';
 import { DeliverApprovalsService, type ClientUpload } from './deliver-approvals.service.js';
+import { ContentPlanService } from './content-plan.service.js';
 import { DeliverCalendarService } from './deliver-calendar.service.js';
 import { DeliverCyclesService } from './deliver-cycles.service.js';
 import { DeliverHandoverService } from './deliver-handover.service.js';
@@ -46,6 +50,7 @@ export class DeliverController {
     private readonly prisma: PrismaService,
     private readonly cycles: DeliverCyclesService,
     private readonly calendar: DeliverCalendarService,
+    private readonly plan: ContentPlanService,
     private readonly approvals: DeliverApprovalsService,
     private readonly sla: DeliverSlaService,
     private readonly handover: DeliverHandoverService,
@@ -75,8 +80,36 @@ export class DeliverController {
   // Content calendar ----------------------------------------------------------
 
   @Get('calendar')
-  teamCalendar(@CurrentUser() me: Me, @Query('from') from?: string, @Query('to') to?: string) {
-    return this.calendar.team(me, from, to);
+  async teamCalendar(@CurrentUser() me: Me, @Query('from') from?: string, @Query('to') to?: string, @Query('clientId') clientId?: string) {
+    const view = await this.calendar.team(me, from, to, clientId || undefined);
+    return view.client ? { ...view, plan: await this.plan.list(view.client.id, view.from, view.to) } : view;
+  }
+
+  /** v88: the client cards on the Content calendar page, and the plan on each client's calendar. */
+  @Get('calendar/clients')
+  calendarClients(@CurrentUser() me: Me) {
+    return this.plan.clients(me);
+  }
+
+  @Post('calendar/clients/:id/plan')
+  addPlan(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.plan.add(me, id, parse(contentPlanAddSchema, body), ip);
+  }
+
+  @Post('calendar/clients/:id/plan/import')
+  @HttpCode(200)
+  importPlan(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.plan.import(me, id, parse(contentPlanImportSchema, body), ip);
+  }
+
+  @Patch('calendar/plan/:id')
+  updatePlan(@CurrentUser() me: Me, @Param('id') id: string, @Body() body: unknown, @ClientIp() ip?: string) {
+    return this.plan.update(me, id, parse(contentPlanItemSchema, body), ip);
+  }
+
+  @Delete('calendar/plan/:id')
+  removePlan(@CurrentUser() me: Me, @Param('id') id: string, @ClientIp() ip?: string) {
+    return this.plan.remove(me, id, ip);
   }
 
   @Get('client/calendar')

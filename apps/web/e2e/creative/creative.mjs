@@ -158,7 +158,7 @@ try {
   check(true, "a post that QC passed but the client has not approved cannot be scheduled");
   await am.post(`/deliverables/versions/${pv.id}/send`);
   await c.owner.post(`/client/reviews/${post.id}/approve`, { versionId: pv.id });
-  await go(team, "/team/content-calendar");
+  await go(team, `/team/content-calendar/${c.clientOrgId}`);
   const ready = team.locator(`[data-unscheduled="${post.id}"]`);
   await ready.waitFor({ timeout: 20_000 });
   await ready.click();
