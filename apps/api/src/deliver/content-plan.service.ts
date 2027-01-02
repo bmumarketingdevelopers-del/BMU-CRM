@@ -1,7 +1,7 @@
 // v88: the content calendar per client. The team plans each day by hand or imports the client's Excel calendar.
 // A plan is not a post: real posts stay deliverables, with their own approval, schedule and live link.
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { DELIVER_SOCIAL_TYPES, sortPlanTypes, type ContentCalendarClients, type ContentPlanAdd, type ContentPlanImportResult, type ContentPlanInput, type ContentPlanItem, type ContentPlanType, type DeliverChannel, type Me } from '@bmu/shared';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { DELIVER_SOCIAL_TYPES, sortPlanTypes, type ContentCalendarClients, type ContentPlanAdd, type ContentPlanBoard, type ContentPlanImportResult, type ContentPlanInput, type ContentPlanItem, type ContentPlanType, type DeliverChannel, type Me } from '@bmu/shared';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { visibleEngagementWhere } from '../engagements/engagement-access.js';
@@ -14,11 +14,12 @@ const nextMonth = (month: string) => {
   const [y, m] = month.split('-').map(Number);
   return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
 };
+const istToday = () => isoDay(new Date(Date.now() + IST));
 /** What makes two plans the same when an Excel is imported again. */
 const keyOf = (i: { day: string; type: string; title?: string | null }) => `${i.day}|${i.type}|${(i.title ?? '').trim().toLowerCase()}`;
 
-type Row = { id: string; day: Date; type: string; title: string | null; channel: string | null; caption: string | null; imported: boolean };
-const toItem = (r: Row): ContentPlanItem => ({ id: r.id, day: isoDay(r.day), type: r.type as ContentPlanType, title: r.title, channel: r.channel as DeliverChannel | null, caption: r.caption, imported: r.imported });
+type Row = { id: string; day: Date; type: string; title: string | null; channel: string | null; caption: string | null; imported: boolean; postedAt: Date | null; originalDay: Date | null };
+const toItem = (r: Row): ContentPlanItem => ({ id: r.id, day: isoDay(r.day), type: r.type as ContentPlanType, title: r.title, channel: r.channel as DeliverChannel | null, caption: r.caption, imported: r.imported, postedAt: r.postedAt?.toISOString() ?? null, postponedFrom: r.originalDay ? isoDay(r.originalDay) : null });
 const fieldsOf = (i: { day: string; title?: string | null; channel?: string | null; caption?: string | null }) => ({ day: dbDay(i.day), title: i.title || null, channel: i.channel ?? null, caption: i.caption || null });
 
 @Injectable()
@@ -36,16 +37,31 @@ export class ContentPlanService {
     return sortPlanTypes(rows.map(toItem)).sort((a, b) => a.day.localeCompare(b.day));
   }
 
+  /** The common calendar: a month of planned content of every client this person may see. */
+  async board(me: Me, month = istToday().slice(0, 7)): Promise<ContentPlanBoard> {
+    if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) throw new BadRequestException('Pick a month');
+    const clients = new Map((await this.prisma.clientOrg.findMany({ where: await this.calendar.clientWhere(me), select: { id: true, name: true } })).map((c) => [c.id, c]));
+    const rows = clients.size
+      ? await this.prisma.contentPlanItem.findMany({
+          where: { orgId: me.orgId, clientOrgId: { in: [...clients.keys()] }, day: { gte: dbDay(`${month}-01`), lt: dbDay(`${nextMonth(month)}-01`) } },
+          orderBy: { createdAt: 'asc' },
+        })
+      : [];
+    const items = sortPlanTypes(rows.map((r) => ({ ...toItem(r), client: clients.get(r.clientOrgId)! }))).sort((a, b) => a.day.localeCompare(b.day) || a.client.name.localeCompare(b.client.name));
+    return { month, items, canManage: this.calendar.canSchedule(me), emptyReason: clients.size ? null : await this.whyEmpty(me) };
+  }
+
   async clients(me: Me): Promise<ContentCalendarClients> {
     const clients = await this.prisma.clientOrg.findMany({ where: await this.calendar.clientWhere(me), select: { id: true, name: true, industry: true }, orderBy: { name: 'asc' } });
-    const month = isoDay(new Date(Date.now() + IST)).slice(0, 7);
+    const today = istToday();
+    const month = today.slice(0, 7);
     const ids = clients.map((c) => c.id);
     const start = new Date(`${month}-01T00:00:00+05:30`);
     const end = new Date(`${nextMonth(month)}-01T00:00:00+05:30`);
     const now = new Date();
     const [plans, posts] = ids.length
       ? await Promise.all([
-          this.prisma.contentPlanItem.groupBy({ by: ['clientOrgId'], where: { clientOrgId: { in: ids }, day: { gte: dbDay(`${month}-01`), lt: dbDay(`${nextMonth(month)}-01`) } }, _count: true }),
+          this.prisma.contentPlanItem.findMany({ where: { clientOrgId: { in: ids }, day: { gte: dbDay(`${month}-01`), lt: dbDay(`${nextMonth(month)}-01`) } }, select: { clientOrgId: true, day: true, postedAt: true } }),
           this.prisma.deliverable.findMany({
             where: {
               orgId: me.orgId,
@@ -62,8 +78,15 @@ export class ContentPlanService {
           }),
         ])
       : [[], []];
-    const rows = new Map(clients.map((c) => [c.id, { ...c, planned: 0, scheduled: 0, published: 0, ready: 0, due: 0 }]));
-    for (const p of plans) rows.get(p.clientOrgId)!.planned = p._count;
+    const rows = new Map(clients.map((c) => [c.id, { ...c, planned: 0, missed: 0, scheduled: 0, published: 0, ready: 0, due: 0 }]));
+    for (const p of plans) {
+      const r = rows.get(p.clientOrgId)!;
+      if (p.postedAt) r.published++;
+      else {
+        r.planned++;
+        if (isoDay(p.day) < today) r.missed++;
+      }
+    }
     for (const d of posts) {
       const r = rows.get(d.cycle.engagement.clientOrgId)!;
       const at = d.scheduledAt ?? d.publishedAt;
@@ -108,8 +131,26 @@ export class ContentPlanService {
 
   async update(me: Me, id: string, input: ContentPlanInput, ip?: string): Promise<ContentPlanItem> {
     const before = await this.own(me, id);
-    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: { ...fieldsOf(input), type: input.type } });
+    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: { ...fieldsOf(input), type: input.type, ...(before.originalDay && isoDay(before.originalDay) === input.day ? { originalDay: null } : {}) } });
     await this.audit.log(me, 'content_plan.changed', 'ClientOrg', before.clientOrgId, toItem(before), toItem(row), ip);
+    return toItem(row);
+  }
+
+  async setPosted(me: Me, id: string, posted: boolean, ip?: string): Promise<ContentPlanItem> {
+    const before = await this.own(me, id);
+    if (!!before.postedAt === posted) return toItem(before);
+    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: posted ? { postedAt: new Date(), postedById: me.id } : { postedAt: null, postedById: null } });
+    await this.audit.log(me, posted ? 'content_plan.posted' : 'content_plan.not_posted', 'ClientOrg', before.clientOrgId, toItem(before), toItem(row), ip);
+    return toItem(row);
+  }
+
+  /** Moves it to a later day, remembering the day it was first planned for. */
+  async postpone(me: Me, id: string, day: string, ip?: string): Promise<ContentPlanItem> {
+    const before = await this.own(me, id);
+    if (before.postedAt) throw new BadRequestException('This is already marked posted. Undo that first to postpone it.');
+    if (day <= isoDay(before.day)) throw new BadRequestException('Pick a date after the one it is planned for');
+    const row = await this.prisma.contentPlanItem.update({ where: { id }, data: { day: dbDay(day), originalDay: before.originalDay ?? before.day } });
+    await this.audit.log(me, 'content_plan.postponed', 'ClientOrg', before.clientOrgId, toItem(before), toItem(row), ip);
     return toItem(row);
   }
 
@@ -120,22 +161,35 @@ export class ContentPlanService {
     return { ok: true };
   }
 
-  /** Adds an imported sheet. What is already planned is skipped, or cleared first for the same months with `replace`. */
+  /**
+   * Adds an imported sheet. What is already planned is skipped, or cleared first for the same months with `replace`
+   * (what was marked posted stays). Postponed content counts as there on its old day too, so the same Excel does not
+   * bring it back.
+   */
   async import(me: Me, clientId: string, input: { items: ContentPlanInput[]; replace: boolean }, ip?: string): Promise<ContentPlanImportResult> {
     const c = await this.manage(me, clientId);
     const months = [...new Set(input.items.map((i) => i.day.slice(0, 7)))].sort();
-    const where = { orgId: me.orgId, clientOrgId: c.id, OR: months.map((m) => ({ day: { gte: dbDay(`${m}-01`), lt: dbDay(`${nextMonth(m)}-01`) } })) };
+    const ranges = months.map((m) => ({ gte: dbDay(`${m}-01`), lt: dbDay(`${nextMonth(m)}-01`) }));
+    const own = { orgId: me.orgId, clientOrgId: c.id };
     const result = await this.prisma.$transaction(async (tx) => {
       // Two imports for one client at the same moment wait for each other, so neither doubles the plan.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`content-plan:${c.id}`}))`;
-      const removed = input.replace ? (await tx.contentPlanItem.deleteMany({ where })).count : 0;
-      const have = new Map<string, number>();
-      if (!input.replace) for (const r of await tx.contentPlanItem.findMany({ where })) have.set(keyOf(toItem(r)), (have.get(keyOf(toItem(r))) ?? 0) + 1);
-      const fresh = input.items.filter((i) => {
-        const left = have.get(keyOf(i)) ?? 0;
-        if (left) have.set(keyOf(i), left - 1);
-        return !left;
-      });
+      const removed = input.replace ? (await tx.contentPlanItem.deleteMany({ where: { ...own, postedAt: null, OR: ranges.map((day) => ({ day })) } })).count : 0;
+      // Each existing plan answers for one line of the sheet: on its own day, or else on the day it was postponed from.
+      const have = (await tx.contentPlanItem.findMany({ where: { ...own, OR: ranges.flatMap((day) => [{ day }, { originalDay: day }]) } })).map(toItem);
+      const take = (rows: ContentPlanInput[], dayOf: (r: ContentPlanItem) => string | null) => {
+        const left = new Map<string, ContentPlanItem[]>();
+        for (const r of have) {
+          const day = dayOf(r);
+          if (day) left.set(keyOf({ ...r, day }), [...(left.get(keyOf({ ...r, day })) ?? []), r]);
+        }
+        return rows.filter((i) => {
+          const hit = left.get(keyOf(i))?.pop();
+          if (hit) have.splice(have.indexOf(hit), 1);
+          return !hit;
+        });
+      };
+      const fresh = take(take(input.items, (r) => r.day), (r) => r.postponedFrom);
       await tx.contentPlanItem.createMany({ data: fresh.map((i) => ({ ...fieldsOf(i), type: i.type, orgId: me.orgId, clientOrgId: c.id, imported: true, createdById: me.id })) });
       return { added: fresh.length, skipped: input.items.length - fresh.length, removed };
     });

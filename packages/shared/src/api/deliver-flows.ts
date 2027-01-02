@@ -25,7 +25,7 @@ import type {
   ProjectTaskAssignInput,
   ProjectTaskCreateInput,
 } from "../deliver-flows.js";
-import type { ContentCalendarClients, ContentPlanAdd, ContentPlanImport, ContentPlanImportResult, ContentPlanInput, ContentPlanItem } from "../content-plan.js";
+import type { ContentCalendarClients, ContentPlanAdd, ContentPlanBoard, ContentPlanImport, ContentPlanImportResult, ContentPlanInput, ContentPlanItem } from "../content-plan.js";
 import type { SentFile, SentLink } from "../ops-actions.js";
 import type { ClientOnboarding } from "../delivery.js";
 
@@ -81,6 +81,10 @@ export const deliverFlowsApi = (t: Transport) => ({
     addPlan: (clientId: string, body: ContentPlanAdd) => t.post<ContentPlanItem[]>(`/deliver/calendar/clients/${clientId}/plan`, body),
     importPlan: (clientId: string, body: ContentPlanImport) => t.post<ContentPlanImportResult>(`/deliver/calendar/clients/${clientId}/plan/import`, body),
     updatePlan: (id: string, body: ContentPlanInput) => t.patch<ContentPlanItem>(`/deliver/calendar/plan/${id}`, body),
+    /** The common calendar: every visible client's plan for a month ("2027-01"). */
+    planBoard: (month: string) => t.get<ContentPlanBoard>(`/deliver/calendar/plan?month=${encodeURIComponent(month)}`),
+    setPlanPosted: (id: string, posted: boolean) => t.post<ContentPlanItem>(`/deliver/calendar/plan/${id}/posted`, { posted }),
+    postponePlan: (id: string, day: string) => t.post<ContentPlanItem>(`/deliver/calendar/plan/${id}/postpone`, { day }),
     removePlan: (id: string) => t.del<{ ok: true }>(`/deliver/calendar/plan/${id}`),
     clientCalendar: (from: string, to: string) => t.get<DeliverCalendarView>(`/deliver/client/calendar${range(from, to)}`),
     schedule: (deliverableId: string, scheduledAt: string, channel: DeliverChannel) =>

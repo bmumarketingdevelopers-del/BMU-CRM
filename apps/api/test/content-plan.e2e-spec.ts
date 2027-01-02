@@ -134,3 +134,55 @@ describe('importing', () => {
     await send({ items: [{ day: 'soon', type: 'reel' }] }).expect(400);
   });
 });
+
+describe('common calendar', () => {
+  type Row = { id: string; day: string; type: string; postedAt: string | null; postponedFrom: string | null; client: { id: string } };
+  const board = async (who: string, m = '2027-03') => (await http().get(`/deliver/calendar/plan?month=${m}`).set(as(who)).expect(200)).body as { items: Row[]; canManage: boolean; emptyReason: string | null };
+  const ofClient = async (who: string, clientId: string, m?: string) => (await board(who, m)).items.filter((i) => i.client.id === clientId);
+  const add = async (who: string, clientId: string, day: string, type = 'reel') => (await http().post(`/deliver/calendar/clients/${clientId}/plan`).set(as(who)).send({ day, types: [type] }).expect(201)).body[0] as Row;
+  const act = (who: string, id: string, what: 'posted' | 'postpone', body: object) => http().post(`/deliver/calendar/plan/${id}/${what}`).set(as(who)).send(body);
+  const sheet = (body: object) => http().post(`/deliver/calendar/clients/${mine}/plan/import`).set(as('strategist')).send(body).expect(200);
+
+  it('lists the content of every client the person sees, and only those', async () => {
+    await add('cm', mine, '2027-03-31');
+    await add('cm2', other, '2027-03-01');
+    await add('cm2', other, '2027-04-01');
+    expect(await ofClient('strategist', mine)).toHaveLength(1);
+    expect(await ofClient('strategist', other)).toHaveLength(0);
+    expect((await ofClient('founder', mine)).length + (await ofClient('founder', other)).length).toBe(2);
+    expect((await board('intern')).canManage).toBe(false);
+    expect((await board('teamless')).emptyReason).toContain('not in a team');
+    await http().get('/deliver/calendar/plan?month=2027-13').set(as('cm')).expect(400);
+  });
+
+  it('marks content posted and back, and postpones it on both calendars', async () => {
+    const [item] = await ofClient('strategist', mine);
+    expect((await act('strategist', item.id, 'posted', { posted: true }).expect(200)).body.postedAt).toBeTruthy();
+    await act('strategist', item.id, 'postpone', { day: '2027-04-02' }).expect(400);
+    await act('strategist', item.id, 'posted', { posted: false }).expect(200);
+    await act('strategist', item.id, 'postpone', { day: '2027-03-31' }).expect(400);
+    await act('strategist', item.id, 'postpone', { day: '2027-04-31' }).expect(400);
+    await act('strategist', item.id, 'postpone', { day: '2027-04-02' }).expect(200);
+    await act('strategist', item.id, 'postpone', { day: '2027-04-05' }).expect(200);
+    expect(await ofClient('strategist', mine)).toHaveLength(0);
+    expect(await ofClient('strategist', mine, '2027-04')).toMatchObject([{ id: item.id, day: '2027-04-05', postponedFrom: '2027-03-31', postedAt: null }]);
+    expect((await http().get(month(mine, '2027-04', '2027-05')).set(as('cm')).expect(200)).body.plan).toMatchObject([{ id: item.id, day: '2027-04-05' }]);
+  });
+
+  it('importing the same Excel does not bring postponed content back, and replace keeps what was posted', async () => {
+    expect((await sheet({ items: [{ day: '2027-03-31', type: 'reel' }] })).body).toEqual({ added: 0, skipped: 1, removed: 0 });
+    const posted = await add('cm', mine, '2027-03-10', 'post');
+    await add('cm', mine, '2027-03-11', 'ad');
+    await act('cm', posted.id, 'posted', { posted: true }).expect(200);
+    expect((await sheet({ items: [{ day: '2027-03-10', type: 'post' }, { day: '2027-03-12', type: 'story' }], replace: true })).body).toEqual({ added: 1, skipped: 1, removed: 1 });
+    expect((await ofClient('cm', mine)).map((i) => [i.day, i.type, !!i.postedAt])).toEqual([['2027-03-10', 'post', true], ['2027-03-12', 'story', false]]);
+  });
+
+  it("refuses view-only people and other teams' clients", async () => {
+    const [item] = await ofClient('cm', mine);
+    await act('intern', item.id, 'posted', { posted: true }).expect(403);
+    await act('intern', item.id, 'postpone', { day: '2027-04-09' }).expect(403);
+    await act('cm2', item.id, 'posted', { posted: false }).expect(404);
+    await act('cm2', item.id, 'postpone', { day: '2027-04-09' }).expect(404);
+  });
+});

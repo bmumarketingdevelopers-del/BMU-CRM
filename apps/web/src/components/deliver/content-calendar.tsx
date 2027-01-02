@@ -151,8 +151,11 @@ export function ContentCalendar({ mode, clientId, startMonth }: { mode: "team" |
                 </div>
               ))}
               {days.map(({ day, inMonth }) => {
+                // The days before the 1st and after the last of the month stay empty: they belong to another month.
+                if (!inMonth) return <div key={day} className="bg-canvas/50" />;
                 const list = items.filter((i) => itemDay(i) === day).sort((a, b) => (a.scheduledAt ?? "").localeCompare(b.scheduledAt ?? ""));
                 const planned = plan.filter((p) => p.day === day);
+                const posted = planned.filter((p) => p.postedAt).length;
                 const topics = [...new Set(planned.filter((p) => p.type !== "other" && p.title).map((p) => p.title))];
                 return (
                   <div
@@ -171,7 +174,7 @@ export function ContentCalendar({ mode, clientId, startMonth }: { mode: "team" |
                       setDragging(undefined);
                       if (id) moveTo(id, day);
                     }}
-                    className={`${view === "week" ? "min-h-64" : "min-h-24"} bg-surface-raised p-1.5 ${inMonth ? "" : "bg-canvas/50 text-ink-muted"} ${over === day ? "outline-1 outline-dashed outline-green" : ""}`}
+                    className={`${view === "week" ? "min-h-64" : "min-h-24"} bg-surface-raised p-1.5 ${over === day ? "outline-1 outline-dashed outline-green" : ""}`}
                   >
                     <p className={`mb-1 text-[11px] ${day === today ? "font-semibold text-ink" : "text-ink-muted"}`}>{view === "week" ? dayLabel(day) : Number(day.slice(8))}</p>
                     {client && (planned.length > 0 || canSchedule) && (
@@ -183,6 +186,9 @@ export function ContentCalendar({ mode, clientId, startMonth }: { mode: "team" |
                         className={`mb-1 block w-full px-1 py-2 text-center break-words ${planned.length ? "bg-green/15 text-sm leading-tight font-semibold text-ink hover:bg-green/25" : "text-[11px] text-ink-muted opacity-50 hover:opacity-100 focus-visible:opacity-100"}`}
                       >
                         {planned.length ? planLabel(planned) : "+ Add"}
+                        {posted > 0 && <span className="mt-0.5 block text-[11px] font-medium">✓ {posted === planned.length ? "Posted" : `${posted} of ${planned.length} posted`}</span>}
+                        {posted < planned.length && day < today && <span className="mt-0.5 block text-[11px] font-medium text-red">{posted ? `${planned.length - posted} not posted` : "Not posted"}</span>}
+                        {planned.some((p) => p.postponedFrom && !p.postedAt) && day >= today && <span className="mt-0.5 block text-[11px] font-medium text-ink-muted">Postponed here</span>}
                         {topics.map((t) => (
                           <span key={t} className="mt-0.5 block truncate text-[11px] font-normal text-ink-muted">
                             {t}

@@ -20,6 +20,7 @@ import { ActionDialog, Field, TextArea, inputCls } from "@/components/actions/ac
 import { monthLabel } from "@/components/workspace/format";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/api";
+import { PlanItemText, PlanStatusButtons } from "./plan-status";
 
 const longDay = (day: string) => `${weekdayNames[new Date(`${day}T00:00:00Z`).getUTCDay()]}, ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`))}`;
 const shortDay = (day: string) => new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
@@ -37,6 +38,7 @@ export function PlanDayDialog({ client, day, items, canManage, onClose, onChange
   const [form, setForm] = useState<Form>(blank);
   const [editing, setEditing] = useState<string>();
   const [confirm, setConfirm] = useState<string>();
+  const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -80,14 +82,31 @@ export function PlanDayDialog({ client, day, items, canManage, onClose, onChange
         </>
       }
     >
+      {notice && (
+        <p role="status" className="border border-green bg-green/10 px-3 py-2 text-sm">
+          {notice}
+        </p>
+      )}
       {items.length > 0 && (
         <ul className="divide-y divide-border border border-border">
           {items.map((i) => (
             <li key={i.id} className={`flex items-start justify-between gap-3 px-3 py-2 ${editing === i.id ? "bg-canvas" : ""}`} data-plan={i.id}>
               <div className="min-w-0">
-                <p className="font-medium">{contentPlanTypeLabels[i.type]}</p>
-                {(i.title || i.channel) && <p className="text-xs text-ink-muted">{[i.title, i.channel && deliverChannelLabels[i.channel]].filter(Boolean).join(" · ")}</p>}
-                {i.caption && <p className="mt-1 text-xs whitespace-pre-wrap">{i.caption}</p>}
+                <PlanItemText item={i} />
+                {canManage && (
+                  <PlanStatusButtons
+                    item={i}
+                    onChanged={(message) => {
+                      setNotice(message);
+                      // Its date changed: an open edit of it would put the old date back.
+                      if (editing === i.id) {
+                        setEditing(undefined);
+                        setForm(blank);
+                      }
+                      onChanged();
+                    }}
+                  />
+                )}
               </div>
               {canManage && (
                 <div className="flex shrink-0 gap-2 text-xs">
@@ -332,7 +351,7 @@ export function ImportPlanDialog({ client, month, onClose, onDone }: { client: {
       {parsed && days.length > 0 && (
         <label className="flex items-start gap-2 text-xs">
           <input type="checkbox" className="mt-0.5" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
-          <span>Replace everything already planned for {[...new Set(days.map((d) => d.slice(0, 7)))].map(monthLabel).join(", ")}, including what was typed in. Approved and scheduled posts are not touched.</span>
+          <span>Replace everything already planned for {[...new Set(days.map((d) => d.slice(0, 7)))].map(monthLabel).join(", ")}, including what was typed in. What is marked posted stays, and approved and scheduled posts are not touched.</span>
         </label>
       )}
       {error && (
